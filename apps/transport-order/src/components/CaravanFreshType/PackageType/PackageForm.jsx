@@ -9,12 +9,18 @@ import {
   Button,
   IconButton,
 } from '@mui/material';
-import { Delete as DeleteIcon } from '@mui/icons-material';
+import { Delete as DeleteIcon, Edit as EditIcon } from '@mui/icons-material';
 
 import {
   createPackageType,
   updatePackageType,
 } from '../../../services/packageTypeService';
+import {
+  getPackageColors,
+  createPackageColor,
+  updatePackageColor,
+  deletePackageColor,
+} from '../../../services/packageColorService';
 
 import {
   ActionButtons,
@@ -36,13 +42,21 @@ const attributeTypeOptions = [
   { label: 'Color', value: 'Color' },
 ];
 
-const colorOptions = [
+const defaultColorOptions = [
   { label: 'Green', value: 'Green' },
   { label: 'Blue', value: 'Blue' },
   { label: 'Red', value: 'Red' },
   { label: 'Yellow', value: 'Yellow' },
   { label: 'Light Yellow', value: 'Light Yellow' },
 ];
+
+const defaultColorHexMap = {
+  green: '#4CAF50',
+  blue: '#2196F3',
+  red: '#F44336',
+  yellow: '#FFC107',
+  'light yellow': '#FFEB3B',
+};
 
 const unitOptions = [
   { label: 'CM', value: 'CM' },
@@ -140,6 +154,79 @@ const formatAttributesForApi = (attributes = []) =>
     };
   });
 
+const normalizeColorItem = (color) => {
+  const colorId = color?.colorId ?? color?.id ?? color?.uuid ?? null;
+  const colorName = color?.name ?? color?.colorName ?? color?.value ?? '';
+  const colorCode =
+    color?.colorCode ?? color?.code ?? color?.hexCode ?? color?.hex ?? '';
+
+  return {
+    colorId,
+    name: colorName,
+    colorCode: colorCode || defaultColorHexMap[colorName.toLowerCase()] || '',
+    label: colorName,
+    value: colorName,
+    isDefault: false,
+  };
+};
+
+const createDefaultColorItems = () =>
+  defaultColorOptions.map((color, index) => ({
+    colorId: `default-${index}`,
+    name: color.label,
+    colorCode: defaultColorHexMap[color.label.toLowerCase()] || '',
+    label: color.label,
+    value: color.value,
+    isDefault: true,
+  }));
+
+const normalizeCssColor = (rawColorCode = '') => {
+  const colorCode = rawColorCode.toString().trim();
+  if (!colorCode) return '';
+
+  if (/^rgb\(/i.test(colorCode)) return colorCode;
+  if (/^#[0-9a-fA-F]{6}$/.test(colorCode)) return colorCode;
+  if (/^[0-9a-fA-F]{6}$/.test(colorCode)) return `#${colorCode}`;
+  if (/^#[0-9a-fA-F]{3}$/.test(colorCode)) return colorCode;
+  if (/^[0-9a-fA-F]{3}$/.test(colorCode)) return `#${colorCode}`;
+
+  return colorCode;
+};
+
+const toRgbString = (rawColorCode = '') => {
+  const cssColor = normalizeCssColor(rawColorCode);
+  if (!cssColor) return '';
+
+  const rgbMatch = cssColor.match(
+    /^rgb\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*\)$/i
+  );
+  if (rgbMatch) {
+    return `rgb(${rgbMatch[1]}, ${rgbMatch[2]}, ${rgbMatch[3]})`;
+  }
+
+  const hexMatch = cssColor.match(/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/);
+  if (!hexMatch) return cssColor;
+
+  let hex = hexMatch[1];
+  if (hex.length === 3) {
+    hex = hex
+      .split('')
+      .map((char) => char + char)
+      .join('');
+  }
+
+  const r = parseInt(hex.slice(0, 2), 16);
+  const g = parseInt(hex.slice(2, 4), 16);
+  const b = parseInt(hex.slice(4, 6), 16);
+  return `rgb(${r}, ${g}, ${b})`;
+};
+
+const getApiErrorMessage = (error, fallbackMessage) =>
+  error?.response?.data?.message ||
+  error?.response?.data?.error ||
+  error?.message ||
+  fallbackMessage;
+
 const PackageTypeForm = ({ packageType, onBack, onSuccess }) => {
   const [tabIndex, setTabIndex] = useState(0);
   const [snackbar, setSnackbar] = useState({
@@ -150,10 +237,17 @@ const PackageTypeForm = ({ packageType, onBack, onSuccess }) => {
   const [selectedAttributeType, setSelectedAttributeType] = useState('');
   const [attributeValue, setAttributeValue] = useState('');
   const [attributeUnit, setAttributeUnit] = useState('');
+  const [colorRows, setColorRows] = useState(() => createDefaultColorItems());
+  const [customColorPanelOpen, setCustomColorPanelOpen] = useState(false);
+  const [newColorName, setNewColorName] = useState('');
+  const [newColorCode, setNewColorCode] = useState('');
+  const [isSavingColor, setIsSavingColor] = useState(false);
+  const [editingColorId, setEditingColorId] = useState(null);
   const { t } = useTranslation('transportOrder');
 
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
+  const colorOptions = colorRows.map(({ label, value }) => ({ label, value }));
 
   const formik = useFormik({
     enableReinitialize: true,
@@ -297,6 +391,167 @@ const PackageTypeForm = ({ packageType, onBack, onSuccess }) => {
     setRemoveAttributeConfirm({ visible: false, index: null });
   };
 
+  const syncColorsFromApi = async () => {
+    try {
+      const responseColors = await getPackageColors();
+      const normalized = (responseColors || [])
+        .map(normalizeColorItem)
+        .filter((color) => color.name);
+
+      if (normalized.length > 0) {
+        setColorRows(normalized);
+      } else {
+        setColorRows(createDefaultColorItems());
+      }
+    } catch (error) {
+      console.error('Failed to fetch colors:', error);
+      setColorRows(createDefaultColorItems());
+    }
+  };
+
+  const handleAddCustomColor = async () => {
+    const colorName = newColorName.trim();
+    const colorCode = newColorCode.trim();
+
+    if (!colorName || !colorCode) {
+      setSnackbar({
+        open: true,
+        message: 'Color name and color code are required.',
+        severity: 'error',
+      });
+      return;
+    }
+
+    setIsSavingColor(true);
+    try {
+      await createPackageColor({ name: colorName, colorCode });
+      setSnackbar({
+        open: true,
+        message: 'Custom color added successfully.',
+        severity: 'success',
+      });
+      setNewColorName('');
+      setNewColorCode('');
+      setEditingColorId(null);
+      await syncColorsFromApi();
+    } catch (error) {
+      console.error('Failed to add custom color:', error);
+      setSnackbar({
+        open: true,
+        message: getApiErrorMessage(
+          error,
+          'Failed to add custom color. Please try again.'
+        ),
+        severity: 'error',
+      });
+    } finally {
+      setIsSavingColor(false);
+    }
+  };
+
+  const handleEditCustomColor = (index, field, value) => {
+    setColorRows((prev) =>
+      prev.map((color, currentIndex) =>
+        currentIndex === index ? { ...color, [field]: value } : color
+      )
+    );
+  };
+
+  const handleDeleteCustomColor = async (color, index) => {
+    const shouldDelete = window.confirm(`Delete "${color.name}"?`);
+    if (!shouldDelete) return;
+
+    setIsSavingColor(true);
+    try {
+      if (color?.isDefault || !color?.colorId) {
+        setColorRows((prev) =>
+          prev.filter((_, currentIndex) => currentIndex !== index)
+        );
+      } else {
+        await deletePackageColor(color.colorId);
+        await syncColorsFromApi();
+      }
+
+      if (editingColorId === color.colorId) {
+        setEditingColorId(null);
+      }
+
+      setSnackbar({
+        open: true,
+        message: 'Color deleted successfully.',
+        severity: 'success',
+      });
+    } catch (error) {
+      console.error('Failed to delete custom color:', error);
+      setSnackbar({
+        open: true,
+        message: getApiErrorMessage(
+          error,
+          'Failed to delete custom color. Please try again.'
+        ),
+        severity: 'error',
+      });
+    } finally {
+      setIsSavingColor(false);
+    }
+  };
+
+  const handleUpdateCustomColor = async (color) => {
+    const colorId = color.colorId;
+    const colorName = color.name?.trim();
+    const colorCode = color.colorCode?.trim();
+
+    if (!colorName || !colorCode) {
+      setSnackbar({
+        open: true,
+        message: 'Color name and color code are required.',
+        severity: 'error',
+      });
+      return;
+    }
+
+    setIsSavingColor(true);
+    try {
+      if (color?.isDefault || !colorId) {
+        setColorRows((prev) =>
+          prev.map((item) =>
+            item.colorId === colorId
+              ? {
+                  ...item,
+                  name: colorName,
+                  colorCode,
+                  label: colorName,
+                  value: colorName,
+                }
+              : item
+          )
+        );
+      } else {
+        await updatePackageColor(colorId, { name: colorName, colorCode });
+        await syncColorsFromApi();
+      }
+
+      setSnackbar({
+        open: true,
+        message: 'Custom color updated successfully.',
+        severity: 'success',
+      });
+      setEditingColorId(null);
+    } catch (error) {
+      console.error('Failed to update custom color:', error);
+      setSnackbar({
+        open: true,
+        message: getApiErrorMessage(
+          error,
+          'Failed to update custom color. Please try again.'
+        ),
+        severity: 'error',
+      });
+    } finally {
+      setIsSavingColor(false);
+    }
+  };
+
   useEffect(() => {
     const handleBeforeUnload = (event) => {
       if (formik.dirty) {
@@ -307,6 +562,10 @@ const PackageTypeForm = ({ packageType, onBack, onSuccess }) => {
     window.addEventListener('beforeunload', handleBeforeUnload);
     return () => window.removeEventListener('beforeunload', handleBeforeUnload);
   }, [formik.dirty]);
+
+  useEffect(() => {
+    syncColorsFromApi();
+  }, []);
 
   const confirmAndNavigate = (navigateFn) => {
     if (
@@ -386,7 +645,7 @@ const PackageTypeForm = ({ packageType, onBack, onSuccess }) => {
               onClick={handleAddAttribute}
               disabled={
                 !selectedAttributeType ||
-                (selectedAttributeType !== 'Color' && !attributeValue) ||
+                !attributeValue ||
                 (selectedAttributeType !== 'Color' &&
                   selectedAttributeType !== 'Quantity' &&
                   !attributeUnit)
@@ -410,13 +669,24 @@ const PackageTypeForm = ({ packageType, onBack, onSuccess }) => {
               placeholder="Select Attribute Type"
             />
             {selectedAttributeType === 'Color' ? (
-              <AutocompleteField
-                label="Color"
-                options={colorOptions}
-                value={attributeValue}
-                onChange={(event, value) => setAttributeValue(value)}
-                placeholder="Select Color"
-              />
+              <>
+                <AutocompleteField
+                  label="Color"
+                  options={colorOptions}
+                  value={attributeValue}
+                  onChange={(event, value) => setAttributeValue(value)}
+                  placeholder="Select Color"
+                />
+                <Box display="flex" alignItems="flex-end">
+                  <Button
+                    variant="outlined"
+                    fullWidth
+                    onClick={() => setCustomColorPanelOpen((prev) => !prev)}
+                  >
+                    Custom Color
+                  </Button>
+                </Box>
+              </>
             ) : selectedAttributeType ? (
               <>
                 <InputField
@@ -438,6 +708,184 @@ const PackageTypeForm = ({ packageType, onBack, onSuccess }) => {
               </>
             ) : null}
           </Box>
+          {selectedAttributeType === 'Color' && customColorPanelOpen && (
+            <Box mt={2} p={2} bgcolor="#FFFFFF" borderRadius="8px">
+              <Typography variant="subtitle1" mb={2}>
+                Custom Colors
+              </Typography>
+
+              <Box
+                display="grid"
+                gridTemplateColumns={{ xs: '1fr', sm: '1fr 1fr auto' }}
+                gap={2}
+                mb={2}
+              >
+                <InputField
+                  label="Color Name"
+                  value={newColorName}
+                  onChange={(e) => setNewColorName(e.target.value)}
+                  placeholder="Enter Color Name"
+                />
+                <InputField
+                  label="Color Code"
+                  value={newColorCode}
+                  onChange={(e) => setNewColorCode(e.target.value)}
+                  placeholder="e.g. #1F8FFF"
+                />
+                <Box display="flex" alignItems="flex-end">
+                  <Button
+                    variant="contained"
+                    onClick={handleAddCustomColor}
+                    disabled={isSavingColor || !newColorName.trim() || !newColorCode.trim()}
+                    fullWidth
+                  >
+                    Add Custom Color
+                  </Button>
+                </Box>
+              </Box>
+              <Box display="flex" alignItems="center" gap={1.5} mb={2}>
+                <Box
+                  sx={{
+                    width: 40,
+                    height: 40,
+                    borderRadius: '6px',
+                    border: '1px solid #C8CDD2',
+                    backgroundColor: normalizeCssColor(newColorCode) || '#FFFFFF',
+                  }}
+                />
+                <Typography variant="body2" color="text.secondary">
+                  Preview: {toRgbString(newColorCode) || 'rgb(0, 0, 0)'}
+                </Typography>
+              </Box>
+
+              <Typography variant="subtitle2" mb={1}>
+                Added Colors
+              </Typography>
+
+              {colorRows.length === 0 ? (
+                <Typography variant="body2" color="text.secondary">
+                  No custom colors available.
+                </Typography>
+              ) : (
+                colorRows.map((color, index) => (
+                  <Box
+                    key={color.colorId || `${color.name}-${index}`}
+                    display="grid"
+                    gridTemplateColumns={{ xs: '1fr', sm: '1fr 1fr 1fr auto' }}
+                    gap={2}
+                    mb={1.5}
+                  >
+                    {editingColorId === color.colorId ? (
+                      <>
+                        <InputField
+                          label="Color Name"
+                          value={color.name}
+                          onChange={(e) =>
+                            handleEditCustomColor(index, 'name', e.target.value)
+                          }
+                          placeholder="Enter Color Name"
+                        />
+                        <InputField
+                          label="Color Code"
+                          value={color.colorCode || ''}
+                          onChange={(e) =>
+                            handleEditCustomColor(index, 'colorCode', e.target.value)
+                          }
+                          placeholder="e.g. #1F8FFF"
+                        />
+                        <Box display="flex" alignItems="center" gap={1}>
+                          <Box
+                            sx={{
+                              width: 28,
+                              height: 28,
+                              borderRadius: '4px',
+                              border: '1px solid #C8CDD2',
+                              backgroundColor:
+                                normalizeCssColor(color.colorCode) || '#FFFFFF',
+                            }}
+                          />
+                          <Typography variant="body2" color="text.secondary">
+                            {toRgbString(color.colorCode) || 'N/A'}
+                          </Typography>
+                        </Box>
+                        <Box display="flex" alignItems="flex-end" gap={1}>
+                          <Button
+                            variant="outlined"
+                            onClick={() => setEditingColorId(null)}
+                            disabled={isSavingColor}
+                            fullWidth
+                          >
+                            Cancel
+                          </Button>
+                          <Button
+                            variant="contained"
+                            onClick={() => handleUpdateCustomColor(color)}
+                            disabled={
+                              isSavingColor ||
+                              !color.name?.trim() ||
+                              !color.colorCode?.trim()
+                            }
+                            fullWidth
+                          >
+                            Update
+                          </Button>
+                        </Box>
+                      </>
+                    ) : (
+                      <>
+                        <Box display="flex" alignItems="center" gap={1.5}>
+                          <Box
+                            sx={{
+                              width: 32,
+                              height: 32,
+                              borderRadius: '6px',
+                              border: '1px solid #C8CDD2',
+                              backgroundColor:
+                                normalizeCssColor(color.colorCode) || '#FFFFFF',
+                              boxShadow: '0 1px 2px rgba(0, 0, 0, 0.08)',
+                            }}
+                          />
+                          <Box>
+                            <Typography variant="subtitle2" fontWeight={600}>
+                              {color.name}
+                            </Typography>
+                            <Typography
+                              variant="body2"
+                              color="text.secondary"
+                              sx={{ fontFamily: 'monospace' }}
+                            >
+                              {color.colorCode || 'N/A'}
+                            </Typography>
+                          </Box>
+                        </Box>
+                        <Box display="flex" alignItems="center" gap={1}>
+                          <Typography variant="body2" color="text.secondary">
+                            {toRgbString(color.colorCode) || 'N/A'}
+                          </Typography>
+                          <IconButton
+                            size="small"
+                            onClick={() => setEditingColorId(color.colorId)}
+                            disabled={isSavingColor}
+                            aria-label="edit color"
+                          >
+                            <EditIcon fontSize="small" />
+                          </IconButton>
+                          <IconButton
+                            size="small"
+                            onClick={() => handleDeleteCustomColor(color, index)}
+                            disabled={isSavingColor}
+                            aria-label="delete color"
+                          >
+                            <DeleteIcon fontSize="small" />
+                          </IconButton>
+                        </Box>
+                      </>
+                    )}
+                  </Box>
+                ))
+              )}
+            </Box>
+          )}
           <Box mt={2}>
             <Typography variant="subtitle1">{t('packageTypes.selectedAttributes')}</Typography>
             {formik.values.attributes.map((attr, index) => (
