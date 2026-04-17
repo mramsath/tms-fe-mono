@@ -1702,12 +1702,28 @@ const TransportOrderAllTabs = ({ userEmail }) => {
           return row ? row[1] : undefined;
         };
 
+        const formatDate = (date) => {
+          const yyyy = date.getFullYear();
+          const mm = String(date.getMonth() + 1).padStart(2, '0');
+          const dd = String(date.getDate()).padStart(2, '0');
+          return `${yyyy}-${mm}-${dd}`;
+        };
+
+        const today = formatDate(new Date());
+
+        const getSafeValue = (value) => {
+          if (value === undefined || value === null) return '';
+          return value.toString().trim();
+        };
+
         const currentMeta = {
-          orderDate: getMetaValue('Request Date'),
-          deliveryDate: getMetaValue('Production Date'),
-          restaurantName: getMetaValue('Restaurant Name'),
-          departmentName: getMetaValue('Department Name'),
-          shiftName: getMetaValue('Shift Name'),
+          orderDate: getSafeValue(getMetaValue('Request Date')) || today,
+          deliveryDate: getSafeValue(getMetaValue('Production Date')) || today,
+          restaurantName:
+            getSafeValue(getMetaValue('Restaurant Name')) || 'PRODUCTION',
+          departmentName:
+            getSafeValue(getMetaValue('Department Name')) || 'PRODUCTION',
+          shiftName: getSafeValue(getMetaValue('Shift Name')),
         };
 
         if (!erpMeta) {
