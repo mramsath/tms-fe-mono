@@ -199,7 +199,8 @@ const DriverPageV2 = ({ userEmail }) => {
   const handleRefresh = async () => {
     try {
       setRefreshing(true);
-      await fetchDrivers(Boolean(searchQuery.trim()));
+      clearAllFilters();
+      await fetchDrivers(false);
     } finally {
       setRefreshing(false);
     }

@@ -676,7 +676,7 @@ const BranchManagerUpdateScreen = ({ onBack, userEmail, branchName }) => {
                 <Box sx={{
                     width: { xs: '100%', md: '60%' },
                     overflow: 'auto',
-                    p: { xs: 2, sm: 3 },
+                    p: { xs: 1.5, sm: 2 },
                     backgroundColor: 'white',
                     display: selectedOrder ? 'flex' : 'none',
                     flexDirection: 'column',
@@ -686,20 +686,20 @@ const BranchManagerUpdateScreen = ({ onBack, userEmail, branchName }) => {
                 }}>
                     {selectedOrder && (
                         <>
-                            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2, pb: 2, borderBottom: '1px solid #E5E7EB' }}>
+                            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1.5, pb: 1.5, borderBottom: '1px solid #E5E7EB' }}>
                                 <Box>
-                                    <Typography variant="h6" sx={{ fontWeight: 700, color: '#111827' }}>
+                                    <Typography variant="subtitle1" sx={{ fontWeight: 700, color: '#111827', fontSize: '0.95rem' }}>
                                         Order Items
                                     </Typography>
                                 </Box>
-                                <Box sx={{ display: 'flex', gap: 1 }}>
+                                <Box sx={{ display: 'flex', gap: 0.75 }}>
                                     {editingOrderId !== selectedOrder.id && selectedOrder.orderStatus?.toUpperCase() !== 'CONFIRMED' && (
                                         <Button
                                             size="small"
                                             variant="outlined"
                                             startIcon={<EditIcon fontSize="small" />}
                                             onClick={() => startEditQuantities(selectedOrder.id)}
-                                            sx={{ borderRadius: '8px', textTransform: 'none', whiteSpace: 'nowrap' }}
+                                            sx={{ borderRadius: '6px', textTransform: 'none', whiteSpace: 'nowrap', py: 0.5, px: 1.5 }}
                                         >
                                             Edit Items
                                         </Button>
@@ -717,11 +717,11 @@ const BranchManagerUpdateScreen = ({ onBack, userEmail, branchName }) => {
                                     flexDirection: 'column',
                                     height: '100%'
                                 }}>
-                                    <Box sx={{ p: 2, backgroundColor: '#F9FAFB', borderBottom: '1px solid #E5E7EB', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                        <Typography variant="caption" sx={{ fontWeight: 700, color: '#374151' }}>
+                                    <Box sx={{ p: '10px 12px', backgroundColor: '#F9FAFB', borderBottom: '1px solid #E5E7EB', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                        <Typography variant="caption" sx={{ fontWeight: 600, color: '#374151', fontSize: '0.7rem' }}>
                                             Product Name
                                         </Typography>
-                                        <Typography variant="caption" sx={{ fontWeight: 700, color: '#374151' }}>
+                                        <Typography variant="caption" sx={{ fontWeight: 600, color: '#374151', fontSize: '0.7rem' }}>
                                             Quantity
                                         </Typography>
                                     </Box>
@@ -737,28 +737,28 @@ const BranchManagerUpdateScreen = ({ onBack, userEmail, branchName }) => {
                                                             display: 'flex',
                                                             justifyContent: 'space-between',
                                                             alignItems: 'center',
-                                                            p: 2,
+                                                            p: '10px 12px',
                                                             borderBottom: i === flattenedItems.length - 1 ? 'none' : '1px solid #F3F4F6',
                                                             '&:hover': { backgroundColor: '#FAFBFC' }
                                                         }}
                                                     >
-                                                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flex: 1 }}>
-                                                            <Typography variant="caption" sx={{ fontWeight: 700, color: '#9CA3AF', minWidth: '24px', textAlign: 'center' }}>
+                                                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, flex: 1 }}>
+                                                            <Typography variant="caption" sx={{ fontWeight: 600, color: '#9CA3AF', minWidth: '20px', textAlign: 'center', fontSize: '0.65rem' }}>
                                                                 {i + 1}
                                                             </Typography>
                                                             <Box>
-                                                                <Typography variant="body2" sx={{ fontWeight: 600, color: '#111827' }}>
+                                                                <Typography variant="body2" sx={{ fontWeight: 600, color: '#111827', fontSize: '0.85rem', lineHeight: 1.3 }}>
                                                                     {it.name}
                                                                 </Typography>
-                                                                <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.7rem' }}>
+                                                                <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.65rem', lineHeight: 1.2 }}>
                                                                     {it.unit}
                                                                 </Typography>
                                                             </Box>
                                                         </Box>
 
-                                                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, ml: 2 }}>
-                                                            {editingOrderId === selectedOrder.id ? (
-                                                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, backgroundColor: '#EFF6FF', p: 0.75, borderRadius: '6px', border: '1px solid #DBEAFE' }}>
+                                                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.25, ml: 1 }}>
+                                                                {editingOrderId === selectedOrder.id ? (
+                                                                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.25, backgroundColor: '#EFF6FF', p: '4px 6px', borderRadius: '4px', border: '1px solid #DBEAFE' }}>
                                                                     <IconButton 
                                                                         size="small" 
                                                                         onClick={() => decrementQuantity(selectedOrder.id, i, it.itemQty)}
@@ -793,11 +793,11 @@ const BranchManagerUpdateScreen = ({ onBack, userEmail, branchName }) => {
                                                                     </IconButton>
                                                                 </Box>
                                                             ) : (
-                                                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, px: 1.5, py: 0.5, backgroundColor: '#F3F4F6', borderRadius: '20px', whiteSpace: 'nowrap' }}>
-                                                                    <Typography variant="caption" sx={{ fontWeight: 700, color: '#1F2937' }}>
+                                                                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, px: 1.25, py: '3px', backgroundColor: '#F3F4F6', borderRadius: '16px', whiteSpace: 'nowrap' }}>
+                                                                    <Typography variant="caption" sx={{ fontWeight: 700, color: '#1F2937', fontSize: '0.75rem' }}>
                                                                         {it.itemQty}
                                                                     </Typography>
-                                                                    <Typography variant="caption" sx={{ fontWeight: 600, color: '#6B7280' }}>
+                                                                    <Typography variant="caption" sx={{ fontWeight: 600, color: '#6B7280', fontSize: '0.65rem' }}>
                                                                         QTY
                                                                     </Typography>
                                                                 </Box>
@@ -814,12 +814,12 @@ const BranchManagerUpdateScreen = ({ onBack, userEmail, branchName }) => {
                                     </Box>
 
                                     {editingOrderId === selectedOrder.id && (
-                                        <Box sx={{ p: 2, borderTop: '1px solid #E5E7EB', backgroundColor: '#F9FAFB', display: 'flex', justifyContent: 'flex-end', gap: 1.5 }}>
+                                        <Box sx={{ p: '10px 12px', borderTop: '1px solid #E5E7EB', backgroundColor: '#F9FAFB', display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
                                             <Button
                                                 size="small"
                                                 onClick={cancelEditQuantities}
                                                 startIcon={<CloseIcon fontSize="small" />}
-                                                sx={{ textTransform: 'none', color: '#6B7280', fontWeight: 600 }}
+                                                sx={{ textTransform: 'none', color: '#6B7280', fontWeight: 600, py: 0.5, px: 1.5 }}
                                             >
                                                 Cancel
                                             </Button>
@@ -828,12 +828,14 @@ const BranchManagerUpdateScreen = ({ onBack, userEmail, branchName }) => {
                                                 size="small"
                                                 onClick={saveQuantityChanges}
                                                 disabled={sending}
-                                                startIcon={sending ? <LoadingSpinner size={16} color="white" showMessage={false} /> : <SaveIcon fontSize="small" />}
+                                                startIcon={sending ? <LoadingSpinner size={14} color="white" showMessage={false} /> : <SaveIcon fontSize="small" />}
                                                 sx={{ 
                                                     textTransform: 'none', 
-                                                    borderRadius: '8px',
+                                                    borderRadius: '6px',
                                                     backgroundColor: themeColors?.primary || '#2563EB',
-                                                    fontWeight: 600
+                                                    fontWeight: 600,
+                                                    py: 0.5,
+                                                    px: 1.5
                                                 }}
                                             >
                                                 Save Changes
@@ -844,32 +846,32 @@ const BranchManagerUpdateScreen = ({ onBack, userEmail, branchName }) => {
                             </Box>
 
                             {/* Confirm Delivery Button */}
-                            <Box sx={{ mt: 2, pt: 2, borderTop: '1px solid #E5E7EB' }}>
+                            <Box sx={{ mt: 1.5, pt: 1.5, borderTop: '1px solid #E5E7EB' }}>
                                 <Button
                                     fullWidth
                                     variant="contained"
-                                    size="large"
-                                    startIcon={sending ? <LoadingSpinner size={24} color="white" showMessage={false} /> : <CheckCircleIcon />}
+                                    size="medium"
+                                    startIcon={sending ? <LoadingSpinner size={20} color="white" showMessage={false} /> : <CheckCircleIcon />}
                                     onClick={handleConfirmOrder}
                                     disabled={sending || editingOrderId === selectedOrder.id || selectedOrder.orderStatus?.toUpperCase() !== 'DELIVERED'}
                                     sx={{
-                                        py: 1.75,
-                                        borderRadius: '12px',
+                                        py: 1.25,
+                                        borderRadius: '10px',
                                         backgroundColor: themeColors?.primary || '#2563EB',
-                                        boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)',
+                                        boxShadow: '0 2px 4px -1px rgba(0, 0, 0, 0.08)',
                                         textTransform: 'none',
                                         fontWeight: 700,
-                                        fontSize: '1rem',
+                                        fontSize: '0.95rem',
                                         '&:hover': {
                                             backgroundColor: themeColors?.primaryDark || '#1d4ed8',
-                                            boxShadow: '0 6px 12px -2px rgba(0, 0, 0, 0.15)'
+                                            boxShadow: '0 4px 8px -2px rgba(0, 0, 0, 0.12)'
                                         }
                                     }}
                                 >
                                     {sending ? 'Processing...' : 'Confirm Delivery'}
                                 </Button>
-                                <Typography variant="caption" display="block" align="center" color="text.secondary" sx={{ mt: 2 }}>
-                                    Confirming acknowledges receipt of all items
+                                <Typography variant="caption" display="block" align="center" color="text.secondary" sx={{ mt: 1 }}>
+                                    Confirms receipt of all items
                                 </Typography>
                             </Box>
                         </>

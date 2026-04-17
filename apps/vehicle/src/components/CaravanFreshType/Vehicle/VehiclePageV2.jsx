@@ -627,6 +627,7 @@ const VehiclePageV2 = ({ userEmail }) => {
   const handleRefresh = async () => {
     try {
       setRefreshing(true);
+      clearAllFiltersHook();
       await fetchVehicles();
     } finally {
       setRefreshing(false);
