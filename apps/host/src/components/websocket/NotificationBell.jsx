@@ -48,24 +48,27 @@ const NotificationBell = ({ userInfo }) => {
     const fetchNotifications = async () => {
       try {
         setLoading(true);
-        const response = await getAllNotifications({
+
+        const res = await getAllNotifications({
           page: 0,
           size: 10,
           sort: 'createdAt,desc',
         });
 
-        const formatted = (response || []).map((n) => ({
+        // ✅ FIX HERE
+        const data = res?.content || [];
+
+        const formatted = data.map((n) => ({
           id: n.id,
-          title: n.title || `Job ${n.jobId}`,
+          title: n.title,
           message: n.message,
-          distance: n.distanceInKm ? `${n.distanceInKm} km` : '',
+          distance: '',
           createdAt: new Date(n.createdAt),
-          isRead: n.isRead ?? true, // DB usually already read
+          isRead: n.read, // ✅ correct field from backend
         }));
 
         setNotifications(formatted);
 
-        // Count unread
         const unreadCount = formatted.filter((n) => !n.isRead).length;
         setNotificationCount(unreadCount);
       } catch (err) {
