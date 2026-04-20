@@ -14,13 +14,13 @@ import {
   DialogActions,
   TextField,
 } from '@mui/material';
-import { Delete as DeleteIcon } from '@mui/icons-material';
+import { Delete as DeleteIcon, Edit as EditIcon, Save as SaveIcon, Close as CloseIcon } from '@mui/icons-material';
 
 import {
   createPackageType,
   updatePackageType,
 } from '../../../services/packageTypeService';
-import { createColor, getAllColors } from '../../../services/colorsService';
+import { createColor, getAllColors, updateColor, deleteColor } from '../../../services/colorsService';
 
 import {
   ActionButtons,
@@ -289,6 +289,8 @@ const PackageTypeForm = ({ packageType, onBack, onSuccess }) => {
     name: '',
     hexCode: '',
   });
+  const [editingColor, setEditingColor] = useState(null);
+  const [editingLoading, setEditingLoading] = useState(false);
 
   const openCustomColor = () => setCustomColorOpen(true);
   const closeCustomColor = () => setCustomColorOpen(false);
@@ -346,7 +348,7 @@ const PackageTypeForm = ({ packageType, onBack, onSuccess }) => {
         // Only add to the visible colors list when the attribute type is Color
         if (selectedAttributeType === 'Color') {
           setColors((prev) => [...prev, option]);
-          setAttributeValue(option.value);
+            // setAttributeValue(option.value); // Remove auto-select of newly created color
         }
         closeCustomColor();
         resetCustomColor();
@@ -617,6 +619,75 @@ const PackageTypeForm = ({ packageType, onBack, onSuccess }) => {
             <Box display="flex" flexDirection="column" alignItems="center" justifyContent="center">
               <Box sx={{ width: 72, height: 72, borderRadius: 1, border: '1px solid #ccc', bgcolor: normalizeHex(customColor.hexCode) || '#ffffff' }} />
               <Box sx={{ mt: 1, typography: 'caption' }}>{normalizeHex(customColor.hexCode) || 'Preview'}</Box>
+            </Box>
+          </Box>
+          <Box mt={2}>
+            <Typography variant="subtitle2">Existing Colors</Typography>
+            <Box display="flex" flexDirection="column" gap={1} mt={1}>
+              {colors.map((c) => (
+                <Box key={c.id || c.value} display="flex" alignItems="center" gap={1} p={1} borderRadius={1} sx={{ bgcolor: '#fafafa', border: '1px solid #eee' }}>
+                  <Box sx={{ width: 28, height: 28, borderRadius: 0.5, border: '1px solid #ccc', bgcolor: normalizeHex(c.hexCode) || '#ffffff' }} />
+                  <Box sx={{ flex: 1 }}>
+                    {editingColor && editingColor.id === c.id ? (
+                      <Box display="flex" gap={1}>
+                        <TextField size="small" value={editingColor.label} onChange={(e) => setEditingColor({ ...editingColor, label: e.target.value })} sx={{ minWidth: 160 }} />
+                        <TextField size="small" value={editingColor.hexCode} onChange={(e) => setEditingColor({ ...editingColor, hexCode: e.target.value })} sx={{ width: 120 }} />
+                      </Box>
+                    ) : (
+                      <Box>
+                        <Typography variant="body2">{c.label}</Typography>
+                        <Typography variant="caption" color="text.secondary">{c.hexCode}</Typography>
+                      </Box>
+                    )}
+                  </Box>
+                  {editingColor && editingColor.id === c.id ? (
+                    <>
+                      <IconButton size="small" onClick={async () => {
+                        // Save edit
+                        const name = (editingColor.label || '').trim();
+                        const normalizedHex = normalizeHex(editingColor.hexCode);
+                        if (!name) return setSnackbar({ open: true, message: 'Name is required', severity: 'error' });
+                        if (!normalizedHex) return setSnackbar({ open: true, message: 'Invalid hex', severity: 'error' });
+                        const { r, g, b } = hexToRgb(normalizedHex);
+                        try {
+                          setEditingLoading(true);
+                          const payload = { name, red: r, green: g, blue: b, hexCode: normalizedHex };
+                          const res = await updateColor(editingColor.id, payload);
+                          const updated = res || payload;
+                          setColors((prev) => prev.map((x) => (x.id === editingColor.id ? { ...x, label: updated.name || name, value: updated.name || name, hexCode: updated.hexCode || normalizedHex } : x)));
+                          setSnackbar({ open: true, message: 'Color updated', severity: 'success' });
+                          setEditingColor(null);
+                        } catch (err) {
+                          console.error('Failed to update color', err);
+                          setSnackbar({ open: true, message: 'Failed to update color', severity: 'error' });
+                        } finally {
+                          setEditingLoading(false);
+                        }
+                      }} disabled={editingLoading}>
+                        <SaveIcon fontSize="small" />
+                      </IconButton>
+                      <IconButton size="small" onClick={() => setEditingColor(null)} disabled={editingLoading}><CloseIcon fontSize="small" /></IconButton>
+                    </>
+                  ) : (
+                    <>
+                      <IconButton size="small" onClick={() => setEditingColor({ id: c.id, label: c.label, hexCode: c.hexCode })}><EditIcon fontSize="small" /></IconButton>
+                      <IconButton size="small" onClick={async () => {
+                        if (!c.id) return;
+                        if (!window.confirm('Delete this color?')) return;
+                        try {
+                          await deleteColor(c.id);
+                          setColors((prev) => prev.filter((x) => x.id !== c.id));
+                          if (attributeValue === c.value) setAttributeValue('');
+                          setSnackbar({ open: true, message: 'Color deleted', severity: 'success' });
+                        } catch (err) {
+                          console.error('Failed to delete color', err);
+                          setSnackbar({ open: true, message: 'Failed to delete color', severity: 'error' });
+                        }
+                      }}><DeleteIcon fontSize="small" /></IconButton>
+                    </>
+                  )}
+                </Box>
+              ))}
             </Box>
           </Box>
         </DialogContent>
