@@ -1,117 +1,128 @@
-import React from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Box, Typography, TextField, MenuItem } from '@mui/material';
 
-const ErpMetadataForm = ({ erpMeta = {}, erpMetaErrors = {}, onChange }) => {
-  return (
-    <Box mb={2}>
-      <Typography variant="subtitle2" fontWeight={600}>
-        ERP Metadata
-      </Typography>
+// simple debounce hook
+const useDebounce = (value, delay = 400) => {
+  const [debounced, setDebounced] = useState(value);
 
-      <Box
-        mt={1}
-        display="grid"
-        gridTemplateColumns="repeat(2, minmax(0, 1fr))"
-        gap={2}
-      >
-        {/* Request Date */}
-        <Box display="flex" flexDirection="column">
-          <Typography
-            variant="body2"
-            sx={{
-              mb: 0.5,
-              color: erpMetaErrors.orderDate ? 'error.main' : 'text.secondary',
-            }}
-          >
-            Request Date
-          </Typography>
-          <TextField
-            type="date"
-            value={erpMeta.orderDate || ''}
-            onChange={(e) => onChange?.('orderDate', e.target.value)}
-            size="small"
-            fullWidth
-            InputLabelProps={{ shrink: true }}
-            inputProps={{ placeholder: 'YYYY-MM-DD' }}
-          />
-          {erpMetaErrors.orderDate && (
-            <Typography color="error" variant="caption" sx={{ mt: 0.5 }}>
-              {erpMetaErrors.orderDate}
-            </Typography>
-          )}
-        </Box>
+  useEffect(() => {
+    const timer = setTimeout(() => setDebounced(value), delay);
+    return () => clearTimeout(timer);
+  }, [value, delay]);
 
-        {/* Production Date */}
-        <Box display="flex" flexDirection="column">
-          <Typography
-            variant="body2"
-            sx={{
-              mb: 0.5,
-              color: erpMetaErrors.deliveryDate
-                ? 'error.main'
-                : 'text.secondary',
-            }}
-          >
-            Production Date
-          </Typography>
-          <TextField
-            type="date"
-            value={erpMeta.deliveryDate || ''}
-            onChange={(e) => onChange?.('deliveryDate', e.target.value)}
-            size="small"
-            fullWidth
-            InputLabelProps={{ shrink: true }}
-            inputProps={{ placeholder: 'YYYY-MM-DD' }}
-          />
-          {erpMetaErrors.deliveryDate && (
-            <Typography color="error" variant="caption" sx={{ mt: 0.5 }}>
-              {erpMetaErrors.deliveryDate}
-            </Typography>
-          )}
-        </Box>
-
-        {/* Restaurant Name */}
-        <TextField
-          label="Restaurant Name"
-          value={erpMeta.restaurantName || ''}
-          onChange={(e) => onChange?.('restaurantName', e.target.value)}
-          size="small"
-          fullWidth
-          error={Boolean(erpMetaErrors.restaurantName)}
-          helperText={erpMetaErrors.restaurantName || ''}
-        />
-
-        {/* Department Name */}
-        <TextField
-          label="Department Name"
-          value={erpMeta.departmentName || ''}
-          onChange={(e) => onChange?.('departmentName', e.target.value)}
-          size="small"
-          fullWidth
-          error={Boolean(erpMetaErrors.departmentName)}
-          helperText={erpMetaErrors.departmentName || ''}
-        />
-
-        {/* Shift Name */}
-        <TextField
-          select
-          label="Shift Name"
-          value={erpMeta.shiftName || ''}
-          onChange={(e) => onChange?.('shiftName', e.target.value)}
-          size="small"
-          fullWidth
-          error={Boolean(erpMetaErrors.shiftName)}
-          helperText={erpMetaErrors.shiftName || ''}
-        >
-          {['MORNING', 'EVENING'].map((option) => (
-            <MenuItem key={option} value={option}>
-              {option}
-            </MenuItem>
-          ))}
-        </TextField>
-      </Box>
-    </Box>
-  );
+  return debounced;
 };
 
-export default React.memo(ErpMetadataForm);
+const ErpMetadataForm = React.memo(
+  ({ erpMeta = {}, erpMetaErrors = {}, onChange }) => {
+    const [localMeta, setLocalMeta] = useState(erpMeta);
+
+    // keep local state in sync if parent changes externally
+    useEffect(() => {
+      setLocalMeta(erpMeta);
+    }, [erpMeta]);
+
+    // debounce updates to parent
+    const debouncedMeta = useDebounce(localMeta, 400);
+
+    useEffect(() => {
+      if (!onChange) return;
+
+      Object.keys(debouncedMeta).forEach((key) => {
+        if (debouncedMeta[key] !== erpMeta[key]) {
+          onChange(key, debouncedMeta[key]);
+        }
+      });
+    }, [debouncedMeta, onChange, erpMeta]);
+
+    const handleChange = useCallback((key, value) => {
+      setLocalMeta((prev) => ({
+        ...prev,
+        [key]: value,
+      }));
+    }, []);
+
+    return (
+      <Box mb={2}>
+        <Typography variant="subtitle2" fontWeight={600}>
+          ERP Metadata
+        </Typography>
+
+        <Box
+          mt={1}
+          display="grid"
+          gridTemplateColumns="repeat(2, minmax(0, 1fr))"
+          gap={2}
+        >
+          {/* Request Date */}
+          <TextField
+            label="Request Date"
+            type="date"
+            value={localMeta.orderDate || ''}
+            onChange={(e) => handleChange('orderDate', e.target.value)}
+            size="small"
+            fullWidth
+            error={Boolean(erpMetaErrors.orderDate)}
+            helperText={erpMetaErrors.orderDate || ''}
+            InputLabelProps={{ shrink: true }}
+          />
+
+          {/* Production Date */}
+          <TextField
+            label="Production Date"
+            type="date"
+            value={localMeta.deliveryDate || ''}
+            onChange={(e) => handleChange('deliveryDate', e.target.value)}
+            size="small"
+            fullWidth
+            error={Boolean(erpMetaErrors.deliveryDate)}
+            helperText={erpMetaErrors.deliveryDate || ''}
+            InputLabelProps={{ shrink: true }}
+          />
+
+          {/* Restaurant */}
+          <TextField
+            label="Restaurant Name"
+            value={localMeta.restaurantName || ''}
+            onChange={(e) => handleChange('restaurantName', e.target.value)}
+            size="small"
+            fullWidth
+            error={Boolean(erpMetaErrors.restaurantName)}
+            helperText={erpMetaErrors.restaurantName || ''}
+          />
+
+          {/* Department */}
+          <TextField
+            label="Department Name"
+            value={localMeta.departmentName || ''}
+            onChange={(e) => handleChange('departmentName', e.target.value)}
+            size="small"
+            fullWidth
+            error={Boolean(erpMetaErrors.departmentName)}
+            helperText={erpMetaErrors.departmentName || ''}
+          />
+
+          {/* Shift */}
+          <TextField
+            select
+            label="Shift Name"
+            value={localMeta.shiftName || ''}
+            onChange={(e) => handleChange('shiftName', e.target.value)}
+            size="small"
+            fullWidth
+            error={Boolean(erpMetaErrors.shiftName)}
+            helperText={erpMetaErrors.shiftName || ''}
+          >
+            {['MORNING', 'EVENING'].map((option) => (
+              <MenuItem key={option} value={option}>
+                {option}
+              </MenuItem>
+            ))}
+          </TextField>
+        </Box>
+      </Box>
+    );
+  }
+);
+
+export default ErpMetadataForm;

@@ -102,4 +102,4 @@ const OrderExcelErpModal = ({
   );
 };
 
-export default OrderExcelErpModal;
+export default React.memo(OrderExcelErpModal);
