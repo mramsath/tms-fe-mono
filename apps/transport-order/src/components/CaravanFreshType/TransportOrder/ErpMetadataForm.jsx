@@ -44,10 +44,6 @@ const ErpMetadataForm = React.memo(
 
     return (
       <Box mb={2}>
-        <Typography variant="subtitle2" fontWeight={600}>
-          ERP Metadata
-        </Typography>
-
         <Box
           mt={1}
           display="grid"
