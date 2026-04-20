@@ -568,298 +568,329 @@ const BranchManagerUpdateScreen = ({ onBack, userEmail, branchName }) => {
                 </Box>
             </Box>
 
-            {/* Main Content */}
+            {/* Main Content - Split View */}
             <Box sx={{
                 flex: 1,
-                overflow: 'auto',
-                p: { xs: 2, sm: 3 },
+                overflow: 'hidden',
+                display: 'flex',
                 backgroundColor: '#F9FAFB'
             }}>
-                {!selectedJob ? (
-                    <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100%', opacity: 0.6 }}>
-                        <LocalShippingIcon sx={{ fontSize: 64, color: '#D1D5DB', mb: 2 }} />
-                        <Typography variant="h6" color="text.secondary">
-                            Select a job to view orders
-                        </Typography>
-                    </Box>
-                ) : (
-                    <Box sx={{ width: '100%' }}>
-                        <Box sx={{ mb: 2, display: 'flex', alignItems: 'center', gap: 1 }}>
-                            <StoreIcon sx={{ color: '#374151' }} />
-                            <Typography variant="h6" sx={{ fontWeight: 700, color: '#111827' }}>
-                                Orders for Job #{selectedJob.id}
+                {/* Left Column - Orders List */}
+                <Box sx={{
+                    width: { xs: '100%', md: selectedOrder ? '40%' : '100%' },
+                    overflow: 'auto',
+                    p: { xs: 2, sm: 3 },
+                    backgroundColor: '#F9FAFB',
+                    borderRight: selectedOrder ? '1px solid #E5E7EB' : 'none',
+                    transition: 'width 0.3s ease'
+                }}>
+                    {!selectedJob ? (
+                        <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100%', opacity: 0.6 }}>
+                            <LocalShippingIcon sx={{ fontSize: 64, color: '#D1D5DB', mb: 2 }} />
+                            <Typography variant="h6" color="text.secondary">
+                                Select a job to view orders
                             </Typography>
                         </Box>
+                    ) : (
+                        <Box sx={{ width: '100%' }}>
+                            <Box sx={{ mb: 3, display: 'flex', alignItems: 'center', gap: 1 }}>
+                                <StoreIcon sx={{ color: '#374151' }} />
+                                <Typography variant="h6" sx={{ fontWeight: 700, color: '#111827' }}>
+                                    Orders for Job #{selectedJob.id}
+                                </Typography>
+                                <Chip 
+                                    label={selectedJob.transportOrders?.length || 0} 
+                                    size="small"
+                                    sx={{ ml: 'auto', backgroundColor: '#E5E7EB', fontWeight: 600 }}
+                                />
+                            </Box>
 
-                        <Grid container spacing={2}>
-                            {selectedJob.transportOrders?.map((order) => (
-                                <Grid item xs={12} sm={6} md={4} key={order.id}>
-                                    <Box
-                                        onClick={() => handleOrderSelect(order)}
-                                        sx={{
-                                            p: 2,
-                                            borderRadius: '12px',
-                                            border: '1px solid',
-                                            borderColor: selectedOrder?.id === order.id ? (themeColors?.primary || '#2563EB') : '#E5E7EB',
-                                            backgroundColor: selectedOrder?.id === order.id ? '#FFF' : 'white',
-                                            boxShadow: selectedOrder?.id === order.id ? '0 10px 15px -3px rgba(0, 0, 0, 0.1)' : '0 1px 2px 0 rgba(0, 0, 0, 0.05)',
-                                            cursor: 'pointer',
-                                            transition: 'all 0.2s',
-                                            '&:hover': {
-                                                transform: 'translateY(-2px)',
-                                                boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.1)'
-                                            }
-                                        }}
-                                    >
-                                        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1.5, gap: 1, flexWrap: 'wrap' }}>
-                                            <Typography variant="caption" sx={{ fontWeight: 700, color: '#6B7280', whiteSpace: 'nowrap' }}>
-                                                ORD-{order.id}
-                                            </Typography>
-                                            <Box sx={{ flexShrink: 0 }}>
+                            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                                {selectedJob.transportOrders?.length === 0 ? (
+                                    <Paper variant="outlined" sx={{ p: 3, textAlign: 'center', backgroundColor: 'white', borderStyle: 'dashed' }}>
+                                        <Typography variant="body2" color="text.secondary">
+                                            No orders for this job.
+                                        </Typography>
+                                    </Paper>
+                                ) : (
+                                    selectedJob.transportOrders?.map((order) => (
+                                        <Box
+                                            key={order.id}
+                                            onClick={() => handleOrderSelect(order)}
+                                            sx={{
+                                                p: 2.5,
+                                                borderRadius: '12px',
+                                                border: '2px solid',
+                                                borderColor: selectedOrder?.id === order.id ? (themeColors?.primary || '#2563EB') : '#E5E7EB',
+                                                backgroundColor: selectedOrder?.id === order.id ? '#EFF6FF' : 'white',
+                                                boxShadow: selectedOrder?.id === order.id ? '0 10px 15px -3px rgba(37, 99, 235, 0.15)' : '0 1px 2px 0 rgba(0, 0, 0, 0.05)',
+                                                cursor: 'pointer',
+                                                transition: 'all 0.2s',
+                                                '&:hover': {
+                                                    transform: 'translateX(4px)',
+                                                    boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.1)',
+                                                    borderColor: themeColors?.primary || '#2563EB'
+                                                }
+                                            }}
+                                        >
+                                            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 1.5, gap: 1 }}>
+                                                <Typography variant="caption" sx={{ fontWeight: 700, color: '#6B7280', whiteSpace: 'nowrap' }}>
+                                                    ORD-{order.id}
+                                                </Typography>
                                                 {getStatusChip(order.orderStatus)}
                                             </Box>
-                                        </Box>
 
-                                        <Typography variant="body1" sx={{ fontWeight: 700, color: '#111827', mb: 1 }}>
-                                            {order.branchName || 'Unknown Branch'}
-                                        </Typography>
+                                            <Typography variant="body2" sx={{ fontWeight: 700, color: '#111827', mb: 1.5 }}>
+                                                {order.branchName || 'Unknown Branch'}
+                                            </Typography>
 
-                                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mt: 2 }}>
-                                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                                                <AccessTimeIcon sx={{ fontSize: 14, color: '#9CA3AF' }} />
-                                                <Typography variant="caption" sx={{ color: '#6B7280' }}>
-                                                    {selectedJob.routeScheduleTime || 'TBA'}
-                                                </Typography>
-                                            </Box>
-                                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                                                <LocationOnIcon sx={{ fontSize: 14, color: '#9CA3AF' }} />
-                                                <Typography variant="caption" sx={{ color: '#6B7280' }}>
-                                                    {order.packageQty || 0} PKG
-                                                </Typography>
-                                            </Box>
-                                        </Box>
-                                    </Box>
-                                </Grid>
-                            ))}
-                        </Grid>
-
-                        {/* Order Detail Panel (Sidebar or Drawer style might be better, but staying with Bottom sheet/Inline for now) */}
-                        {selectedOrder && (
-                            <Box sx={{
-                                mt: 3,
-                                p: { xs: 2, sm: 3 },
-                                borderRadius: '16px',
-                                backgroundColor: 'white',
-                                border: '1px solid #E5E7EB',
-                                boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1)'
-                            }}>
-                                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
-                                    <Typography variant="h6" sx={{ fontWeight: 700 }}>Order Details: {selectedOrder.branchName}</Typography>
-                                    <Box sx={{ display: 'flex', gap: 1 }}>
-                                        {editingOrderId !== selectedOrder.id && selectedOrder.orderStatus?.toUpperCase() !== 'CONFIRMED' && (
-                                            <Button
-                                                size="small"
-                                                variant="outlined"
-                                                startIcon={<EditIcon fontSize="small" />}
-                                                onClick={() => startEditQuantities(selectedOrder.id)}
-                                                sx={{ borderRadius: '8px', textTransform: 'none' }}
-                                            >
-                                                Edit Items
-                                            </Button>
-                                        )}
-                                    </Box>
-                                </Box>
-
-                                <Grid container spacing={4}>
-                                    {/* Left Column: Order Info & Actions */}
-                                    <Grid item xs={12} md={4}>
-                                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                                            <Paper variant="outlined" sx={{ p: 2, backgroundColor: '#F9FAFB', borderRadius: '12px', border: '1px solid #E5E7EB' }}>
-                                                <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>Order Details</Typography>
-                                                <Box sx={{ mt: 1.5, display: 'flex', flexDirection: 'column', gap: 1 }}>
-                                                    <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-                                                        <Typography variant="body2" color="text.secondary">Order #:</Typography>
-                                                        <Typography variant="body2" fontWeight="700">ORD-{selectedOrder.id}</Typography>
-                                                    </Box>
-                                                    <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-                                                        <Typography variant="body2" color="text.secondary">Items:</Typography>
-                                                        <Typography variant="body2" fontWeight="700">{getOrderItemQty(selectedOrder)} Total</Typography>
-                                                    </Box>
-                                                    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                                        <Typography variant="body2" color="text.secondary">Status:</Typography>
-                                                        {getStatusChip(selectedOrder.orderStatus)}
-                                                    </Box>
+                                            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                                                    <AccessTimeIcon sx={{ fontSize: 14, color: '#9CA3AF' }} />
+                                                    <Typography variant="caption" sx={{ color: '#6B7280' }}>
+                                                        {selectedJob.routeScheduleTime || 'TBA'}
+                                                    </Typography>
                                                 </Box>
-                                            </Paper>
-
-                                            <Box sx={{ mt: 'auto', pt: 2 }}>
-                                                <Button
-                                                    fullWidth
-                                                    variant="contained"
-                                                    size="large"
-                                                    startIcon={sending ? <LoadingSpinner size= {24} color="white" showMessage={false} /> : <CheckCircleIcon />}
-                                                    onClick={handleConfirmOrder}
-                                                    disabled={sending || editingOrderId === selectedOrder.id || selectedOrder.orderStatus?.toUpperCase() !== 'DELIVERED'}
-                                                    sx={{
-                                                        py: 1.5,
-                                                        borderRadius: '12px',
-                                                        backgroundColor: themeColors?.primary || '#2563EB',
-                                                        boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)',
-                                                        textTransform: 'none',
-                                                        fontWeight: 700,
-                                                        fontSize: '1rem'
-                                                    }}
-                                                >
-                                                    {sending ? 'Processing...' : 'Confirm Delivery'}
-                                                </Button>
-                                                <Typography variant="caption" display="block" align="center" color="text.secondary" sx={{ mt: 1.5 }}>
-                                                    Confirming acknowledges receipt of all items.
-                                                </Typography>
+                                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                                                    <LocationOnIcon sx={{ fontSize: 14, color: '#9CA3AF' }} />
+                                                    <Typography variant="caption" sx={{ color: '#6B7280' }}>
+                                                        {order.packageQty || 0} PKG
+                                                    </Typography>
+                                                </Box>
+                                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, pt: 1, borderTop: '1px solid #E5E7EB' }}>
+                                                    <StoreIcon sx={{ fontSize: 14, color: '#9CA3AF' }} />
+                                                    <Typography variant="caption" sx={{ color: '#6B7280', fontWeight: 600 }}>
+                                                        {getOrderItemQty(order)} Items
+                                                    </Typography>
+                                                </Box>
                                             </Box>
                                         </Box>
-                                    </Grid>
+                                    ))
+                                )}
+                            </Box>
+                        </Box>
+                    )}
+                </Box>
 
-                                    {/* Right Column: Items List & Quantity Updates */}
-                                    <Grid item xs={12} md={8}>
-                                        <Paper variant="outlined" sx={{ 
-                                            borderRadius: '12px', 
-                                            overflow: 'hidden',
-                                            border: '1px solid #E5E7EB',
-                                            display: 'flex',
-                                            flexDirection: 'column',
-                                            maxHeight: '400px'
-                                        }}>
-                                            <Box sx={{ p: 2, backgroundColor: '#F9FAFB', borderBottom: '1px solid #E5E7EB', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                                <Typography variant="subtitle2" sx={{ fontWeight: 700, color: '#374151' }}>
-                                                    Items in Order
-                                                </Typography>
-                                                <Typography variant="caption" sx={{ fontWeight: 600, color: '#6B7280' }}>
-                                                    Product & Quantity
-                                                </Typography>
-                                            </Box>
+                {/* Right Column - Order Details */}
+                <Box sx={{
+                    width: { xs: '100%', md: '60%' },
+                    overflow: 'auto',
+                    p: { xs: 1.5, sm: 2 },
+                    backgroundColor: 'white',
+                    display: selectedOrder ? 'flex' : 'none',
+                    flexDirection: 'column',
+                    '@media (max-width: 899px)': {
+                        display: selectedOrder ? 'flex' : 'none'
+                    }
+                }}>
+                    {selectedOrder && (
+                        <>
+                            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1.5, pb: 1.5, borderBottom: '1px solid #E5E7EB' }}>
+                                <Box>
+                                    <Typography variant="subtitle1" sx={{ fontWeight: 700, color: '#111827', fontSize: '0.95rem' }}>
+                                        Order Items
+                                    </Typography>
+                                </Box>
+                                <Box sx={{ display: 'flex', gap: 0.75 }}>
+                                    {editingOrderId !== selectedOrder.id && selectedOrder.orderStatus?.toUpperCase() !== 'CONFIRMED' && (
+                                        <Button
+                                            size="small"
+                                            variant="outlined"
+                                            startIcon={<EditIcon fontSize="small" />}
+                                            onClick={() => startEditQuantities(selectedOrder.id)}
+                                            sx={{ borderRadius: '6px', textTransform: 'none', whiteSpace: 'nowrap', py: 0.5, px: 1.5 }}
+                                        >
+                                            Edit Items
+                                        </Button>
+                                    )}
+                                </Box>
+                            </Box>
 
-                                            <Box sx={{ overflowY: 'auto', p: 1, backgroundColor: 'white' }}>
-                                                {(() => {
-                                                    const { flattenedItems } = getOrderItems(selectedOrder);
-                                                    return flattenedItems.length > 0 ? (
-                                                        flattenedItems.map((it, i) => (
-                                                            <Box
-                                                                key={i}
-                                                                sx={{
-                                                                    display: 'flex',
-                                                                    justifyContent: 'space-between',
-                                                                    alignItems: 'center',
-                                                                    p: 1.5,
-                                                                    borderBottom: i === flattenedItems.length - 1 ? 'none' : '1px solid #F3F4F6',
-                                                                    '&:hover': { backgroundColor: '#F9FAFB' }
-                                                                }}
-                                                            >
-                                                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                                                                    <Typography variant="body2" sx={{ fontWeight: 600, color: '#4B5563', minWidth: '24px' }}>
-                                                                        {i + 1}.
-                                                                    </Typography>
-                                                                    <Box>
-                                                                        <Typography variant="body2" sx={{ fontWeight: 600, color: '#111827' }}>
-                                                                            {it.name}
-                                                                        </Typography>
-                                                                        <Typography variant="caption" color="text.secondary">
-                                                                            {it.unit}
-                                                                        </Typography>
-                                                                    </Box>
-                                                                </Box>
+                            <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+                                <Paper variant="outlined" sx={{ 
+                                    borderRadius: '12px', 
+                                    overflow: 'hidden',
+                                    border: '1px solid #E5E7EB',
+                                    backgroundColor: 'white',
+                                    display: 'flex',
+                                    flexDirection: 'column',
+                                    height: '100%'
+                                }}>
+                                    <Box sx={{ p: '10px 12px', backgroundColor: '#F9FAFB', borderBottom: '1px solid #E5E7EB', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                        <Typography variant="caption" sx={{ fontWeight: 600, color: '#374151', fontSize: '0.7rem' }}>
+                                            Product Name
+                                        </Typography>
+                                        <Typography variant="caption" sx={{ fontWeight: 600, color: '#374151', fontSize: '0.7rem' }}>
+                                            Quantity
+                                        </Typography>
+                                    </Box>
 
-                                                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                                                                    {editingOrderId === selectedOrder.id ? (
-                                                                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, backgroundColor: '#EFF6FF', p: 0.5, borderRadius: '8px', border: '1px solid #DBEAFE' }}>
-                                                                            <IconButton 
-                                                                                size="small" 
-                                                                                onClick={() => decrementQuantity(selectedOrder.id, i, it.itemQty)}
-                                                                                sx={{ color: themeColors?.primary || '#2563EB', p: 0.5 }}
-                                                                            >
-                                                                                <RemoveIcon fontSize="small" />
-                                                                            </IconButton>
-                                                                            
-                                                                            <TextField
-                                                                                type="number"
-                                                                                value={editQuantities[`${selectedOrder.id}-${i}`] !== undefined ? editQuantities[`${selectedOrder.id}-${i}`] : it.itemQty}
-                                                                                onChange={(e) => updateItemQuantity(selectedOrder.id, i, e.target.value)}
-                                                                                onBlur={(e) => {
-                                                                                    if (e.target.value === '' || e.target.value === null) {
-                                                                                        updateItemQuantity(selectedOrder.id, i, it.itemQty);
-                                                                                    }
-                                                                                }}
-                                                                                variant="standard"
-                                                                                InputProps={{ disableUnderline: true }}
-                                                                                inputProps={{ 
-                                                                                    style: { textAlign: 'center', padding: '0', fontWeight: 700, width: '40px', fontSize: '0.9rem' },
-                                                                                    min: 0
-                                                                                }}
-                                                                            />
-
-                                                                            <IconButton 
-                                                                                size="small" 
-                                                                                onClick={() => incrementQuantity(selectedOrder.id, i, it.itemQty)}
-                                                                                sx={{ color: themeColors?.primary || '#2563EB', p: 0.5 }}
-                                                                            >
-                                                                                <AddIcon fontSize="small" />
-                                                                            </IconButton>
-                                                                        </Box>
-                                                                    ) : (
-                                                                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, px: 2, py: 0.5, backgroundColor: '#F3F4F6', borderRadius: '20px' }}>
-                                                                            <Typography variant="body2" sx={{ fontWeight: 700, color: '#1F2937' }}>
-                                                                                {it.itemQty}
-                                                                            </Typography>
-                                                                            <Typography variant="caption" sx={{ fontWeight: 600, color: '#6B7280' }}>
-                                                                                QTY
-                                                                            </Typography>
-                                                                        </Box>
-                                                                    )}
-                                                                </Box>
-                                                            </Box>
-                                                        ))
-                                                    ) : (
-                                                        <Box sx={{ p: 4, textAlign: 'center' }}>
-                                                            <Typography variant="body2" color="text.secondary">No items found for this order.</Typography>
-                                                        </Box>
-                                                    );
-                                                })()}
-                                            </Box>
-                                            
-                                            {editingOrderId === selectedOrder.id && (
-                                                <Box sx={{ p: 2, borderTop: '1px solid #E5E7EB', backgroundColor: '#F9FAFB', display: 'flex', justifyContent: 'flex-end', gap: 1.5 }}>
-                                                    <Button
-                                                        size="small"
-                                                        onClick={cancelEditQuantities}
-                                                        startIcon={<CloseIcon fontSize="small" />}
-                                                        sx={{ textTransform: 'none', color: '#6B7280', fontWeight: 600 }}
-                                                    >
-                                                        Cancel
-                                                    </Button>
-                                                    <Button
-                                                        variant="contained"
-                                                        size="small"
-                                                        onClick={saveQuantityChanges}
-                                                        disabled={sending}
-                                                        startIcon={sending ? <LoadingSpinner size={16} color="white" showMessage={false} /> : <SaveIcon fontSize="small" />}
-                                                        sx={{ 
-                                                            textTransform: 'none', 
-                                                            borderRadius: '8px',
-                                                            backgroundColor: themeColors?.primary || '#2563EB',
-                                                            fontWeight: 600,
-                                                            px: 3
+                                    <Box sx={{ flex: 1, overflowY: 'auto', p: 0, backgroundColor: 'white' }}>
+                                        {(() => {
+                                            const { flattenedItems } = getOrderItems(selectedOrder);
+                                            return flattenedItems.length > 0 ? (
+                                                flattenedItems.map((it, i) => (
+                                                    <Box
+                                                        key={i}
+                                                        sx={{
+                                                            display: 'flex',
+                                                            justifyContent: 'space-between',
+                                                            alignItems: 'center',
+                                                            p: '10px 12px',
+                                                            borderBottom: i === flattenedItems.length - 1 ? 'none' : '1px solid #F3F4F6',
+                                                            '&:hover': { backgroundColor: '#FAFBFC' }
                                                         }}
                                                     >
-                                                        Save Changes
-                                                    </Button>
+                                                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, flex: 1 }}>
+                                                            <Typography variant="caption" sx={{ fontWeight: 600, color: '#9CA3AF', minWidth: '20px', textAlign: 'center', fontSize: '0.65rem' }}>
+                                                                {i + 1}
+                                                            </Typography>
+                                                            <Box>
+                                                                <Typography variant="body2" sx={{ fontWeight: 600, color: '#111827', fontSize: '0.85rem', lineHeight: 1.3 }}>
+                                                                    {it.name}
+                                                                </Typography>
+                                                                <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.65rem', lineHeight: 1.2 }}>
+                                                                    {it.unit}
+                                                                </Typography>
+                                                            </Box>
+                                                        </Box>
+
+                                                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.25, ml: 1 }}>
+                                                                {editingOrderId === selectedOrder.id ? (
+                                                                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.25, backgroundColor: '#EFF6FF', p: '4px 6px', borderRadius: '4px', border: '1px solid #DBEAFE' }}>
+                                                                    <IconButton 
+                                                                        size="small" 
+                                                                        onClick={() => decrementQuantity(selectedOrder.id, i, it.itemQty)}
+                                                                        sx={{ color: themeColors?.primary || '#2563EB', p: 0.25 }}
+                                                                    >
+                                                                        <RemoveIcon sx={{ fontSize: '16px' }} />
+                                                                    </IconButton>
+                                                                    
+                                                                    <TextField
+                                                                        type="number"
+                                                                        value={editQuantities[`${selectedOrder.id}-${i}`] !== undefined ? editQuantities[`${selectedOrder.id}-${i}`] : it.itemQty}
+                                                                        onChange={(e) => updateItemQuantity(selectedOrder.id, i, e.target.value)}
+                                                                        onBlur={(e) => {
+                                                                            if (e.target.value === '' || e.target.value === null) {
+                                                                                updateItemQuantity(selectedOrder.id, i, it.itemQty);
+                                                                            }
+                                                                        }}
+                                                                        variant="standard"
+                                                                        InputProps={{ disableUnderline: true }}
+                                                                        inputProps={{ 
+                                                                            style: { textAlign: 'center', padding: '0', fontWeight: 700, width: '36px', fontSize: '0.85rem' },
+                                                                            min: 0
+                                                                        }}
+                                                                    />
+
+                                                                    <IconButton 
+                                                                        size="small" 
+                                                                        onClick={() => incrementQuantity(selectedOrder.id, i, it.itemQty)}
+                                                                        sx={{ color: themeColors?.primary || '#2563EB', p: 0.25 }}
+                                                                    >
+                                                                        <AddIcon sx={{ fontSize: '16px' }} />
+                                                                    </IconButton>
+                                                                </Box>
+                                                            ) : (
+                                                                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, px: 1.25, py: '3px', backgroundColor: '#F3F4F6', borderRadius: '16px', whiteSpace: 'nowrap' }}>
+                                                                    <Typography variant="caption" sx={{ fontWeight: 700, color: '#1F2937', fontSize: '0.75rem' }}>
+                                                                        {it.itemQty}
+                                                                    </Typography>
+                                                                    <Typography variant="caption" sx={{ fontWeight: 600, color: '#6B7280', fontSize: '0.65rem' }}>
+                                                                        QTY
+                                                                    </Typography>
+                                                                </Box>
+                                                            )}
+                                                        </Box>
+                                                    </Box>
+                                                ))
+                                            ) : (
+                                                <Box sx={{ p: 4, textAlign: 'center' }}>
+                                                    <Typography variant="body2" color="text.secondary">No items found for this order.</Typography>
                                                 </Box>
-                                            )}
-                                        </Paper>
-                                    </Grid>
-                                </Grid>
+                                            );
+                                        })()}
+                                    </Box>
+
+                                    {editingOrderId === selectedOrder.id && (
+                                        <Box sx={{ p: '10px 12px', borderTop: '1px solid #E5E7EB', backgroundColor: '#F9FAFB', display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
+                                            <Button
+                                                size="small"
+                                                onClick={cancelEditQuantities}
+                                                startIcon={<CloseIcon fontSize="small" />}
+                                                sx={{ textTransform: 'none', color: '#6B7280', fontWeight: 600, py: 0.5, px: 1.5 }}
+                                            >
+                                                Cancel
+                                            </Button>
+                                            <Button
+                                                variant="contained"
+                                                size="small"
+                                                onClick={saveQuantityChanges}
+                                                disabled={sending}
+                                                startIcon={sending ? <LoadingSpinner size={14} color="white" showMessage={false} /> : <SaveIcon fontSize="small" />}
+                                                sx={{ 
+                                                    textTransform: 'none', 
+                                                    borderRadius: '6px',
+                                                    backgroundColor: themeColors?.primary || '#2563EB',
+                                                    fontWeight: 600,
+                                                    py: 0.5,
+                                                    px: 1.5
+                                                }}
+                                            >
+                                                Save Changes
+                                            </Button>
+                                        </Box>
+                                    )}
+                                </Paper>
                             </Box>
-                        )}
-                    </Box>
-                )}
+
+                            {/* Confirm Delivery Button */}
+                            <Box sx={{ mt: 1.5, pt: 1.5, borderTop: '1px solid #E5E7EB' }}>
+                                <Button
+                                    fullWidth
+                                    variant="contained"
+                                    size="medium"
+                                    startIcon={sending ? <LoadingSpinner size={20} color="white" showMessage={false} /> : <CheckCircleIcon />}
+                                    onClick={handleConfirmOrder}
+                                    disabled={sending || editingOrderId === selectedOrder.id || selectedOrder.orderStatus?.toUpperCase() !== 'DELIVERED'}
+                                    sx={{
+                                        py: 1.25,
+                                        borderRadius: '10px',
+                                        backgroundColor: themeColors?.primary || '#2563EB',
+                                        boxShadow: '0 2px 4px -1px rgba(0, 0, 0, 0.08)',
+                                        textTransform: 'none',
+                                        fontWeight: 700,
+                                        fontSize: '0.95rem',
+                                        '&:hover': {
+                                            backgroundColor: themeColors?.primaryDark || '#1d4ed8',
+                                            boxShadow: '0 4px 8px -2px rgba(0, 0, 0, 0.12)'
+                                        }
+                                    }}
+                                >
+                                    {sending ? 'Processing...' : 'Confirm Delivery'}
+                                </Button>
+                                <Typography variant="caption" display="block" align="center" color="text.secondary" sx={{ mt: 1 }}>
+                                    Confirms receipt of all items
+                                </Typography>
+                            </Box>
+                        </>
+                    )}
+
+                    {!selectedOrder && selectedJob && (
+                        <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100%', opacity: 0.5 }}>
+                            <Box sx={{ textAlign: 'center' }}>
+                                <Box sx={{ fontSize: 64, mb: 2, opacity: 0.3 }}>📋</Box>
+                                <Typography variant="h6" color="text.secondary">
+                                    Select an order
+                                </Typography>
+                                <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+                                    Click on an order card to view details and manage items
+                                </Typography>
+                            </Box>
+                        </Box>
+                    )}
+                </Box>
             </Box>
 
             <SnackbarComponentMUI

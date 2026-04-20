@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Calendar } from 'primereact/calendar';
 import TransportOrderPage from './TransportOrderPageV2';
@@ -191,6 +191,25 @@ const TransportOrderAllTabs = ({ userEmail }) => {
   const [customers, setCustomers] = useState([]);
   const [defaultCustomerId, setDefaultCustomerId] = useState(null);
   const [masterData, setMasterData] = useState([]); // Store the master data from API
+  // 🔹 States
+  const [uploading, setUploading] = useState(false);
+  const [uploadStatus, setUploadStatus] = useState(null); // success | error
+  const [uploadMessage, setUploadMessage] = useState('');
+  const [tableData, setTableData] = useState(null);
+  const [previewData, setPreviewData] = useState(null); // Array of rows
+  const [editRowIdx, setEditRowIdx] = useState(null);
+  const [editRowData, setEditRowData] = useState([]);
+  const [erpStep, setErpStep] = useState('preview'); // 'preview' | 'packing'
+  const [branchData, setBranchData] = useState([]); // Store branch data from customers
+  const [packageData, setPackageData] = useState([]); // Store package data from API
+  const [routeMap, setRouteMap] = useState({}); // Map branchId -> routeName
+
+  // Date navigation state
+  const [anchorEl, setAnchorEl] = useState(null);
+  const openCalendar = Boolean(anchorEl);
+
+  // Get tenant theme colors
+  const themeColors = getTenantColors(userEmail);
 
   const ERP_META_FIELDS = [
     'orderDate',
@@ -265,62 +284,63 @@ const TransportOrderAllTabs = ({ userEmail }) => {
     );
   };
 
-  const handleErpMetaChange = (field, value) => {
-    const updatedErpMetaErrors = { ...erpMetaErrors };
-    delete updatedErpMetaErrors[field];
-    setErpMetaErrors(updatedErpMetaErrors);
+  const handleErpMetaChange = useCallback(
+    (field, value) => {
+      // ✅ remove error for this field
+      setErpMetaErrors((prev) => {
+        if (!prev[field]) return prev;
+        const next = { ...prev };
+        delete next[field];
+        return next;
+      });
 
-    setErpMeta((prev) => {
-      const next = { ...prev, [field]: value };
+      // ✅ helper: update table by column index (FAST)
+      const updateTableByField = (data) => {
+        if (!data || data.length <= 1) return data;
 
-      if (previewData && previewData.length > 1) {
-        const headers = previewData[0];
-        const updatedPreview = [
+        const headers = data[0];
+        const colIndex = headers.indexOf(field); // ✅ only once
+
+        if (colIndex === -1) return data;
+
+        return [
           headers,
-          ...previewData.slice(1).map((row) => {
+          ...data.slice(1).map((row) => {
+            if (row[colIndex] === value) return row; // ✅ skip unchanged rows
+
             const updatedRow = [...row];
-            const idx = headers.findIndex((h) => h === field);
-            if (idx !== -1) {
-              updatedRow[idx] = value;
-            }
+            updatedRow[colIndex] = value;
             return updatedRow;
           }),
         ];
-        setPreviewData(updatedPreview);
-        refreshUploadStatus(updatedPreview, updatedErpMetaErrors);
-      } else {
-        refreshUploadStatus(previewData, updatedErpMetaErrors);
-      }
+      };
 
-      if (tableData && tableData.length > 1) {
-        const headers = tableData[0];
-        const updatedTable = [
-          headers,
-          ...tableData.slice(1).map((row) => {
-            const updatedRow = [...row];
-            const idx = headers.findIndex((h) => h === field);
-            if (idx !== -1) {
-              updatedRow[idx] = value;
-            }
-            return updatedRow;
-          }),
-        ];
-        setTableData(updatedTable);
-      }
+      setErpMeta((prev) => {
+        const next = { ...prev, [field]: value };
 
-      return next;
-    });
-  };
-  const [branchData, setBranchData] = useState([]); // Store branch data from customers
-  const [packageData, setPackageData] = useState([]); // Store package data from API
-  const [routeMap, setRouteMap] = useState({}); // Map branchId -> routeName
+        // ✅ update preview
+        const nextMetaErrors = { ...erpMetaErrors };
+        delete nextMetaErrors[field];
 
-  // Date navigation state
-  const [anchorEl, setAnchorEl] = useState(null);
-  const openCalendar = Boolean(anchorEl);
+        const updatedPreview = updateTableByField(previewData);
+        if (updatedPreview !== previewData) {
+          setPreviewData(updatedPreview);
+          refreshUploadStatus(updatedPreview, nextMetaErrors);
+        } else {
+          refreshUploadStatus(previewData, nextMetaErrors);
+        }
 
-  // Get tenant theme colors
-  const themeColors = getTenantColors(userEmail);
+        // ✅ update table
+        const updatedTable = updateTableByField(tableData);
+        if (updatedTable !== tableData) {
+          setTableData(updatedTable);
+        }
+
+        return next;
+      });
+    },
+    [previewData, tableData, erpMetaErrors, refreshUploadStatus]
+  );
 
   useEffect(() => {
     if (isMobile) {
@@ -472,16 +492,6 @@ const TransportOrderAllTabs = ({ userEmail }) => {
       setPackageData([]);
     }
   };
-
-  // 🔹 States
-  const [uploading, setUploading] = useState(false);
-  const [uploadStatus, setUploadStatus] = useState(null); // success | error
-  const [uploadMessage, setUploadMessage] = useState('');
-  const [tableData, setTableData] = useState(null);
-  const [previewData, setPreviewData] = useState(null); // Array of rows
-  const [editRowIdx, setEditRowIdx] = useState(null);
-  const [editRowData, setEditRowData] = useState([]);
-  const [erpStep, setErpStep] = useState('preview'); // 'preview' | 'packing'
 
   // 🔹 Function: download template
   // Accepts optional preset: 'default' | 'morning' | 'evening'
@@ -1702,12 +1712,28 @@ const TransportOrderAllTabs = ({ userEmail }) => {
           return row ? row[1] : undefined;
         };
 
+        const formatDate = (date) => {
+          const yyyy = date.getFullYear();
+          const mm = String(date.getMonth() + 1).padStart(2, '0');
+          const dd = String(date.getDate()).padStart(2, '0');
+          return `${yyyy}-${mm}-${dd}`;
+        };
+
+        const today = formatDate(new Date());
+
+        const getSafeValue = (value) => {
+          if (value === undefined || value === null) return '';
+          return value.toString().trim();
+        };
+
         const currentMeta = {
-          orderDate: getMetaValue('Request Date'),
-          deliveryDate: getMetaValue('Production Date'),
-          restaurantName: getMetaValue('Restaurant Name'),
-          departmentName: getMetaValue('Department Name'),
-          shiftName: getMetaValue('Shift Name'),
+          orderDate: getSafeValue(getMetaValue('Request Date')) || today,
+          deliveryDate: getSafeValue(getMetaValue('Production Date')) || today,
+          restaurantName:
+            getSafeValue(getMetaValue('Restaurant Name')) || 'PRODUCTION',
+          departmentName:
+            getSafeValue(getMetaValue('Department Name')) || 'PRODUCTION',
+          shiftName: getSafeValue(getMetaValue('Shift Name')),
         };
 
         if (!erpMeta) {
