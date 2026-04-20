@@ -1495,6 +1495,8 @@ const Branches = ({
 
     setRefreshing(true);
     try {
+      setSearchQuery('');
+      setCurrentPage(1);
       await fetchBranches(selectedCustomerId, false, false);
     } finally {
       setRefreshing(false);
