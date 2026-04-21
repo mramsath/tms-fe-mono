@@ -7,6 +7,7 @@ import {
   DialogContent,
   DialogTitle,
   IconButton,
+  ListItemButton,
   Menu,
   List,
   ListItem,
@@ -18,7 +19,12 @@ import {
 } from '@mui/material';
 import NotificationsIcon from '@mui/icons-material/Notifications';
 import { websocketService } from '../../services/websocketService';
-import { getAllNotifications } from '../../services/NotificationService';
+import {
+  getAllNotifications,
+  getUnreadNotificationCount,
+  markNotificationAsRead,
+  markAllNotificationsAsRead,
+} from '../../services/NotificationService';
 
 const slugify = (text) => text?.toLowerCase().trim().replace(/\s+/g, '-');
 
@@ -44,43 +50,51 @@ const NotificationBell = ({ userInfo }) => {
   });
   const wsUrl = 'https://api.core.dev.tms.kainglobe.com/ws';
 
+  const fetchNotifications = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+
+      const res = await getAllNotifications({
+        page: 0,
+        size: 10,
+        sort: 'createdAt,desc',
+      });
+
+      const data = res?.content || res?.data || [];
+
+      const formatted = data.map((n) => ({
+        id: n.id,
+        title: n.title,
+        message: n.message,
+        distance: '',
+        createdAt: new Date(n.createdAt),
+        isRead: n.read,
+      }));
+
+      setNotifications(formatted);
+      setNotificationCount(formatted.filter((n) => !n.isRead).length);
+    } catch (err) {
+      console.error(err);
+      setError('Failed to load notifications');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const fetchUnreadCount = async () => {
+    try {
+      const count = await getUnreadNotificationCount();
+      setNotificationCount(count);
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
   useEffect(() => {
-    const fetchNotifications = async () => {
-      try {
-        setLoading(true);
-
-        const res = await getAllNotifications({
-          page: 0,
-          size: 10,
-          sort: 'createdAt,desc',
-        });
-
-        // ✅ FIX HERE
-        const data = res?.content || [];
-
-        const formatted = data.map((n) => ({
-          id: n.id,
-          title: n.title,
-          message: n.message,
-          distance: '',
-          createdAt: new Date(n.createdAt),
-          isRead: n.read, // ✅ correct field from backend
-        }));
-
-        setNotifications(formatted);
-
-        const unreadCount = formatted.filter((n) => !n.isRead).length;
-        setNotificationCount(unreadCount);
-      } catch (err) {
-        console.error(err);
-        setError('Failed to load notifications');
-      } finally {
-        setLoading(false);
-      }
-    };
-
     if (userInfo?.email) {
       fetchNotifications();
+      // fetchUnreadCount();
     }
   }, [userInfo?.email]);
 
@@ -175,12 +189,37 @@ const NotificationBell = ({ userInfo }) => {
 
     setNotificationCount((prev) => prev + 1);
   };
+
+  const handleNotificationSelect = async (notificationId) => {
+    try {
+      setNotifications((prev) =>
+        prev.map((n) => (n.id === notificationId ? { ...n, isRead: true } : n))
+      );
+      setNotificationCount((prev) => Math.max(0, prev - 1));
+
+      await markNotificationAsRead(notificationId);
+    } catch (err) {
+      console.error('Error marking notification as read:', err);
+    }
+  };
+
+  const handleMarkAllAsRead = async () => {
+    setLoading(true);
+    try {
+      await markAllNotificationsAsRead();
+      setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
+      setNotificationCount(0);
+    } catch (err) {
+      console.error('Error marking all notifications as read:', err);
+      setError('Failed to mark all notifications as read');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handleOpen = (event) => {
     setAnchorEl(event.currentTarget);
-
-    // Mark all as read
-    setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
-    setNotificationCount(0);
+    fetchNotifications();
   };
 
   const handleClose = () => setAnchorEl(null);
@@ -209,10 +248,27 @@ const NotificationBell = ({ userInfo }) => {
           },
         }}
       >
-        <Box sx={{ p: 2, borderBottom: '1px solid #ddd' }}>
+        <Box
+          sx={{
+            p: 2,
+            borderBottom: '1px solid #ddd',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 1,
+          }}
+        >
           <Typography variant="subtitle1" fontWeight="bold">
             Notifications
           </Typography>
+          <Button
+            size="small"
+            color="primary"
+            onClick={handleMarkAllAsRead}
+            disabled={notificationCount === 0 || loading}
+          >
+            Mark all as read
+          </Button>
         </Box>
 
         <List sx={{ p: 0 }}>
@@ -236,24 +292,33 @@ const NotificationBell = ({ userInfo }) => {
             notifications.map((n) => (
               <ListItem
                 key={n.id}
-                sx={{
-                  borderBottom: '1px solid #eee',
-                  backgroundColor: n.isRead ? 'inherit' : '#f0f8ff',
-                }}
+                disablePadding
+                sx={{ borderBottom: '1px solid #eee' }}
               >
-                <ListItemText
-                  primary={`${n.title}${n.distance ? ` — ${n.distance}` : ''}`}
-                  secondary={n.message}
-                  primaryTypographyProps={{
-                    fontWeight: n.isRead ? 'normal' : 'bold',
+                <ListItemButton
+                  onClick={() => handleNotificationSelect(n.id)}
+                  sx={{
+                    width: '100%',
+                    backgroundColor: n.isRead ? 'inherit' : '#f0f8ff',
+                    textAlign: 'left',
                   }}
-                />
-                <Typography
-                  variant="caption"
-                  sx={{ ml: 1, color: 'text.secondary' }}
                 >
-                  {n.createdAt.toLocaleTimeString()}
-                </Typography>
+                  <ListItemText
+                    primary={`${n.title}${
+                      n.distance ? ` — ${n.distance}` : ''
+                    }`}
+                    secondary={n.message}
+                    primaryTypographyProps={{
+                      fontWeight: n.isRead ? 'normal' : 'bold',
+                    }}
+                  />
+                  <Typography
+                    variant="caption"
+                    sx={{ ml: 1, color: 'text.secondary' }}
+                  >
+                    {n.createdAt.toLocaleTimeString()}
+                  </Typography>
+                </ListItemButton>
               </ListItem>
             ))
           )}
