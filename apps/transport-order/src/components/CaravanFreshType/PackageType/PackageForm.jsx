@@ -8,13 +8,19 @@ import {
   useTheme,
   Button,
   IconButton,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
+  TextField,
 } from '@mui/material';
-import { Delete as DeleteIcon } from '@mui/icons-material';
+import { Delete as DeleteIcon, Edit as EditIcon, Save as SaveIcon, Close as CloseIcon } from '@mui/icons-material';
 
 import {
   createPackageType,
   updatePackageType,
 } from '../../../services/packageTypeService';
+import { createColor, getAllColors, updateColor, deleteColor } from '../../../services/colorsService';
 
 import {
   ActionButtons,
@@ -36,13 +42,6 @@ const attributeTypeOptions = [
   { label: 'Color', value: 'Color' },
 ];
 
-const colorOptions = [
-  { label: 'Green', value: 'Green' },
-  { label: 'Blue', value: 'Blue' },
-  { label: 'Red', value: 'Red' },
-  { label: 'Yellow', value: 'Yellow' },
-  { label: 'Light Yellow', value: 'Light Yellow' },
-];
 
 const unitOptions = [
   { label: 'CM', value: 'CM' },
@@ -147,6 +146,8 @@ const PackageTypeForm = ({ packageType, onBack, onSuccess }) => {
     message: '',
     severity: 'success',
   });
+  const [colors, setColors] = useState([]);
+  const [creatingColor, setCreatingColor] = useState(false);
   const [selectedAttributeType, setSelectedAttributeType] = useState('');
   const [attributeValue, setAttributeValue] = useState('');
   const [attributeUnit, setAttributeUnit] = useState('');
@@ -276,10 +277,114 @@ const PackageTypeForm = ({ packageType, onBack, onSuccess }) => {
     setAttributeUnit('');
   };
 
+
   const [removeAttributeConfirm, setRemoveAttributeConfirm] = useState({
     visible: false,
     index: null,
   });
+
+  // Custom color modal state
+  const [customColorOpen, setCustomColorOpen] = useState(false);
+  const [customColor, setCustomColor] = useState({
+    name: '',
+    hexCode: '',
+  });
+  const [editingColor, setEditingColor] = useState(null);
+  const [editingLoading, setEditingLoading] = useState(false);
+
+  const openCustomColor = () => setCustomColorOpen(true);
+  const closeCustomColor = () => setCustomColorOpen(false);
+
+  const resetCustomColor = () => setCustomColor({ name: '', hexCode: '' });
+
+  const normalizeHex = (h) => {
+    if (!h) return '';
+    let hex = h.trim();
+    if (hex[0] !== '#') hex = `#${hex}`;
+    if (hex.length === 4) {
+      // expand #abc -> #aabbcc
+      hex = `#${hex[1]}${hex[1]}${hex[2]}${hex[2]}${hex[3]}${hex[3]}`;
+    }
+    return hex.length === 7 ? hex.toLowerCase() : hex;
+  };
+
+  const hexToRgb = (hex) => {
+    const n = normalizeHex(hex);
+    if (!n || n.length !== 7) return { r: 0, g: 0, b: 0 };
+    const r = parseInt(n.slice(1, 3), 16);
+    const g = parseInt(n.slice(3, 5), 16);
+    const b = parseInt(n.slice(5, 7), 16);
+    return { r, g, b };
+  };
+
+  const handleAddCustomColor = () => {
+    return (async () => {
+      const { name, hexCode } = customColor;
+      if (!name) return setSnackbar({ open: true, message: 'Name is required', severity: 'error' });
+      const normalizedHex = normalizeHex(hexCode);
+      if (!normalizedHex || normalizedHex.length !== 7)
+        return setSnackbar({ open: true, message: 'Enter a valid hex code (e.g. #rrggbb)', severity: 'error' });
+
+      const { r, g, b } = hexToRgb(normalizedHex);
+      const payload = {
+        // API expects shape: { id, name, red, green, blue, hexCode }
+        name,
+        red: r,
+        green: g,
+        blue: b,
+        hexCode: normalizedHex,
+      };
+
+      try {
+        setCreatingColor(true);
+        const res = await createColor(payload);
+        const created = res || payload;
+        const option = {
+          label: created.name || name,
+          value: created.name || name,
+          hexCode: created.hexCode || normalizedHex,
+          id: created.id,
+        };
+        // Only add to the visible colors list when the attribute type is Color
+        if (selectedAttributeType === 'Color') {
+          setColors((prev) => [...prev, option]);
+            // setAttributeValue(option.value); // Remove auto-select of newly created color
+        }
+        closeCustomColor();
+        resetCustomColor();
+        setSnackbar({ open: true, message: 'Custom color added', severity: 'success' });
+      } catch (error) {
+        console.error('Error creating color:', error);
+        setSnackbar({ open: true, message: 'Failed to create color', severity: 'error' });
+      } finally {
+        setCreatingColor(false);
+      }
+    })();
+  };
+
+  // Load colors from API on mount
+  useEffect(() => {
+    let mounted = true;
+    const load = async () => {
+      try {
+        const data = await getAllColors();
+        if (!mounted) return;
+        const mapped = (data || []).map((c) => ({
+          label: c.name || c.label || c.value,
+          value: c.name || c.value,
+          hexCode: c.hexCode || c.hex || '',
+          id: c.id,
+        }));
+        setColors(mapped);
+      } catch (err) {
+        console.error('Failed to load colors:', err);
+      }
+    };
+    load();
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
   const requestRemoveAttribute = (index) => {
     setRemoveAttributeConfirm({ visible: true, index });
@@ -410,13 +515,27 @@ const PackageTypeForm = ({ packageType, onBack, onSuccess }) => {
               placeholder="Select Attribute Type"
             />
             {selectedAttributeType === 'Color' ? (
-              <AutocompleteField
-                label="Color"
-                options={colorOptions}
-                value={attributeValue}
-                onChange={(event, value) => setAttributeValue(value)}
-                placeholder="Select Color"
-              />
+              <Box display="flex" gap={1} alignItems="flex-end" sx={{ flexWrap: 'nowrap' }}>
+                <Box flex={1}>
+                  <AutocompleteField
+                    label="Color"
+                    options={colors}
+                    value={attributeValue}
+                    onChange={(event, value) => setAttributeValue(value)}
+                    placeholder="Select Color"
+                    size="small"
+                    fullWidth
+                  />
+                </Box>
+                <Button
+                  variant="outlined"
+                  size="small"
+                  onClick={openCustomColor}
+                  sx={{ alignSelf: 'flex-end', height: 40, minWidth: 110, whiteSpace: 'nowrap' }}
+                >
+                  Custom Color
+                </Button>
+              </Box>
             ) : selectedAttributeType ? (
               <>
                 <InputField
@@ -474,6 +593,111 @@ const PackageTypeForm = ({ packageType, onBack, onSuccess }) => {
         onNext={handleNext}
         loading={formik.isSubmitting}
       />
+
+      <Dialog open={customColorOpen} onClose={closeCustomColor} fullWidth maxWidth="sm">
+        <DialogTitle>Add Custom Color</DialogTitle>
+        <DialogContent>
+          <Box display="grid" gap={2} mt={1} gridTemplateColumns={{ xs: '1fr', sm: '2fr 1fr' }} alignItems="center">
+            <Box>
+              <TextField
+                label="Name"
+                value={customColor.name}
+                onChange={(e) => setCustomColor({ ...customColor, name: e.target.value })}
+                fullWidth
+                size="small"
+                sx={{ mb: 1 }}
+              />
+              <TextField
+                label="Hex Code"
+                value={customColor.hexCode}
+                onChange={(e) => setCustomColor({ ...customColor, hexCode: e.target.value })}
+                placeholder="#rrggbb"
+                fullWidth
+                size="small"
+              />
+            </Box>
+            <Box display="flex" flexDirection="column" alignItems="center" justifyContent="center">
+              <Box sx={{ width: 72, height: 72, borderRadius: 1, border: '1px solid #ccc', bgcolor: normalizeHex(customColor.hexCode) || '#ffffff' }} />
+              <Box sx={{ mt: 1, typography: 'caption' }}>{normalizeHex(customColor.hexCode) || 'Preview'}</Box>
+            </Box>
+          </Box>
+          <Box mt={2}>
+            <Typography variant="subtitle2">Existing Colors</Typography>
+            <Box display="flex" flexDirection="column" gap={1} mt={1}>
+              {colors.map((c) => (
+                <Box key={c.id || c.value} display="flex" alignItems="center" gap={1} p={1} borderRadius={1} sx={{ bgcolor: '#fafafa', border: '1px solid #eee' }}>
+                  <Box sx={{ width: 28, height: 28, borderRadius: 0.5, border: '1px solid #ccc', bgcolor: normalizeHex(c.hexCode) || '#ffffff' }} />
+                  <Box sx={{ flex: 1 }}>
+                    {editingColor && editingColor.id === c.id ? (
+                      <Box display="flex" gap={1}>
+                        <TextField size="small" value={editingColor.label} onChange={(e) => setEditingColor({ ...editingColor, label: e.target.value })} sx={{ minWidth: 160 }} />
+                        <TextField size="small" value={editingColor.hexCode} onChange={(e) => setEditingColor({ ...editingColor, hexCode: e.target.value })} sx={{ width: 120 }} />
+                      </Box>
+                    ) : (
+                      <Box>
+                        <Typography variant="body2">{c.label}</Typography>
+                        <Typography variant="caption" color="text.secondary">{c.hexCode}</Typography>
+                      </Box>
+                    )}
+                  </Box>
+                  {editingColor && editingColor.id === c.id ? (
+                    <>
+                      <IconButton size="small" onClick={async () => {
+                        // Save edit
+                        const name = (editingColor.label || '').trim();
+                        const normalizedHex = normalizeHex(editingColor.hexCode);
+                        if (!name) return setSnackbar({ open: true, message: 'Name is required', severity: 'error' });
+                        if (!normalizedHex) return setSnackbar({ open: true, message: 'Invalid hex', severity: 'error' });
+                        const { r, g, b } = hexToRgb(normalizedHex);
+                        try {
+                          setEditingLoading(true);
+                          const payload = { name, red: r, green: g, blue: b, hexCode: normalizedHex };
+                          const res = await updateColor(editingColor.id, payload);
+                          const updated = res || payload;
+                          setColors((prev) => prev.map((x) => (x.id === editingColor.id ? { ...x, label: updated.name || name, value: updated.name || name, hexCode: updated.hexCode || normalizedHex } : x)));
+                          setSnackbar({ open: true, message: 'Color updated', severity: 'success' });
+                          setEditingColor(null);
+                        } catch (err) {
+                          console.error('Failed to update color', err);
+                          setSnackbar({ open: true, message: 'Failed to update color', severity: 'error' });
+                        } finally {
+                          setEditingLoading(false);
+                        }
+                      }} disabled={editingLoading}>
+                        <SaveIcon fontSize="small" />
+                      </IconButton>
+                      <IconButton size="small" onClick={() => setEditingColor(null)} disabled={editingLoading}><CloseIcon fontSize="small" /></IconButton>
+                    </>
+                  ) : (
+                    <>
+                      <IconButton size="small" onClick={() => setEditingColor({ id: c.id, label: c.label, hexCode: c.hexCode })}><EditIcon fontSize="small" /></IconButton>
+                      <IconButton size="small" onClick={async () => {
+                        if (!c.id) return;
+                        if (!window.confirm('Delete this color?')) return;
+                        try {
+                          await deleteColor(c.id);
+                          setColors((prev) => prev.filter((x) => x.id !== c.id));
+                          if (attributeValue === c.value) setAttributeValue('');
+                          setSnackbar({ open: true, message: 'Color deleted', severity: 'success' });
+                        } catch (err) {
+                          console.error('Failed to delete color', err);
+                          setSnackbar({ open: true, message: 'Failed to delete color', severity: 'error' });
+                        }
+                      }}><DeleteIcon fontSize="small" /></IconButton>
+                    </>
+                  )}
+                </Box>
+              ))}
+            </Box>
+          </Box>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => { closeCustomColor(); resetCustomColor(); }}>Cancel</Button>
+          <Button variant="contained" onClick={handleAddCustomColor} disabled={creatingColor}>
+            {creatingColor ? 'Adding...' : 'Add'}
+          </Button>
+        </DialogActions>
+      </Dialog>
 
       <SnackbarComponentMUI
         open={snackbar.open}
