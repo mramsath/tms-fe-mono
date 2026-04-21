@@ -35,6 +35,7 @@ export { default as useAuth } from './hooks/useAuth.jsx';
 export { default as adminApiClient } from './services/adminApiClient.js';
 export { default as authApiClient } from './services/authApiClient.js';
 export { default as coreApiClient } from './services/coreApiClient.js';
+export * from './services/tokenRefreshService.js';
 export * from './utils/paginationUtils.js';
 export * from './utils/authUtils.js';
 export * from './utils/sessionTimeoutTest.js';
