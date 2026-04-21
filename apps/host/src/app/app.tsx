@@ -2,7 +2,7 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import SignupPage from '../components/pages/SignupPage';
 import MainFrame from '../components/layout/MainFrame';
-import { useAuth, LandingPage, PageLoader, clearAuthData } from '@tms/shared';
+import { useAuth, LandingPage, PageLoader, clearAuthData, refreshSession } from '@tms/shared';
 import { ThemeProviderWrapper } from '@tms/shared';
 import { ConfirmDialog, confirmDialog } from 'primereact/confirmdialog';
 import { useState, useEffect, useCallback } from 'react';
@@ -14,7 +14,7 @@ const kcClientId = import.meta.env.VITE_KC_CLIENTID;
 
 function App() {
   // Use real Keycloak authentication
-  const { isLoggedin, token, keycloak, userInfo } = useAuth({
+  const { isLoggedin, token, keycloak, userInfo, refresh } = useAuth({
     kcUrl,
     kcRealm,
     kcClientId,
@@ -35,24 +35,42 @@ function App() {
   }, [keycloak]);
 
   const handleExtend = useCallback(async () => {
-    if (keycloak) {
-      try {
-        // Try to refresh the token. updateToken(-1) forces a refresh attempt.
-        const refreshed = await keycloak.updateToken(-1);
-        if (refreshed) {
-          console.log('✅ Session extended successfully');
-          localStorage.setItem('authToken', keycloak.token);
-          // The useAuth hook interval will also eventually pick this up
-        } else {
-          console.warn('⚠️ Token could not be refreshed, logging out...');
-          handleLogout();
-        }
-      } catch (error) {
-        console.error('❌ Failed to extend session:', error);
+    if (!keycloak) {
+      console.error('❌ Keycloak instance not available');
+      handleLogout();
+      return;
+    }
+
+    try {
+      console.log('🔄 Attempting to extend session...');
+      // Use the refresh function from useAuth hook to ensure local state is synchronized
+      const success = await refresh();
+
+      if (success) {
+        console.log('✅ Session extended successfully');
+        // UI state will be automatically updated via useAuth hook
+        // No page reload needed - tokens are updated in localStorage
+        // Show success message (optional)
+        confirmDialog({
+          message: 'Your session has been extended. You can continue working.',
+          header: 'Session Extended',
+          icon: 'pi pi-check',
+          acceptLabel: 'Continue',
+          acceptClassName: 'p-button-primary',
+          modal: true,
+          accept: () => {},
+        });
+      } else {
+        console.warn('⚠️ Session extension failed - refresh token may be expired');
+        // Refresh token is likely expired, user needs to re-authenticate
+        clearAuthData();
         handleLogout();
       }
+    } catch (error) {
+      console.error('❌ Failed to extend session:', error);
+      handleLogout();
     }
-  }, [keycloak, handleLogout]);
+  }, [keycloak, handleLogout, refresh]);
 
   useEffect(() => {
     let logoutTimer: any = null;
@@ -71,7 +89,9 @@ function App() {
           handleExtend();
         },
         reject: handleLogout,
-        onHide: handleLogout, // Default to logout if they just close it
+        // Removed onHide: handleLogout because it triggers logout immediately 
+        // after clicking "Extend Session". The auto-logout timer below handles 
+        // the case where no action is taken.
       });
 
       // Auto-logout after 60 seconds if no action is taken
