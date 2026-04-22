@@ -369,8 +369,10 @@ export const organizeBulkUploadDataERP = (
   });
 
   validRows.forEach((row) => {
-    // Create a unique key for each order based on branch and delivery date (single)
-    const orderKey = `${row.branchName || ''}_${row.deliveryDateFrom || ''}`;
+    // Create a unique key for each order based on branch, delivery date, and shift
+    const orderKey = `${row.branchName || ''}_${row.deliveryDateFrom || ''}_${
+      row.routeScheduleTime || ''
+    }`;
 
     if (!orderGroups[orderKey]) {
       const branchId = getBranchIdByName(row.branchName, branchData);
@@ -401,6 +403,7 @@ export const organizeBulkUploadDataERP = (
         ...(row.deliveryDateTo || row.latestDeliveryDate
           ? { latestDeliveryDate: row.deliveryDateTo || row.latestDeliveryDate }
           : {}),
+        routeScheduleTime: row.routeScheduleTime,
         packageCreateDTOS: [],
       };
     }
