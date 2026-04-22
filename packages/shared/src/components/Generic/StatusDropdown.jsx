@@ -9,7 +9,7 @@ const StatusDropdown = ({ value, onChange, options, sx }) => {
       sx={{
         width: '100%',
         backgroundColor: '#ffffff',
-        color: '#0056b3',
+        color: '#2E7D32',
         borderRadius: '4px',
         height: '38px',
         fontSize: '12px',
