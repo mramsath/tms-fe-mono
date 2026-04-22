@@ -78,7 +78,7 @@ const ErpMetadataForm = React.memo(
 
           {/* Restaurant */}
           <TextField
-            label="Restaurant Name"
+            label="Branch Name"
             value={localMeta.restaurantName || ''}
             onChange={(e) => handleChange('restaurantName', e.target.value)}
             size="small"
