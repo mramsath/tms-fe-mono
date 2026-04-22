@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useMemo, useCallback, useRef, useState } from 'react';
 import {
   Table,
   TableBody,
@@ -43,8 +43,8 @@ const ERP_META_FIELDS = [
   'shiftName',
 ];
 
-// Field configuration for different input types
-const getFieldConfig = (masterData, branchData = [], packageData = []) => ({
+// Field configuration for different input types — memoized outside component
+const buildFieldConfig = (masterData, branchData = [], packageData = []) => ({
   branchName: {
     type: 'searchable-dropdown',
     options: branchData
@@ -108,14 +108,8 @@ const getFieldConfig = (masterData, branchData = [], packageData = []) => ({
 });
 
 // Helper function to get field configuration
-const getFieldConfigForField = (
-  fieldName,
-  masterData,
-  branchData = [],
-  packageData = []
-) => {
-  const config = getFieldConfig(masterData, branchData, packageData);
-  return config[fieldName] || { type: 'text', label: fieldName };
+const getFieldConfigForField = (fieldName, fieldConfigCache) => {
+  return fieldConfigCache[fieldName] || { type: 'text', label: fieldName };
 };
 
 // Helper function to get products for a category
@@ -164,8 +158,8 @@ const getDisplayValue = (value, options) => {
   return option ? option.value : value;
 };
 
-// Dynamic Input Field Component
-const DynamicInputField = ({
+// ✅ Memoized Dynamic Input Field Component
+const DynamicInputField = React.memo(({
   fieldName,
   value,
   onChange,
@@ -174,13 +168,11 @@ const DynamicInputField = ({
   masterData = [],
   branchData = [],
   packageData = [],
+  fieldConfigCache,
 }) => {
-  const config = getFieldConfigForField(
-    fieldName,
-    masterData,
-    branchData,
-    packageData
-  );
+  const config = fieldConfigCache
+    ? getFieldConfigForField(fieldName, fieldConfigCache)
+    : { type: 'text', label: fieldName };
 
   switch (config.type) {
     case 'searchable-dropdown': {
@@ -365,7 +357,328 @@ const DynamicInputField = ({
         />
       );
   }
-};
+});
+
+// ✅ Memoized read-only cell
+const ReadOnlyCell = React.memo(({ cellValue, fieldName, errors, warnings, fieldConfigCache, masterData, branchData, packageData, rowData }) => {
+  const hasError = errors && errors[fieldName];
+  const hasWarning = warnings && warnings[fieldName];
+  const config = getFieldConfigForField(fieldName, fieldConfigCache);
+
+  // Ensure cellValue is a string to prevent React child errors
+  const safeCellValue =
+    cellValue !== null && cellValue !== undefined
+      ? String(cellValue)
+      : '';
+
+  // For dropdown fields, show the label instead of value
+  let displayValue = safeCellValue || '';
+  if (config.type === 'dropdown' && safeCellValue) {
+    let options = config.options;
+
+    // For product dropdown, show all products
+    if (fieldName === 'productName') {
+      options = getAllProducts(masterData);
+    }
+
+    // For UOM dropdown, filter based on selected product
+    if (fieldName === 'uomName') {
+      options = getUOMsForProduct(
+        rowData['productName'] || '',
+        masterData
+      );
+    }
+
+    const option = options.find((opt) => {
+      const optValue = String(opt.value).toLowerCase();
+      const optLabel = String(opt.label).toLowerCase();
+      const inputValue = String(safeCellValue).toLowerCase();
+      return optValue === inputValue || optLabel === inputValue;
+    });
+    displayValue = option ? option.label : safeCellValue;
+  }
+
+  return (
+    <TableCell
+      sx={{
+        color: hasError
+          ? '#d32f2f'
+          : hasWarning
+          ? '#ed6c02'
+          : 'inherit',
+        fontWeight: hasError
+          ? 600
+          : hasWarning
+          ? 500
+          : 'inherit',
+        cursor:
+          hasError || hasWarning ? 'help' : 'default',
+        borderLeft: hasError
+          ? '3px solid #d32f2f'
+          : hasWarning
+          ? '3px solid #ed6c02'
+          : 'none',
+        backgroundColor: hasError
+          ? '#fff5f5'
+          : hasWarning
+          ? '#fffbf0'
+          : 'inherit',
+      }}
+    >
+      {hasError || hasWarning ? (
+        <Tooltip
+          title={
+            hasError
+              ? typeof errors[fieldName] === 'string'
+                ? errors[fieldName]
+                : JSON.stringify(errors[fieldName])
+              : typeof warnings[fieldName] === 'string'
+              ? warnings[fieldName]
+              : JSON.stringify(warnings[fieldName])
+          }
+          arrow
+        >
+          <Box
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 0.5,
+            }}
+          >
+            <span
+              style={{
+                color: hasError ? '#d32f2f' : '#ed6c02',
+              }}
+            >
+              {hasError ? '⚠' : '⚡'}
+            </span>
+            <span>{displayValue || ''}</span>
+          </Box>
+        </Tooltip>
+      ) : (
+        displayValue || ''
+      )}
+    </TableCell>
+  );
+});
+
+// ✅ Memoized table row component
+const MemoizedRow = React.memo(({
+  row,
+  rIdx,
+  headers,
+  visibleHeaders,
+  editRowIdx,
+  editRowData,
+  setEditRowData,
+  onEditRow,
+  onDeleteRow,
+  onSaveRow,
+  onCancelEdit,
+  masterData,
+  branchData,
+  packageData,
+  fieldConfigCache,
+}) => {
+  // Extract errors and warnings from the last two elements of the row (if they exist)
+  const errors =
+    row[row.length - 2] && typeof row[row.length - 2] === 'object'
+      ? row[row.length - 2]
+      : null;
+  const warnings =
+    row[row.length - 1] && typeof row[row.length - 1] === 'object'
+      ? row[row.length - 1]
+      : null;
+  const rowValues = row.slice(0, headers.length);
+
+  // Check if this row has any validation errors
+  const hasRowErrors = errors && Object.keys(errors).length > 0;
+  const hasRowWarnings = warnings && Object.keys(warnings).length > 0;
+
+  // Create row data object for cascading dropdowns
+  const rowData = useMemo(() => {
+    const data = {};
+    headers.forEach((header, idx) => {
+      data[header] = rowValues[idx];
+    });
+    return data;
+  }, [headers, rowValues]);
+
+  const isEditing = editRowIdx === rIdx;
+
+  return (
+    <TableRow
+      sx={{
+        backgroundColor: hasRowErrors
+          ? '#fff3f3'
+          : hasRowWarnings
+          ? '#fffbf0'
+          : 'inherit',
+        '&:hover': {
+          backgroundColor: hasRowErrors
+            ? '#ffe8e8'
+            : hasRowWarnings
+            ? '#fff5e6'
+            : 'inherit',
+        },
+      }}
+    >
+      {isEditing
+        ? visibleHeaders.map((key, cIdx) => {
+            // Create row data object for cascading dropdowns from editRowData
+            const editRowDataObj = {};
+            headers.forEach((header, idx) => {
+              editRowDataObj[header] = editRowData[idx] || '';
+            });
+            const headerIndex = headers.findIndex((h) => h === key);
+
+            return (
+              <TableCell key={cIdx}>
+                <DynamicInputField
+                  fieldName={key}
+                  value={editRowData[headerIndex] ?? ''}
+                  onChange={(newValue) => {
+                    const updated = [...editRowData];
+                    updated[headerIndex] = newValue;
+                    setEditRowData(updated);
+                  }}
+                  rowData={editRowDataObj}
+                  masterData={masterData}
+                  branchData={branchData}
+                  packageData={packageData}
+                  fieldConfigCache={fieldConfigCache}
+                />
+              </TableCell>
+            );
+          })
+        : visibleHeaders.map((key, cIdx) => {
+            const headerIndex = headers.findIndex((h) => h === key);
+            const cellValue = rowValues[headerIndex] ?? '';
+
+            return (
+              <ReadOnlyCell
+                key={cIdx}
+                cellValue={cellValue}
+                fieldName={key}
+                errors={errors}
+                warnings={warnings}
+                fieldConfigCache={fieldConfigCache}
+                masterData={masterData}
+                branchData={branchData}
+                packageData={packageData}
+                rowData={rowData}
+              />
+            );
+          })}
+      <TableCell>
+        <Box display="flex" gap={1} alignItems="center">
+          {isEditing ? (
+            <>
+              <IconButton
+                color="primary"
+                onClick={() => onSaveRow(rIdx)}
+                size="small"
+              >
+                <SaveIcon />
+              </IconButton>
+              <IconButton
+                color="secondary"
+                onClick={onCancelEdit}
+                size="small"
+              >
+                <CancelIcon />
+              </IconButton>
+            </>
+          ) : (
+            <>
+              <IconButton
+                color="primary"
+                onClick={() => onEditRow(rIdx)}
+                size="small"
+              >
+                <EditIcon />
+              </IconButton>
+              <IconButton
+                color="error"
+                onClick={() => onDeleteRow(rIdx)}
+                size="small"
+              >
+                <DeleteIcon />
+              </IconButton>
+            </>
+          )}
+        </Box>
+      </TableCell>
+      <TableCell>
+        {hasRowErrors || hasRowWarnings ? (
+          <Box sx={{ maxWidth: 200 }}>
+            {/* Show Errors */}
+            {hasRowErrors &&
+              Object.entries(errors).map(
+                ([fieldName, errorMessage], i) => (
+                  <Box
+                    key={`error-${i}`}
+                    sx={{
+                      color: '#d32f2f',
+                      fontSize: 11,
+                      mb: 0.5,
+                      p: 0.5,
+                      backgroundColor: '#fff5f5',
+                      borderRadius: 1,
+                      border: '1px solid #ffcdd2',
+                    }}
+                  >
+                    <strong>{fieldName}:</strong>{' '}
+                    {typeof errorMessage === 'string'
+                      ? errorMessage
+                      : JSON.stringify(errorMessage)}
+                  </Box>
+                )
+              )}
+            {/* Show Warnings */}
+            {hasRowWarnings &&
+              Object.entries(warnings).map(
+                ([fieldName, warningMessage], i) => (
+                  <Box
+                    key={`warning-${i}`}
+                    sx={{
+                      color: '#ed6c02',
+                      fontSize: 11,
+                      mb: 0.5,
+                      p: 0.5,
+                      backgroundColor: '#fffbf0',
+                      borderRadius: 1,
+                      border: '1px solid #ffb74d',
+                    }}
+                  >
+                    <strong>{fieldName}:</strong>{' '}
+                    {typeof warningMessage === 'string'
+                      ? warningMessage
+                      : JSON.stringify(warningMessage)}
+                  </Box>
+                )
+              )}
+          </Box>
+        ) : (
+          <Box
+            sx={{
+              color: 'green',
+              fontSize: 11,
+              fontStyle: 'italic',
+            }}
+          >
+            ✓ Valid
+          </Box>
+        )}
+      </TableCell>
+    </TableRow>
+  );
+});
+
+// ✅ Virtualized row rendering — only renders visible rows + buffer
+const VISIBLE_ROWS = 15;
+const ROW_HEIGHT = 48; // approximate px per row
+const BUFFER_ROWS = 5;
 
 const OrderExcelErpTable = ({
   previewData,
@@ -385,6 +698,20 @@ const OrderExcelErpTable = ({
   erpMetaErrors = {},
   uploading = false,
 }) => {
+  // ✅ Memoize field config so it's not rebuilt on every render
+  const fieldConfigCache = useMemo(
+    () => buildFieldConfig(masterData, branchData, packageData),
+    [masterData, branchData, packageData]
+  );
+
+  // ✅ Virtualization state
+  const containerRef = useRef(null);
+  const [scrollTop, setScrollTop] = useState(0);
+
+  const handleScroll = useCallback((e) => {
+    setScrollTop(e.target.scrollTop);
+  }, []);
+
   // Handle cascading dropdown clearing when dependencies change
   useEffect(() => {
     if (
@@ -424,331 +751,118 @@ const OrderExcelErpTable = ({
     }
   }, [editRowData, editRowIdx, previewData, setEditRowData, masterData]);
 
-  if (!previewData || previewData.length < 2) return null;
-  const headers = previewData[0];
-  const visibleHeaders = headers.filter(
-    (header) => !ERP_META_FIELDS.includes(header)
-  );
-  const rows = previewData.slice(1);
+  // ✅ All hooks MUST be called before any early return (React rules of hooks)
+  const headers = previewData && previewData.length >= 2 ? previewData[0] : [];
+  const rows = previewData && previewData.length >= 2 ? previewData.slice(1) : [];
 
-  // Check if any row has validation errors
-  const hasAnyErrors = rows.some((row) => {
+  const visibleHeaders = useMemo(
+    () => headers.filter((header) => !ERP_META_FIELDS.includes(header)),
+    [headers]
+  );
+
+  const hasAnyErrors = useMemo(() => rows.some((row) => {
     const errors = row[row.length - 2];
-    // Only consider it an error if errors object exists and has properties
     return (
       errors && typeof errors === 'object' && Object.keys(errors).length > 0
     );
-  });
+  }), [rows]);
+
+  const headerLabels = useMemo(
+    () => visibleHeaders.map((key) => getFieldConfigForField(key, fieldConfigCache).label),
+    [visibleHeaders, fieldConfigCache]
+  );
+
+  // Early return AFTER all hooks
+  if (!previewData || previewData.length < 2) return null;
+
   const hasMetaErrors = erpMetaErrors && Object.keys(erpMetaErrors).length > 0;
   const hasValidationErrors = hasAnyErrors || hasMetaErrors;
 
+  // ✅ Virtualization: compute visible range
+  const totalRows = rows.length;
+  const useVirtualization = totalRows > VISIBLE_ROWS * 2; // Only virtualize if many rows
+
+  let startIdx = 0;
+  let endIdx = totalRows;
+  let topPadding = 0;
+  let bottomPadding = 0;
+
+  if (useVirtualization) {
+    startIdx = Math.max(0, Math.floor(scrollTop / ROW_HEIGHT) - BUFFER_ROWS);
+    endIdx = Math.min(totalRows, startIdx + VISIBLE_ROWS + BUFFER_ROWS * 2);
+
+    // Always include the editing row in the visible range
+    if (editRowIdx !== null) {
+      startIdx = Math.min(startIdx, editRowIdx);
+      endIdx = Math.max(endIdx, editRowIdx + 1);
+    }
+
+    topPadding = startIdx * ROW_HEIGHT;
+    bottomPadding = Math.max(0, (totalRows - endIdx) * ROW_HEIGHT);
+  }
+
+  const visibleRows = useVirtualization ? rows.slice(startIdx, endIdx) : rows;
+
   return (
     <Box>
-      <TableContainer component={Paper} sx={{ maxHeight: 350 }}>
+      <TableContainer
+        component={Paper}
+        sx={{ maxHeight: 350 }}
+        ref={containerRef}
+        onScroll={useVirtualization ? handleScroll : undefined}
+      >
         <Table size="small" stickyHeader>
           <TableHead>
             <TableRow>
-              {visibleHeaders.map((key, idx) => (
-                <TableCell key={idx}>
-                  {
-                    getFieldConfigForField(
-                      key,
-                      masterData,
-                      branchData,
-                      packageData
-                    ).label
-                  }
-                </TableCell>
+              {headerLabels.map((label, idx) => (
+                <TableCell key={idx}>{label}</TableCell>
               ))}
               <TableCell>Actions</TableCell>
               <TableCell>Errors</TableCell>
             </TableRow>
           </TableHead>
           <TableBody>
-            {rows.map((row, rIdx) => {
-              // Extract errors and warnings from the last two elements of the row (if they exist)
-              const errors =
-                row[row.length - 2] && typeof row[row.length - 2] === 'object'
-                  ? row[row.length - 2]
-                  : null;
-              const warnings =
-                row[row.length - 1] && typeof row[row.length - 1] === 'object'
-                  ? row[row.length - 1]
-                  : null;
-              const rowValues = row.slice(0, headers.length);
-
-              // Check if this row has any validation errors
-              const hasRowErrors = errors && Object.keys(errors).length > 0;
-              const hasRowWarnings =
-                warnings && Object.keys(warnings).length > 0;
-
-              // Create row data object for cascading dropdowns
-              const rowData = {};
-              headers.forEach((header, idx) => {
-                rowData[header] = rowValues[idx];
-              });
-
+            {/* Top spacer for virtualization */}
+            {useVirtualization && topPadding > 0 && (
+              <TableRow>
+                <TableCell
+                  colSpan={visibleHeaders.length + 2}
+                  sx={{ height: topPadding, p: 0, border: 'none' }}
+                />
+              </TableRow>
+            )}
+            {visibleRows.map((row, localIdx) => {
+              const rIdx = useVirtualization ? startIdx + localIdx : localIdx;
               return (
-                <TableRow
+                <MemoizedRow
                   key={rIdx}
-                  sx={{
-                    backgroundColor: hasRowErrors
-                      ? '#fff3f3'
-                      : hasRowWarnings
-                      ? '#fffbf0'
-                      : 'inherit',
-                    '&:hover': {
-                      backgroundColor: hasRowErrors
-                        ? '#ffe8e8'
-                        : hasRowWarnings
-                        ? '#fff5e6'
-                        : 'inherit',
-                    },
-                  }}
-                >
-                  {editRowIdx === rIdx
-                    ? visibleHeaders.map((key, cIdx) => {
-                        // Create row data object for cascading dropdowns from editRowData
-                        const editRowDataObj = {};
-                        headers.forEach((header, idx) => {
-                          editRowDataObj[header] = editRowData[idx] || '';
-                        });
-                        const headerIndex = headers.findIndex((h) => h === key);
-
-                        return (
-                          <TableCell key={cIdx}>
-                            <DynamicInputField
-                              fieldName={key}
-                              value={editRowData[headerIndex] ?? ''}
-                              onChange={(newValue) => {
-                                const updated = [...editRowData];
-                                updated[headerIndex] = newValue;
-                                setEditRowData(updated);
-                              }}
-                              rowData={editRowDataObj}
-                              masterData={masterData}
-                              branchData={branchData}
-                              packageData={packageData}
-                            />
-                          </TableCell>
-                        );
-                      })
-                    : visibleHeaders.map((key, cIdx) => {
-                        const hasError = errors && errors[key];
-                        const hasWarning = warnings && warnings[key];
-                        const headerIndex = headers.findIndex((h) => h === key);
-                        const cellValue = rowValues[headerIndex] ?? '';
-
-                        // Ensure cellValue is a string to prevent React child errors
-                        const safeCellValue =
-                          cellValue !== null && cellValue !== undefined
-                            ? String(cellValue)
-                            : '';
-                        const config = getFieldConfigForField(
-                          key,
-                          masterData,
-                          branchData,
-                          packageData
-                        );
-
-                        // For dropdown fields, show the label instead of value
-                        let displayValue = safeCellValue || '';
-                        if (config.type === 'dropdown' && safeCellValue) {
-                          let options = config.options;
-
-                          // For product dropdown, show all products
-                          if (key === 'productName') {
-                            options = getAllProducts(masterData);
-                          }
-
-                          // For UOM dropdown, filter based on selected product
-                          if (key === 'uomName') {
-                            options = getUOMsForProduct(
-                              rowData['productName'] || '',
-                              masterData
-                            );
-                          }
-
-                          const option = options.find((opt) => {
-                            const optValue = String(opt.value).toLowerCase();
-                            const optLabel = String(opt.label).toLowerCase();
-                            const inputValue =
-                              String(safeCellValue).toLowerCase();
-                            return (
-                              optValue === inputValue || optLabel === inputValue
-                            );
-                          });
-                          displayValue = option ? option.label : safeCellValue;
-                        }
-
-                        return (
-                          <TableCell
-                            key={cIdx}
-                            sx={{
-                              color: hasError
-                                ? '#d32f2f'
-                                : hasWarning
-                                ? '#ed6c02'
-                                : 'inherit',
-                              fontWeight: hasError
-                                ? 600
-                                : hasWarning
-                                ? 500
-                                : 'inherit',
-                              cursor:
-                                hasError || hasWarning ? 'help' : 'default',
-                              borderLeft: hasError
-                                ? '3px solid #d32f2f'
-                                : hasWarning
-                                ? '3px solid #ed6c02'
-                                : 'none',
-                              backgroundColor: hasError
-                                ? '#fff5f5'
-                                : hasWarning
-                                ? '#fffbf0'
-                                : 'inherit',
-                            }}
-                          >
-                            {hasError || hasWarning ? (
-                              <Tooltip
-                                title={
-                                  hasError
-                                    ? typeof errors[key] === 'string'
-                                      ? errors[key]
-                                      : JSON.stringify(errors[key])
-                                    : typeof warnings[key] === 'string'
-                                    ? warnings[key]
-                                    : JSON.stringify(warnings[key])
-                                }
-                                arrow
-                              >
-                                <Box
-                                  sx={{
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    gap: 0.5,
-                                  }}
-                                >
-                                  <span
-                                    style={{
-                                      color: hasError ? '#d32f2f' : '#ed6c02',
-                                    }}
-                                  >
-                                    {hasError ? '⚠' : '⚡'}
-                                  </span>
-                                  <span>{displayValue || ''}</span>
-                                </Box>
-                              </Tooltip>
-                            ) : (
-                              displayValue || ''
-                            )}
-                          </TableCell>
-                        );
-                      })}
-                  <TableCell>
-                    <Box display="flex" gap={1} alignItems="center">
-                      {editRowIdx === rIdx ? (
-                        <>
-                          <IconButton
-                            color="primary"
-                            onClick={() => onSaveRow(rIdx)}
-                            size="small"
-                          >
-                            <SaveIcon />
-                          </IconButton>
-                          <IconButton
-                            color="secondary"
-                            onClick={onCancelEdit}
-                            size="small"
-                          >
-                            <CancelIcon />
-                          </IconButton>
-                        </>
-                      ) : (
-                        <>
-                          <IconButton
-                            color="primary"
-                            onClick={() => onEditRow(rIdx)}
-                            size="small"
-                          >
-                            <EditIcon />
-                          </IconButton>
-                          <IconButton
-                            color="error"
-                            onClick={() => onDeleteRow(rIdx)}
-                            size="small"
-                          >
-                            <DeleteIcon />
-                          </IconButton>
-                        </>
-                      )}
-                    </Box>
-                  </TableCell>
-                  <TableCell>
-                    {hasRowErrors || hasRowWarnings ? (
-                      <Box sx={{ maxWidth: 200 }}>
-                        {/* Show Errors */}
-                        {hasRowErrors &&
-                          Object.entries(errors).map(
-                            ([fieldName, errorMessage], i) => (
-                              <Box
-                                key={`error-${i}`}
-                                sx={{
-                                  color: '#d32f2f',
-                                  fontSize: 11,
-                                  mb: 0.5,
-                                  p: 0.5,
-                                  backgroundColor: '#fff5f5',
-                                  borderRadius: 1,
-                                  border: '1px solid #ffcdd2',
-                                }}
-                              >
-                                <strong>{fieldName}:</strong>{' '}
-                                {typeof errorMessage === 'string'
-                                  ? errorMessage
-                                  : JSON.stringify(errorMessage)}
-                              </Box>
-                            )
-                          )}
-                        {/* Show Warnings */}
-                        {hasRowWarnings &&
-                          Object.entries(warnings).map(
-                            ([fieldName, warningMessage], i) => (
-                              <Box
-                                key={`warning-${i}`}
-                                sx={{
-                                  color: '#ed6c02',
-                                  fontSize: 11,
-                                  mb: 0.5,
-                                  p: 0.5,
-                                  backgroundColor: '#fffbf0',
-                                  borderRadius: 1,
-                                  border: '1px solid #ffb74d',
-                                }}
-                              >
-                                <strong>{fieldName}:</strong>{' '}
-                                {typeof warningMessage === 'string'
-                                  ? warningMessage
-                                  : JSON.stringify(warningMessage)}
-                              </Box>
-                            )
-                          )}
-                      </Box>
-                    ) : (
-                      <Box
-                        sx={{
-                          color: 'green',
-                          fontSize: 11,
-                          fontStyle: 'italic',
-                        }}
-                      >
-                        ✓ Valid
-                      </Box>
-                    )}
-                  </TableCell>
-                </TableRow>
+                  row={row}
+                  rIdx={rIdx}
+                  headers={headers}
+                  visibleHeaders={visibleHeaders}
+                  editRowIdx={editRowIdx}
+                  editRowData={editRowData}
+                  setEditRowData={setEditRowData}
+                  onEditRow={onEditRow}
+                  onDeleteRow={onDeleteRow}
+                  onSaveRow={onSaveRow}
+                  onCancelEdit={onCancelEdit}
+                  masterData={masterData}
+                  branchData={branchData}
+                  packageData={packageData}
+                  fieldConfigCache={fieldConfigCache}
+                />
               );
             })}
+            {/* Bottom spacer for virtualization */}
+            {useVirtualization && bottomPadding > 0 && (
+              <TableRow>
+                <TableCell
+                  colSpan={visibleHeaders.length + 2}
+                  sx={{ height: bottomPadding, p: 0, border: 'none' }}
+                />
+              </TableRow>
+            )}
           </TableBody>
         </Table>
       </TableContainer>

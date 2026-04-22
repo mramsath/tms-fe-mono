@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Calendar } from 'primereact/calendar';
 import TransportOrderPage from './TransportOrderPageV2';
@@ -294,52 +294,22 @@ const TransportOrderAllTabs = ({ userEmail }) => {
         return next;
       });
 
-      // ✅ helper: update table by column index (FAST)
-      const updateTableByField = (data) => {
-        if (!data || data.length <= 1) return data;
+      // ✅ update erpMeta only — NO iteration over previewData/tableData rows.
+      // Meta fields (orderDate, deliveryDate, restaurantName, departmentName, shiftName)
+      // are hidden from the preview table (filtered by ERP_META_FIELDS in OrderExcelErpTable)
+      // and applied at submit time in handleSendERPToBackend.
+      setErpMeta((prev) => ({ ...prev, [field]: value }));
 
-        const headers = data[0];
-        const colIndex = headers.indexOf(field); // ✅ only once
-
-        if (colIndex === -1) return data;
-
-        return [
-          headers,
-          ...data.slice(1).map((row) => {
-            if (row[colIndex] === value) return row; // ✅ skip unchanged rows
-
-            const updatedRow = [...row];
-            updatedRow[colIndex] = value;
-            return updatedRow;
-          }),
-        ];
-      };
-
-      setErpMeta((prev) => {
-        const next = { ...prev, [field]: value };
-
-        // ✅ update preview
-        const nextMetaErrors = { ...erpMetaErrors };
+      // ✅ recompute upload status with updated meta errors
+      setErpMetaErrors((prevErrors) => {
+        const nextMetaErrors = { ...prevErrors };
         delete nextMetaErrors[field];
-
-        const updatedPreview = updateTableByField(previewData);
-        if (updatedPreview !== previewData) {
-          setPreviewData(updatedPreview);
-          refreshUploadStatus(updatedPreview, nextMetaErrors);
-        } else {
-          refreshUploadStatus(previewData, nextMetaErrors);
-        }
-
-        // ✅ update table
-        const updatedTable = updateTableByField(tableData);
-        if (updatedTable !== tableData) {
-          setTableData(updatedTable);
-        }
-
-        return next;
+        // Use functional form to get latest previewData
+        refreshUploadStatus(previewData, nextMetaErrors);
+        return nextMetaErrors;
       });
     },
-    [previewData, tableData, erpMetaErrors, refreshUploadStatus]
+    [previewData, refreshUploadStatus]
   );
 
   useEffect(() => {
@@ -1664,7 +1634,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
     });
 
     try {
-      let allRows = [];
+      const allRows = [];
       let erpMeta = null;
 
       /* ================================
@@ -1870,13 +1840,30 @@ const TransportOrderAllTabs = ({ userEmail }) => {
       }
 
       /* ================================
-       STEP 6: VALIDATION (UNCHANGED)
+       STEP 6: CHUNKED VALIDATION (OPTIMIZED)
+       Process rows in batches of 50, yielding to main thread between batches
+       to keep UI responsive during large file uploads.
     ================================ */
       let hasError = false;
       const failedRows = [];
 
-      const validatedRows = await Promise.all(
-        effectiveRows.map(async (row, rowIndex) => {
+      // ✅ Build lookup maps once for O(1) validation instead of .find() per row
+      const branchNameMap = new Map();
+      (branchData || []).forEach((b) => {
+        branchNameMap.set(b.branchName.toLowerCase(), b.id);
+      });
+      const productNameMap = new Map();
+      (masterData || []).forEach((cat) => {
+        cat.productLiteDTOS.forEach((prod) => {
+          productNameMap.set(prod.name.toLowerCase().trim(), prod.id);
+        });
+      });
+
+      // ✅ Chunked validation helper
+      const CHUNK_SIZE = 50;
+      const validateChunk = (rows, startIndex) => {
+        return rows.map((row, localIndex) => {
+          const rowIndex = startIndex + localIndex;
           const rowObj = {};
           headers.forEach((h, i) => (rowObj[h] = row[i]));
 
@@ -1889,9 +1876,9 @@ const TransportOrderAllTabs = ({ userEmail }) => {
           const errors = {};
           const warnings = {};
 
-          /* Yup validation */
+          /* Synchronous Yup validation (faster for ERP schema) */
           try {
-            await erpExcelValidationSchema.validate(cleanRowObj, {
+            erpExcelValidationSchema.validateSync(cleanRowObj, {
               abortEarly: false,
             });
           } catch (err) {
@@ -1906,25 +1893,26 @@ const TransportOrderAllTabs = ({ userEmail }) => {
             });
           }
 
-          /* Branch validation */
+          /* Branch validation using lookup map */
           if (cleanRowObj.branchName) {
-            const branchId = getBranchIdByNameERP(
-              cleanRowObj.branchName,
-              branchData
-            );
-            if (!branchId) {
+            const normalizedERP = cleanRowObj.branchName.toLowerCase();
+            let found = false;
+            for (const [name] of branchNameMap) {
+              if (normalizedERP.includes(name)) {
+                found = true;
+                break;
+              }
+            }
+            if (!found) {
               errors.branchName = `Invalid branch "${cleanRowObj.branchName}"`;
               hasError = true;
             }
           }
 
-          /* Product validation */
+          /* Product validation using lookup map */
           if (cleanRowObj.productName) {
-            const productId = getProductIdByName(
-              cleanRowObj.productName,
-              masterData
-            );
-            if (!productId) {
+            const key = cleanRowObj.productName.toLowerCase().trim();
+            if (!productNameMap.has(key)) {
               errors.productName = `Invalid product "${cleanRowObj.productName}"`;
               hasError = true;
             }
@@ -1940,8 +1928,23 @@ const TransportOrderAllTabs = ({ userEmail }) => {
           }
 
           return [...row, errors, warnings];
-        })
-      );
+        });
+      };
+
+      // ✅ Process in chunks, yielding to main thread between batches
+      const validatedRows = [];
+      const yieldToMainThread = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+      for (let i = 0; i < effectiveRows.length; i += CHUNK_SIZE) {
+        const chunk = effectiveRows.slice(i, i + CHUNK_SIZE);
+        const validated = validateChunk(chunk, i);
+        validatedRows.push(...validated);
+
+        // Yield to main thread every chunk to keep UI responsive
+        if (i + CHUNK_SIZE < effectiveRows.length) {
+          await yieldToMainThread();
+        }
+      }
 
       /* ================================
        STEP 7: PREVIEW & STATUS
@@ -2282,7 +2285,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
     setEditRowData([]);
   };
 
-  // Delete row
+  // Delete row — optimized: skip full re-validation, just recompute status
   const handleDeleteRow = (rowIdx) => {
     const updatedPreviewData = previewData.filter(
       (_, idx) => idx !== rowIdx + 1
@@ -2293,10 +2296,34 @@ const TransportOrderAllTabs = ({ userEmail }) => {
     const updatedTableData = tableData.filter((_, idx) => idx !== rowIdx + 1);
     setTableData(updatedTableData);
 
-    // Revalidate remaining data after row deletion
-    setTimeout(() => {
-      revalidateRemainingData(updatedPreviewData);
-    }, 100);
+    // ✅ Recompute status from existing error data instead of re-validating all rows
+    if (!updatedPreviewData || updatedPreviewData.length < 2) {
+      setUploadStatus('success');
+      setUploadMessage('All data is valid.');
+      return;
+    }
+
+    const failedRowNumbers = updatedPreviewData
+      .slice(1)
+      .reduce((acc, row, index) => {
+        const rowErrors = row[row.length - 2];
+        if (rowErrors && typeof rowErrors === 'object' && Object.keys(rowErrors).length > 0) {
+          acc.push(index + 2);
+        }
+        return acc;
+      }, []);
+
+    if (failedRowNumbers.length > 0) {
+      setUploadStatus('error');
+      setUploadMessage(
+        `Validation errors found in ${failedRowNumbers.length} data row(s). Please review the highlighted errors below.`
+      );
+    } else {
+      setUploadStatus('success');
+      setUploadMessage(
+        `Bulk upload successful! ${updatedPreviewData.length - 1} data row(s) found and validated. All fields are correct.`
+      );
+    }
   };
 
   // Function to revalidate remaining data after row deletion
@@ -2789,7 +2816,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
     }
   };
 
-  // Delete row
+  // Delete row — optimized: skip full re-validation, just recompute status from existing errors
   const handleDeleteRowERP = (rowIdx) => {
     const updatedPreviewData = [
       previewData[0], // keep header
@@ -2804,7 +2831,8 @@ const TransportOrderAllTabs = ({ userEmail }) => {
     setPreviewData(updatedPreviewData);
     setTableData(updatedTableData);
 
-    revalidateRemainingDataERP(updatedPreviewData); // no timeout needed
+    // ✅ Instead of re-validating all rows, just recompute status from existing error data
+    refreshUploadStatus(updatedPreviewData, erpMetaErrors);
   };
   // Convert local date + time into real UTC ISO (same as processTransportOrderPayload)
   const toLocalUtcIso = (dateStr, timeStr = '00:00') => {
@@ -3064,13 +3092,20 @@ const TransportOrderAllTabs = ({ userEmail }) => {
 
     const headers = tableData[0];
 
-    // Convert table to raw object list
+    // Convert table to raw object list and apply erpMeta fields
+    // (meta fields are no longer written into rows during editing for performance)
     const rawData = tableData
       .slice(1)
       .map((row) => {
         const obj = {};
         headers.forEach((header, idx) => {
           obj[header] = row[idx];
+        });
+        // ✅ Apply current erpMeta values onto each row at submit time
+        ERP_META_FIELDS.forEach((field) => {
+          if (erpMeta[field] !== undefined) {
+            obj[field] = erpMeta[field];
+          }
         });
         return obj;
       })
