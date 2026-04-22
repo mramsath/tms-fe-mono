@@ -1625,13 +1625,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
     setPreviewData(null);
     setTableData(null);
     setErpMetaErrors({});
-    setErpMeta({
-      orderDate: '',
-      deliveryDate: '',
-      restaurantName: '',
-      departmentName: '',
-      shiftName: '',
-    });
+
 
     try {
       const allRows = [];
@@ -1884,7 +1878,9 @@ const TransportOrderAllTabs = ({ userEmail }) => {
           } catch (err) {
             err.inner?.forEach((e) => {
               if (ERP_META_FIELDS.includes(e.path)) {
-                if (!metaValidationErrors[e.path]) {
+                const metaValue = erpMeta[e.path];
+                const hasMetaValue = metaValue && metaValue.toString().trim() !== '';
+                if (!hasMetaValue && !metaValidationErrors[e.path]) {
                   metaValidationErrors[e.path] = e.message;
                 }
               } else {
@@ -2620,89 +2616,13 @@ const TransportOrderAllTabs = ({ userEmail }) => {
       (v) => v && v.toString().trim() !== ''
     );
 
-    const errors = {};
-    const warnings = {};
+    let errors = {};
+    let warnings = {};
 
     if (hasData) {
-      // Clean data
-      const cleanRowObj = {};
-      Object.keys(rowObj).forEach((key) => {
-        const val = rowObj[key];
-        cleanRowObj[key] =
-          val === '' || val === null || val === undefined ? undefined : val;
-      });
-
-      /** ---------------- ERP REQUIRED FIELDS ---------------- */
-      if (!cleanRowObj.branchName) {
-        errors.branchName = 'Branch name is required';
-      }
-
-      if (!cleanRowObj.productName) {
-        errors.productName = 'Product name is required';
-      }
-
-      if (!cleanRowObj.totalItemQty || Number(cleanRowObj.totalItemQty) <= 0) {
-        errors.totalItemQty = 'Quantity must be greater than 0';
-      }
-
-      if (!cleanRowObj.orderDate) {
-        errors.orderDate = 'Request date is required';
-      }
-
-      if (!cleanRowObj.deliveryDate) {
-        errors.deliveryDate = 'Production date is required';
-      }
-
-      if (!cleanRowObj.shiftName) {
-        errors.shiftName = 'Shift name is required';
-      }
-
-      /** ---------------- DATE VALIDATION ---------------- */
-      if (cleanRowObj.orderDate && cleanRowObj.deliveryDate) {
-        const o = new Date(cleanRowObj.orderDate);
-        const d = new Date(cleanRowObj.deliveryDate);
-
-        if (isNaN(o.getTime())) {
-          errors.orderDate = 'Invalid request date format';
-        }
-        if (isNaN(d.getTime())) {
-          errors.deliveryDate = 'Invalid production date format';
-        }
-        if (!errors.orderDate && !errors.deliveryDate && o > d) {
-          errors.orderDate =
-            'Request date cannot be later than production date';
-        }
-      }
-
-      /** ---------------- BRANCH (FUZZY MATCH) ---------------- */
-      if (cleanRowObj.branchName && !errors.branchName) {
-        const branchId = getBranchIdByNameERP(
-          cleanRowObj.branchName,
-          branchData
-        );
-
-        if (!branchId) {
-          errors.branchName = `Invalid branch "${cleanRowObj.branchName}"`;
-        }
-      }
-
-      /** ---------------- PRODUCT VALIDATION ---------------- */
-      if (cleanRowObj.productName && !errors.productName) {
-        const productId = getProductIdByName(
-          cleanRowObj.productName,
-          masterData
-        );
-
-        if (!productId) {
-          const validProducts = masterData
-            .flatMap((c) => c.productLiteDTOS)
-            .map((p) => p.name);
-
-          errors.productName = `Invalid product "${
-            cleanRowObj.productName
-          }". Valid: ${validProducts.join(', ')}`;
-        }
-      }
+      const validation = await validateRowERP(rowObj, headers);
+      errors = validation.errors;
+      warnings = validation.warnings;
     }
 
     /** ---------------- UPDATE PREVIEW ---------------- */
@@ -2743,7 +2663,16 @@ const TransportOrderAllTabs = ({ userEmail }) => {
       });
     } catch (err) {
       err.inner?.forEach((e) => {
-        errors[e.path] = e.message;
+        // If it's a meta field, only add row error if we don't have a global value in erpMeta
+        if (ERP_META_FIELDS.includes(e.path)) {
+          const metaValue = erpMeta[e.path];
+          const hasMetaValue = metaValue && metaValue.toString().trim() !== '';
+          if (!hasMetaValue) {
+            errors[e.path] = e.message;
+          }
+        } else {
+          errors[e.path] = e.message;
+        }
       });
     }
 
