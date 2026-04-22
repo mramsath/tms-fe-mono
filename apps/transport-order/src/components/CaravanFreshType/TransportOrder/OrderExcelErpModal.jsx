@@ -30,16 +30,16 @@ const OrderExcelErpModal = ({
   onBack,
   btnSx,
 }) => {
-  const [showTableOnly, setShowTableOnly] = useState(false);
+  // const [showTableOnly, setShowTableOnly] = useState(false);
 
-  useEffect(() => {
-    if (tableData && tableData.length > 0) {
-      setShowTableOnly(true);
-    } else {
-      setShowTableOnly(false);
-    }
-  }, [tableData]);
-
+  // useEffect(() => {
+  //   if (tableData && tableData.length > 0) {
+  //     setShowTableOnly(true);
+  //   } else {
+  //     setShowTableOnly(false);
+  //   }
+  // }, [tableData]);
+  const hasTable = tableData && tableData.length > 0;
   const handleBackClick = () => {
     if (typeof onBack === 'function') {
       onBack();
@@ -50,7 +50,7 @@ const OrderExcelErpModal = ({
 
   return (
     <>
-      {!showTableOnly && (
+      {!hasTable && (
         <ExcelUpload
           handleFileUpload={handleFileUpload}
           uploadStatus={uploadStatus}
@@ -61,7 +61,7 @@ const OrderExcelErpModal = ({
         />
       )}
 
-      {showTableOnly && tableData && tableData.length > 0 && (
+      {hasTable && (
         <Box mt={2}>
           {uploadStatus && (
             <Alert

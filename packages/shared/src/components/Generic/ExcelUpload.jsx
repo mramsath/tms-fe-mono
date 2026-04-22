@@ -231,9 +231,9 @@ const ExcelUpload = ({
             >
               <Typography variant="body2">{file.name}</Typography>
 
-              <IconButton size="small" onClick={() => removeFile(i)}>
+              {/* <IconButton size="small" onClick={() => removeFile(i)}>
                 <Delete fontSize="small" />
-              </IconButton>
+              </IconButton> */}
             </Box>
           ))}
         </Box>
