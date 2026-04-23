@@ -567,9 +567,31 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
 
   const openNewLoadScreen = () => {
     try {
-      sessionStorage.setItem('tms_new_load_jobs', JSON.stringify(filteredJobs));
+      const filterParams = {
+        search: debouncedSearch || searchQuery.trim(),
+        scheduleTime,
+        date: globalFilters?.date
+          ? new Date(globalFilters.date).toISOString().split('T')[0]
+          : null,
+        vehicleId:
+          selectedVehicleId && selectedVehicleId !== 'ALL'
+            ? String(selectedVehicleId)
+            : null,
+        branchId:
+          selectedBranchId && selectedBranchId !== 'ALL'
+            ? String(selectedBranchId)
+            : null,
+        transportJobStatus:
+          selectedJobStatus && selectedJobStatus !== 'ALL'
+            ? selectedJobStatus
+            : null,
+      };
+      sessionStorage.setItem(
+        'tms_new_load_filter_params',
+        JSON.stringify(filterParams)
+      );
     } catch (error) {
-      console.error('Error storing transport jobs for new load screen:', error);
+      console.error('Error storing new load screen filters:', error);
     }
 
     if (typeof window !== 'undefined' && window.setActiveTab) {
