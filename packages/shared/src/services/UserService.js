@@ -238,3 +238,27 @@ export const getRoles = async () => {
     throw error;
   }
 };
+
+export const getAvailablePermissions = async () => {
+  try {
+    const response = await authApiClient.get('/permissions/available');
+    const data = response.data;
+    let permissions = [];
+    if (Array.isArray(data)) {
+      permissions = data;
+    } else if (data && Array.isArray(data.permissions)) {
+      permissions = data.permissions;
+    }
+
+    return permissions.map(p => {
+      if (typeof p === 'string') return p;
+      if (p && typeof p === 'object') {
+        return p.name || p.permission || p.code || p.value || String(p);
+      }
+      return String(p);
+    });
+  } catch (error) {
+    console.error('Error fetching available permissions:', error);
+    throw error;
+  }
+};
