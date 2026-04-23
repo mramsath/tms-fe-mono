@@ -3047,11 +3047,15 @@ const TransportOrderAllTabs = ({ userEmail }) => {
     // Merge date & time using a single reliable converter
     const mergedRawData = rawData.map((row) => {
       // Determine shift time and Enum value
-      const shift = (row.shiftName || '').toString().trim().toUpperCase();
+      const shift = (row.shiftName || erpMeta?.shiftName || '')
+        .toString()
+        .trim()
+        .toUpperCase();
       const shiftTime = shiftTimeMap[shift] || '00:00';
 
       // ✅ Map to backend Enum field (avoid empty string which causes 500 error)
       row.routeScheduleTime = shift !== '' ? shift : null;
+      row.shiftName = shift !== '' ? shift : row.shiftName;
 
       // Order DateTime
       if (row.orderDate) {
@@ -4249,6 +4253,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
         {erpStep === 'packing' ? (
           <PackingPlanningScreen
             tableData={tableData}
+            erpMeta={erpMeta}
             masterData={masterData}
             branchData={branchData}
             defaultCustomerId={defaultCustomerId}
