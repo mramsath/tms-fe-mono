@@ -228,6 +228,7 @@ function DroppablePackageCard({
  */
 const PackingPlanningScreen = ({
   tableData,
+  erpMeta,
   masterData,
   branchData,
   defaultCustomerId,
@@ -295,9 +296,16 @@ const PackingPlanningScreen = ({
 
   const mergedRawData = useMemo(() => {
     return rawData.map((row) => {
-      const shift = (row.shiftName || '').toUpperCase();
+      const shift = (row.shiftName || row.routeScheduleTime || erpMeta?.shiftName || '')
+        .toString()
+        .trim()
+        .toUpperCase();
       const shiftTime = shiftTimeMap[shift] || '00:00';
-      const r = { ...row };
+      const r = {
+        ...row,
+        shiftName: shift || row.shiftName,
+        routeScheduleTime: shift || row.routeScheduleTime || null,
+      };
       if (row.orderDate) {
         r.orderDateTime = toLocalUtcIso
           ? toLocalUtcIso(
@@ -317,7 +325,7 @@ const PackingPlanningScreen = ({
       }
       return r;
     });
-  }, [rawData, shiftTimeMap, toLocalUtcIso]);
+  }, [rawData, shiftTimeMap, toLocalUtcIso, erpMeta?.shiftName]);
 
   const { ordersPayload: initialOrdersPayload, displayPlan } = useMemo(() => {
     if (!mergedRawData.length || !masterData?.length || !branchData?.length) {
