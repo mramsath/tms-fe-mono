@@ -369,8 +369,10 @@ export const organizeBulkUploadDataERP = (
   });
 
   validRows.forEach((row) => {
-    // Create a unique key for each order based on branch and delivery date (single)
-    const orderKey = `${row.branchName || ''}_${row.deliveryDateFrom || ''}`;
+    // Create a unique key for each order based on branch, delivery date, and shift
+    const orderKey = `${row.branchName || ''}_${row.deliveryDateFrom || ''}_${
+      row.routeScheduleTime || ''
+    }`;
 
     if (!orderGroups[orderKey]) {
       const branchId = getBranchIdByName(row.branchName, branchData);
@@ -386,7 +388,7 @@ export const organizeBulkUploadDataERP = (
         customerId: defaultCustomerId || DEFAULT_VALUES.CUSTOMER_ID,
         branchId: branchId,
         orderName: `Order from ${row.branchName || 'Unknown Branch'}`,
-        orderDate: new Date().toISOString(),
+        orderDate: row.orderDateTime || new Date().toISOString(),
         orderDateTime: row.orderDateTime || new Date().toISOString(),
         pickupLocationId: 0,
         deliveryLocationId: branchId,
@@ -401,6 +403,7 @@ export const organizeBulkUploadDataERP = (
         ...(row.deliveryDateTo || row.latestDeliveryDate
           ? { latestDeliveryDate: row.deliveryDateTo || row.latestDeliveryDate }
           : {}),
+        routeScheduleTime: row.routeScheduleTime,
         packageCreateDTOS: [],
       };
     }
@@ -820,7 +823,7 @@ export const getCrateColorStyle = (crateName) => {
 
   if (name.includes('light yellow'))
     return { backgroundColor: '#f8cd4e', color: 'black' };
-  
+
   return { backgroundColor: '#e5e7eb', color: 'black' };
 };
 
