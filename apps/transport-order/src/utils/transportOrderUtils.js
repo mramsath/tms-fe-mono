@@ -388,7 +388,7 @@ export const organizeBulkUploadDataERP = (
         customerId: defaultCustomerId || DEFAULT_VALUES.CUSTOMER_ID,
         branchId: branchId,
         orderName: `Order from ${row.branchName || 'Unknown Branch'}`,
-        orderDate: new Date().toISOString(),
+        orderDate: row.orderDateTime || new Date().toISOString(),
         orderDateTime: row.orderDateTime || new Date().toISOString(),
         pickupLocationId: 0,
         deliveryLocationId: branchId,
@@ -823,7 +823,7 @@ export const getCrateColorStyle = (crateName) => {
 
   if (name.includes('light yellow'))
     return { backgroundColor: '#f8cd4e', color: 'black' };
-  
+
   return { backgroundColor: '#e5e7eb', color: 'black' };
 };
 

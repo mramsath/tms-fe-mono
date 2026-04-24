@@ -1,4 +1,10 @@
-import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import React, {
+  useState,
+  useEffect,
+  useRef,
+  useCallback,
+  useMemo,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import { Calendar } from 'primereact/calendar';
 import TransportOrderPage from './TransportOrderPageV2';
@@ -1626,7 +1632,6 @@ const TransportOrderAllTabs = ({ userEmail }) => {
     setTableData(null);
     setErpMetaErrors({});
 
-
     try {
       const allRows = [];
       let erpMeta = null;
@@ -1879,7 +1884,8 @@ const TransportOrderAllTabs = ({ userEmail }) => {
             err.inner?.forEach((e) => {
               if (ERP_META_FIELDS.includes(e.path)) {
                 const metaValue = erpMeta[e.path];
-                const hasMetaValue = metaValue && metaValue.toString().trim() !== '';
+                const hasMetaValue =
+                  metaValue && metaValue.toString().trim() !== '';
                 if (!hasMetaValue && !metaValidationErrors[e.path]) {
                   metaValidationErrors[e.path] = e.message;
                 }
@@ -1929,7 +1935,8 @@ const TransportOrderAllTabs = ({ userEmail }) => {
 
       // ✅ Process in chunks, yielding to main thread between batches
       const validatedRows = [];
-      const yieldToMainThread = () => new Promise((resolve) => setTimeout(resolve, 0));
+      const yieldToMainThread = () =>
+        new Promise((resolve) => setTimeout(resolve, 0));
 
       for (let i = 0; i < effectiveRows.length; i += CHUNK_SIZE) {
         const chunk = effectiveRows.slice(i, i + CHUNK_SIZE);
@@ -2303,7 +2310,11 @@ const TransportOrderAllTabs = ({ userEmail }) => {
       .slice(1)
       .reduce((acc, row, index) => {
         const rowErrors = row[row.length - 2];
-        if (rowErrors && typeof rowErrors === 'object' && Object.keys(rowErrors).length > 0) {
+        if (
+          rowErrors &&
+          typeof rowErrors === 'object' &&
+          Object.keys(rowErrors).length > 0
+        ) {
           acc.push(index + 2);
         }
         return acc;
@@ -2317,7 +2328,9 @@ const TransportOrderAllTabs = ({ userEmail }) => {
     } else {
       setUploadStatus('success');
       setUploadMessage(
-        `Bulk upload successful! ${updatedPreviewData.length - 1} data row(s) found and validated. All fields are correct.`
+        `Bulk upload successful! ${
+          updatedPreviewData.length - 1
+        } data row(s) found and validated. All fields are correct.`
       );
     }
   };
@@ -3280,7 +3293,11 @@ const TransportOrderAllTabs = ({ userEmail }) => {
       return;
     }
     try {
-      const res = await createBulkTransportOrdersERP(ordersPayload);
+      const enrichedOrdersPayload = ordersPayload.map((order) => ({
+        ...order,
+        routeScheduleTime: erpMeta?.shiftName || '',
+      }));
+      const res = await createBulkTransportOrdersERP(enrichedOrdersPayload);
       if (res && !res.error) {
         setSnackbar({
           open: true,
