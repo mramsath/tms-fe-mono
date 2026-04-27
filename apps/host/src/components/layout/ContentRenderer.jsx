@@ -221,6 +221,18 @@ const RemoteBranchManagerUpdateScreen = React.lazy(() =>
   })
 );
 
+const RemoteClearVehicleAllocation = React.lazy(() =>
+  import('mfe_vehicle/ClearVehicleAllocation').catch(() => {
+    return {
+      default: () => (
+        <div>
+          Clear Vehicle Allocation component not found, please try again.
+        </div>
+      ),
+    };
+  })
+);
+
 const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
   // const [businessType, setBusinessType] = useState(null);
   // const [businessTypeLoading, setBusinessTypeLoading] = useState(false);
@@ -640,6 +652,14 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
             <RemoteFactoryExitUpdateScreen userEmail={userInfo.email} />
           </Suspense>
         );
+
+      case 'Clear Vehicle Allocation':
+        return (
+          <Suspense fallback={loadingFallback}>
+            <RemoteClearVehicleAllocation />
+          </Suspense>
+        );
+
       case 'Branch Manager Update':
         return (
           <Suspense fallback={loadingFallback}>
