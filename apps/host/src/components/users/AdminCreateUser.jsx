@@ -25,63 +25,45 @@ import {
   LoadingOverlay,
   getTenantColors,
   getRoles,
+  getAvailablePermissions,
   getAllBranches,
 } from '@tms/shared';
 
 // roleOptions moved to component state as availableRoles
 
 
-// Common permissions list based on API documentation, grouped by resource
-const permissionsByResource = {
-  'Product': [
-    'product:read',
-    'product:create',
-    'product:update',
-    'product:delete',
-  ],
-  'Category': [
-    'category:read',
-    'category:create',
-    'category:update',
-    'category:delete',
-  ],
-  'Customer': [
-    'customer:read',
-    'customer:create',
-    'customer:update',
-    'customer:delete',
-  ],
-  'Vehicle': [
-    'vehicle:read',
-    'vehicle:create',
-    'vehicle:update',
-    'vehicle:delete',
-  ],
-  'Driver': [
-    'driver:read',
-    'driver:create',
-    'driver:update',
-    'driver:delete',
-  ],
-  'Transport Order': [
-    'transport_order:read',
-    'transport_order:create',
-    'transport_order:update',
-    'transport_order:delete',
-  ],
-  'Route': [
-    'route:read',
-    'route:create',
-    'route:update',
-    'route:delete',
-  ],
-  'Dashboard': [
-    'dashboard:read',
-  ],
-};
-
-// Flatten all permissions for easy access
-const allPermissions = Object.values(permissionsByResource).flat();
+// Fallback permissions list used only when the backend permission API is unavailable
+const allPermissions = [
+  'product:read',
+  'product:create',
+  'product:update',
+  'product:delete',
+  'category:read',
+  'category:create',
+  'category:update',
+  'category:delete',
+  'customer:read',
+  'customer:create',
+  'customer:update',
+  'customer:delete',
+  'vehicle:read',
+  'vehicle:create',
+  'vehicle:update',
+  'vehicle:delete',
+  'driver:read',
+  'driver:create',
+  'driver:update',
+  'driver:delete',
+  'transport_order:read',
+  'transport_order:create',
+  'transport_order:update',
+  'transport_order:delete',
+  'route:read',
+  'route:create',
+  'route:update',
+  'route:delete',
+  'dashboard:read',
+];
 
 const AdminCreateUser = ({ userInfo, initialTenantId, initialUser, onBack, onUserCreated }) => {
   const isEditMode = !!initialUser;
@@ -115,14 +97,16 @@ const AdminCreateUser = ({ userInfo, initialTenantId, initialUser, onBack, onUse
   const [branchesDialogOpen, setBranchesDialogOpen] = useState(false);
   const [tempBranches, setTempBranches] = useState([]);
   const [availableBranches, setAvailableBranches] = useState([]);
+  const [availablePermissions, setAvailablePermissions] = useState([]);
 
-  // Fetch roles and branches
+  // Fetch roles, branches and permissions
   useEffect(() => {
     const fetchRefData = async () => {
       try {
-        const [rolesData, branchesData] = await Promise.allSettled([
+        const [rolesData, branchesData, permissionsData] = await Promise.allSettled([
           getRoles(),
-          getAllBranches({ tenantId: userInfo?.tenantId || initialTenantId })
+          getAllBranches({ tenantId: userInfo?.tenantId || initialTenantId }),
+          getAvailablePermissions(),
         ]);
 
         if (rolesData.status === 'fulfilled' && Array.isArray(rolesData.value)) {
@@ -145,12 +129,20 @@ const AdminCreateUser = ({ userInfo, initialTenantId, initialUser, onBack, onUse
         if (branchesData.status === 'fulfilled' && Array.isArray(branchesData.value)) {
           setAvailableBranches(branchesData.value);
         }
+
+        if (permissionsData.status === 'fulfilled' && Array.isArray(permissionsData.value)) {
+          setAvailablePermissions(permissionsData.value);
+        } else {
+          console.warn('Failed to fetch permissions from API, using fallback permissions');
+          setAvailablePermissions(allPermissions);
+        }
       } catch (err) {
-        console.error("Failed to fetch reference data", err);
+        console.error('Failed to fetch reference data', err);
+        setAvailablePermissions(allPermissions);
       }
     };
     fetchRefData();
-  }, []);
+  }, [initialTenantId, userInfo?.tenantId]);
 
   const tabs = [
     { label: 'Details' },
@@ -181,6 +173,29 @@ const AdminCreateUser = ({ userInfo, initialTenantId, initialUser, onBack, onUse
   const handleOpenRolesDialog = () => {
     setTempRoles([...form.roles]);
     setRolesDialogOpen(true);
+  };
+
+  const getEffectivePermissions = () => {
+    return availablePermissions.length > 0 ? availablePermissions : allPermissions;
+  };
+
+  const groupPermissionsByResource = (permissions) => {
+    return permissions.reduce((acc, permission) => {
+      if (!permission) {
+        return acc;
+      }
+      const [resourceKey] = permission.split(':');
+      const resourceLabel = resourceKey
+        .split('_')
+        .map((segment) => segment.charAt(0).toUpperCase() + segment.slice(1))
+        .join(' ');
+
+      if (!acc[resourceLabel]) {
+        acc[resourceLabel] = [];
+      }
+      acc[resourceLabel].push(permission);
+      return acc;
+    }, {});
   };
 
   const handleCloseRolesDialog = () => {
@@ -258,21 +273,22 @@ const AdminCreateUser = ({ userInfo, initialTenantId, initialUser, onBack, onUse
   };
 
   const getFilteredPermissions = () => {
+    const permissions = getEffectivePermissions();
     if (!permissionSearch.trim()) {
-      return allPermissions;
+      return permissions;
     }
     const searchLower = permissionSearch.toLowerCase();
-    return allPermissions.filter((p) => p.toLowerCase().includes(searchLower));
+    return permissions.filter((p) => p.toLowerCase().includes(searchLower));
   };
 
   const getFilteredPermissionsByResource = () => {
     const filtered = getFilteredPermissions();
     const filteredByResource = {};
+    const groupedPermissions = groupPermissionsByResource(filtered);
 
-    Object.entries(permissionsByResource).forEach(([resource, perms]) => {
-      const resourcePerms = perms.filter((p) => filtered.includes(p));
-      if (resourcePerms.length > 0) {
-        filteredByResource[resource] = resourcePerms;
+    Object.entries(groupedPermissions).forEach(([resource, perms]) => {
+      if (perms.length > 0) {
+        filteredByResource[resource] = perms;
       }
     });
 

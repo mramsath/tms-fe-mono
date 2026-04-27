@@ -16,9 +16,9 @@ const StatusIndicators = ({
     // Handle "All" status - use default colors
     if (status === 'All' || statusKey === 'All') {
       return {
-        backgroundColor: isSelected ? '#DDEDFF' : '#ffffff',
-        color: isSelected ? '#003c8f' : '#0056b3',
-        borderColor: isSelected ? 'transparent' : '#0056b3',
+        backgroundColor: isSelected ? '#E8F5E9' : '#ffffff',
+        color: isSelected ? '#1B5E20' : '#2E7D32',
+        borderColor: isSelected ? 'transparent' : '#2E7D32',
       };
     }
 
@@ -36,9 +36,9 @@ const StatusIndicators = ({
 
     // Fallback to default colors
     return {
-      backgroundColor: isSelected ? '#DDEDFF' : '#ffffff',
-      color: isSelected ? '#003c8f' : '#0056b3',
-      borderColor: isSelected ? 'transparent' : '#0056b3',
+      backgroundColor: isSelected ? '#E8F5E9' : '#ffffff',
+      color: isSelected ? '#1B5E20' : '#2E7D32',
+      borderColor: isSelected ? 'transparent' : '#2E7D32',
     };
   };
 
@@ -88,9 +88,9 @@ const StatusIndicators = ({
               <span
                 style={{
                   backgroundColor: isSelected
-                    ? statusColorData?.color || '#0E4E97'
-                    : statusColorData?.backgroundColor || '#276CB9',
-                  color: colors.backgroundColor || '#0E4E97',
+                    ? statusColorData?.color || '#1B5E20'
+                    : statusColorData?.backgroundColor || '#2E7D32',
+                  color: colors.backgroundColor || '#1B5E20',
                   borderRadius: '50%',
                   padding: '4px 8px',
                   fontSize: isSmallScreen ? '9px' : '12px',

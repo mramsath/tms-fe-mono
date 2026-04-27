@@ -192,6 +192,7 @@ const LoadCard = ({
   duration,
   onConfirm,
   confirming,
+  confirmingJobs,
   distanceLoading,
   googleMapsEnabled,
 }) => {
@@ -361,9 +362,9 @@ const LoadCard = ({
                 '&:hover': { backgroundColor: '#45a049' },
               }}
               onClick={() => onConfirm && onConfirm(id)}
-              disabled={confirming}
+              disabled={confirming || confirmingJobs.has(id)}
             >
-              {confirming ? 'Confirming...' : 'Confirm'}
+              {confirmingJobs.has(id) ? 'Confirming...' : 'Confirm'}
             </Button>
           )}
         </Box>
@@ -544,6 +545,7 @@ const LoadScreen = () => {
   const [currentJobId, setCurrentJobId] = useState(null);
   const [segmentsDistance, setSegmentsDistance] = useState({});
   const [confirming, setConfirming] = useState(false);
+  const [confirmingJobs, setConfirmingJobs] = useState(new Set());
   const [distanceLoading, setDistanceLoading] = useState(false);
   const [packageDefinitions, setPackageDefinitions] = useState([]);
   const [snackbar, setSnackbar] = useState({
@@ -811,7 +813,7 @@ const LoadScreen = () => {
   // Handle individual transport job confirmation
   const handleConfirmJob = async (orderId) => {
     try {
-      setConfirming(true);
+      setConfirmingJobs(prev => new Set(prev).add(orderId));
       await confirmTransportJob([orderId]);
 
       // Refetch the job data to update the UI with new status
@@ -923,7 +925,11 @@ const LoadScreen = () => {
         severity: 'error',
       });
     } finally {
-      setConfirming(false);
+      setConfirmingJobs(prev => {
+        const newSet = new Set(prev);
+        newSet.delete(orderId);
+        return newSet;
+      });
     }
   };
 
@@ -1235,7 +1241,7 @@ const LoadScreen = () => {
                     fontWeight: 500,
                   }}
                   onClick={handleConfirmAll}
-                  disabled={confirming}
+                  disabled={confirming || confirmingJobs.size > 0}
                 >
                   {confirming ? 'Confirming...' : 'Confirm All'}
                 </Button>
@@ -1332,6 +1338,7 @@ const LoadScreen = () => {
                 duration={distanceData.duration}
                 onConfirm={handleConfirmJob}
                 confirming={confirming}
+                confirmingJobs={confirmingJobs}
                 distanceLoading={distanceLoading}
                 googleMapsEnabled={googleMapsEnabled}
               />

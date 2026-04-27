@@ -1,4 +1,10 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, {
+  useState,
+  useEffect,
+  useRef,
+  useCallback,
+  useMemo,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import { Calendar } from 'primereact/calendar';
 import TransportOrderPage from './TransportOrderPageV2';
@@ -191,6 +197,25 @@ const TransportOrderAllTabs = ({ userEmail }) => {
   const [customers, setCustomers] = useState([]);
   const [defaultCustomerId, setDefaultCustomerId] = useState(null);
   const [masterData, setMasterData] = useState([]); // Store the master data from API
+  // 🔹 States
+  const [uploading, setUploading] = useState(false);
+  const [uploadStatus, setUploadStatus] = useState(null); // success | error
+  const [uploadMessage, setUploadMessage] = useState('');
+  const [tableData, setTableData] = useState(null);
+  const [previewData, setPreviewData] = useState(null); // Array of rows
+  const [editRowIdx, setEditRowIdx] = useState(null);
+  const [editRowData, setEditRowData] = useState([]);
+  const [erpStep, setErpStep] = useState('preview'); // 'preview' | 'packing'
+  const [branchData, setBranchData] = useState([]); // Store branch data from customers
+  const [packageData, setPackageData] = useState([]); // Store package data from API
+  const [routeMap, setRouteMap] = useState({}); // Map branchId -> routeName
+
+  // Date navigation state
+  const [anchorEl, setAnchorEl] = useState(null);
+  const openCalendar = Boolean(anchorEl);
+
+  // Get tenant theme colors
+  const themeColors = getTenantColors(userEmail);
 
   const ERP_META_FIELDS = [
     'orderDate',
@@ -265,62 +290,33 @@ const TransportOrderAllTabs = ({ userEmail }) => {
     );
   };
 
-  const handleErpMetaChange = (field, value) => {
-    const updatedErpMetaErrors = { ...erpMetaErrors };
-    delete updatedErpMetaErrors[field];
-    setErpMetaErrors(updatedErpMetaErrors);
+  const handleErpMetaChange = useCallback(
+    (field, value) => {
+      // ✅ remove error for this field
+      setErpMetaErrors((prev) => {
+        if (!prev[field]) return prev;
+        const next = { ...prev };
+        delete next[field];
+        return next;
+      });
 
-    setErpMeta((prev) => {
-      const next = { ...prev, [field]: value };
+      // ✅ update erpMeta only — NO iteration over previewData/tableData rows.
+      // Meta fields (orderDate, deliveryDate, restaurantName, departmentName, shiftName)
+      // are hidden from the preview table (filtered by ERP_META_FIELDS in OrderExcelErpTable)
+      // and applied at submit time in handleSendERPToBackend.
+      setErpMeta((prev) => ({ ...prev, [field]: value }));
 
-      if (previewData && previewData.length > 1) {
-        const headers = previewData[0];
-        const updatedPreview = [
-          headers,
-          ...previewData.slice(1).map((row) => {
-            const updatedRow = [...row];
-            const idx = headers.findIndex((h) => h === field);
-            if (idx !== -1) {
-              updatedRow[idx] = value;
-            }
-            return updatedRow;
-          }),
-        ];
-        setPreviewData(updatedPreview);
-        refreshUploadStatus(updatedPreview, updatedErpMetaErrors);
-      } else {
-        refreshUploadStatus(previewData, updatedErpMetaErrors);
-      }
-
-      if (tableData && tableData.length > 1) {
-        const headers = tableData[0];
-        const updatedTable = [
-          headers,
-          ...tableData.slice(1).map((row) => {
-            const updatedRow = [...row];
-            const idx = headers.findIndex((h) => h === field);
-            if (idx !== -1) {
-              updatedRow[idx] = value;
-            }
-            return updatedRow;
-          }),
-        ];
-        setTableData(updatedTable);
-      }
-
-      return next;
-    });
-  };
-  const [branchData, setBranchData] = useState([]); // Store branch data from customers
-  const [packageData, setPackageData] = useState([]); // Store package data from API
-  const [routeMap, setRouteMap] = useState({}); // Map branchId -> routeName
-
-  // Date navigation state
-  const [anchorEl, setAnchorEl] = useState(null);
-  const openCalendar = Boolean(anchorEl);
-
-  // Get tenant theme colors
-  const themeColors = getTenantColors(userEmail);
+      // ✅ recompute upload status with updated meta errors
+      setErpMetaErrors((prevErrors) => {
+        const nextMetaErrors = { ...prevErrors };
+        delete nextMetaErrors[field];
+        // Use functional form to get latest previewData
+        refreshUploadStatus(previewData, nextMetaErrors);
+        return nextMetaErrors;
+      });
+    },
+    [previewData, refreshUploadStatus]
+  );
 
   useEffect(() => {
     if (isMobile) {
@@ -472,16 +468,6 @@ const TransportOrderAllTabs = ({ userEmail }) => {
       setPackageData([]);
     }
   };
-
-  // 🔹 States
-  const [uploading, setUploading] = useState(false);
-  const [uploadStatus, setUploadStatus] = useState(null); // success | error
-  const [uploadMessage, setUploadMessage] = useState('');
-  const [tableData, setTableData] = useState(null);
-  const [previewData, setPreviewData] = useState(null); // Array of rows
-  const [editRowIdx, setEditRowIdx] = useState(null);
-  const [editRowData, setEditRowData] = useState([]);
-  const [erpStep, setErpStep] = useState('preview'); // 'preview' | 'packing'
 
   // 🔹 Function: download template
   // Accepts optional preset: 'default' | 'morning' | 'evening'
@@ -1645,16 +1631,9 @@ const TransportOrderAllTabs = ({ userEmail }) => {
     setPreviewData(null);
     setTableData(null);
     setErpMetaErrors({});
-    setErpMeta({
-      orderDate: '',
-      deliveryDate: '',
-      restaurantName: '',
-      departmentName: '',
-      shiftName: '',
-    });
 
     try {
-      let allRows = [];
+      const allRows = [];
       let erpMeta = null;
 
       /* ================================
@@ -1702,12 +1681,28 @@ const TransportOrderAllTabs = ({ userEmail }) => {
           return row ? row[1] : undefined;
         };
 
+        const formatDate = (date) => {
+          const yyyy = date.getFullYear();
+          const mm = String(date.getMonth() + 1).padStart(2, '0');
+          const dd = String(date.getDate()).padStart(2, '0');
+          return `${yyyy}-${mm}-${dd}`;
+        };
+
+        const today = formatDate(new Date());
+
+        const getSafeValue = (value) => {
+          if (value === undefined || value === null) return '';
+          return value.toString().trim();
+        };
+
         const currentMeta = {
-          orderDate: getMetaValue('Request Date'),
-          deliveryDate: getMetaValue('Production Date'),
-          restaurantName: getMetaValue('Restaurant Name'),
-          departmentName: getMetaValue('Department Name'),
-          shiftName: getMetaValue('Shift Name'),
+          orderDate: getSafeValue(getMetaValue('Request Date')) || today,
+          deliveryDate: getSafeValue(getMetaValue('Production Date')) || today,
+          restaurantName:
+            getSafeValue(getMetaValue('Restaurant Name')) || 'PRODUCTION',
+          departmentName:
+            getSafeValue(getMetaValue('Department Name')) || 'PRODUCTION',
+          shiftName: getSafeValue(getMetaValue('Shift Name')),
         };
 
         if (!erpMeta) {
@@ -1844,13 +1839,30 @@ const TransportOrderAllTabs = ({ userEmail }) => {
       }
 
       /* ================================
-       STEP 6: VALIDATION (UNCHANGED)
+       STEP 6: CHUNKED VALIDATION (OPTIMIZED)
+       Process rows in batches of 50, yielding to main thread between batches
+       to keep UI responsive during large file uploads.
     ================================ */
       let hasError = false;
       const failedRows = [];
 
-      const validatedRows = await Promise.all(
-        effectiveRows.map(async (row, rowIndex) => {
+      // ✅ Build lookup maps once for O(1) validation instead of .find() per row
+      const branchNameMap = new Map();
+      (branchData || []).forEach((b) => {
+        branchNameMap.set(b.branchName.toLowerCase(), b.id);
+      });
+      const productNameMap = new Map();
+      (masterData || []).forEach((cat) => {
+        cat.productLiteDTOS.forEach((prod) => {
+          productNameMap.set(prod.name.toLowerCase().trim(), prod.id);
+        });
+      });
+
+      // ✅ Chunked validation helper
+      const CHUNK_SIZE = 50;
+      const validateChunk = (rows, startIndex) => {
+        return rows.map((row, localIndex) => {
+          const rowIndex = startIndex + localIndex;
           const rowObj = {};
           headers.forEach((h, i) => (rowObj[h] = row[i]));
 
@@ -1863,15 +1875,18 @@ const TransportOrderAllTabs = ({ userEmail }) => {
           const errors = {};
           const warnings = {};
 
-          /* Yup validation */
+          /* Synchronous Yup validation (faster for ERP schema) */
           try {
-            await erpExcelValidationSchema.validate(cleanRowObj, {
+            erpExcelValidationSchema.validateSync(cleanRowObj, {
               abortEarly: false,
             });
           } catch (err) {
             err.inner?.forEach((e) => {
               if (ERP_META_FIELDS.includes(e.path)) {
-                if (!metaValidationErrors[e.path]) {
+                const metaValue = erpMeta[e.path];
+                const hasMetaValue =
+                  metaValue && metaValue.toString().trim() !== '';
+                if (!hasMetaValue && !metaValidationErrors[e.path]) {
                   metaValidationErrors[e.path] = e.message;
                 }
               } else {
@@ -1880,25 +1895,26 @@ const TransportOrderAllTabs = ({ userEmail }) => {
             });
           }
 
-          /* Branch validation */
+          /* Branch validation using lookup map */
           if (cleanRowObj.branchName) {
-            const branchId = getBranchIdByNameERP(
-              cleanRowObj.branchName,
-              branchData
-            );
-            if (!branchId) {
+            const normalizedERP = cleanRowObj.branchName.toLowerCase();
+            let found = false;
+            for (const [name] of branchNameMap) {
+              if (normalizedERP.includes(name)) {
+                found = true;
+                break;
+              }
+            }
+            if (!found) {
               errors.branchName = `Invalid branch "${cleanRowObj.branchName}"`;
               hasError = true;
             }
           }
 
-          /* Product validation */
+          /* Product validation using lookup map */
           if (cleanRowObj.productName) {
-            const productId = getProductIdByName(
-              cleanRowObj.productName,
-              masterData
-            );
-            if (!productId) {
+            const key = cleanRowObj.productName.toLowerCase().trim();
+            if (!productNameMap.has(key)) {
               errors.productName = `Invalid product "${cleanRowObj.productName}"`;
               hasError = true;
             }
@@ -1914,8 +1930,24 @@ const TransportOrderAllTabs = ({ userEmail }) => {
           }
 
           return [...row, errors, warnings];
-        })
-      );
+        });
+      };
+
+      // ✅ Process in chunks, yielding to main thread between batches
+      const validatedRows = [];
+      const yieldToMainThread = () =>
+        new Promise((resolve) => setTimeout(resolve, 0));
+
+      for (let i = 0; i < effectiveRows.length; i += CHUNK_SIZE) {
+        const chunk = effectiveRows.slice(i, i + CHUNK_SIZE);
+        const validated = validateChunk(chunk, i);
+        validatedRows.push(...validated);
+
+        // Yield to main thread every chunk to keep UI responsive
+        if (i + CHUNK_SIZE < effectiveRows.length) {
+          await yieldToMainThread();
+        }
+      }
 
       /* ================================
        STEP 7: PREVIEW & STATUS
@@ -2256,7 +2288,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
     setEditRowData([]);
   };
 
-  // Delete row
+  // Delete row — optimized: skip full re-validation, just recompute status
   const handleDeleteRow = (rowIdx) => {
     const updatedPreviewData = previewData.filter(
       (_, idx) => idx !== rowIdx + 1
@@ -2267,10 +2299,40 @@ const TransportOrderAllTabs = ({ userEmail }) => {
     const updatedTableData = tableData.filter((_, idx) => idx !== rowIdx + 1);
     setTableData(updatedTableData);
 
-    // Revalidate remaining data after row deletion
-    setTimeout(() => {
-      revalidateRemainingData(updatedPreviewData);
-    }, 100);
+    // ✅ Recompute status from existing error data instead of re-validating all rows
+    if (!updatedPreviewData || updatedPreviewData.length < 2) {
+      setUploadStatus('success');
+      setUploadMessage('All data is valid.');
+      return;
+    }
+
+    const failedRowNumbers = updatedPreviewData
+      .slice(1)
+      .reduce((acc, row, index) => {
+        const rowErrors = row[row.length - 2];
+        if (
+          rowErrors &&
+          typeof rowErrors === 'object' &&
+          Object.keys(rowErrors).length > 0
+        ) {
+          acc.push(index + 2);
+        }
+        return acc;
+      }, []);
+
+    if (failedRowNumbers.length > 0) {
+      setUploadStatus('error');
+      setUploadMessage(
+        `Validation errors found in ${failedRowNumbers.length} data row(s). Please review the highlighted errors below.`
+      );
+    } else {
+      setUploadStatus('success');
+      setUploadMessage(
+        `Bulk upload successful! ${
+          updatedPreviewData.length - 1
+        } data row(s) found and validated. All fields are correct.`
+      );
+    }
   };
 
   // Function to revalidate remaining data after row deletion
@@ -2567,8 +2629,8 @@ const TransportOrderAllTabs = ({ userEmail }) => {
       (v) => v && v.toString().trim() !== ''
     );
 
-    const errors = {};
-    const warnings = {};
+    let errors = {};
+    let warnings = {};
 
     if (hasData) {
       // Clean data
@@ -2650,6 +2712,9 @@ const TransportOrderAllTabs = ({ userEmail }) => {
           }". Valid: ${validProducts.join(', ')}`;
         }
       }
+      const validation = await validateRowERP(rowObj, headers);
+      errors = validation.errors;
+      warnings = validation.warnings;
     }
 
     /** ---------------- UPDATE PREVIEW ---------------- */
@@ -2690,7 +2755,16 @@ const TransportOrderAllTabs = ({ userEmail }) => {
       });
     } catch (err) {
       err.inner?.forEach((e) => {
-        errors[e.path] = e.message;
+        // If it's a meta field, only add row error if we don't have a global value in erpMeta
+        if (ERP_META_FIELDS.includes(e.path)) {
+          const metaValue = erpMeta[e.path];
+          const hasMetaValue = metaValue && metaValue.toString().trim() !== '';
+          if (!hasMetaValue) {
+            errors[e.path] = e.message;
+          }
+        } else {
+          errors[e.path] = e.message;
+        }
       });
     }
 
@@ -2763,7 +2837,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
     }
   };
 
-  // Delete row
+  // Delete row — optimized: skip full re-validation, just recompute status from existing errors
   const handleDeleteRowERP = (rowIdx) => {
     const updatedPreviewData = [
       previewData[0], // keep header
@@ -2778,7 +2852,8 @@ const TransportOrderAllTabs = ({ userEmail }) => {
     setPreviewData(updatedPreviewData);
     setTableData(updatedTableData);
 
-    revalidateRemainingDataERP(updatedPreviewData); // no timeout needed
+    // ✅ Instead of re-validating all rows, just recompute status from existing error data
+    refreshUploadStatus(updatedPreviewData, erpMetaErrors);
   };
   // Convert local date + time into real UTC ISO (same as processTransportOrderPayload)
   const toLocalUtcIso = (dateStr, timeStr = '00:00') => {
@@ -3038,13 +3113,20 @@ const TransportOrderAllTabs = ({ userEmail }) => {
 
     const headers = tableData[0];
 
-    // Convert table to raw object list
+    // Convert table to raw object list and apply erpMeta fields
+    // (meta fields are no longer written into rows during editing for performance)
     const rawData = tableData
       .slice(1)
       .map((row) => {
         const obj = {};
         headers.forEach((header, idx) => {
           obj[header] = row[idx];
+        });
+        // ✅ Apply current erpMeta values onto each row at submit time
+        ERP_META_FIELDS.forEach((field) => {
+          if (erpMeta[field] !== undefined) {
+            obj[field] = erpMeta[field];
+          }
         });
         return obj;
       })
@@ -3056,9 +3138,16 @@ const TransportOrderAllTabs = ({ userEmail }) => {
 
     // Merge date & time using a single reliable converter
     const mergedRawData = rawData.map((row) => {
-      // Determine shift time
-      const shift = (row.shiftName || '').toUpperCase();
-      const shiftTime = shiftTimeMap[shift] || '00:00'; // default fallback
+      // Determine shift time and Enum value
+      const shift = (row.shiftName || erpMeta?.shiftName || '')
+        .toString()
+        .trim()
+        .toUpperCase();
+      const shiftTime = shiftTimeMap[shift] || '00:00';
+
+      // ✅ Map to backend Enum field (avoid empty string which causes 500 error)
+      row.routeScheduleTime = shift !== '' ? shift : null;
+      row.shiftName = shift !== '' ? shift : row.shiftName;
 
       // Order DateTime
       if (row.orderDate) {
@@ -3287,7 +3376,11 @@ const TransportOrderAllTabs = ({ userEmail }) => {
       return;
     }
     try {
-      const res = await createBulkTransportOrdersERP(ordersPayload);
+      const enrichedOrdersPayload = ordersPayload.map((order) => ({
+        ...order,
+        routeScheduleTime: erpMeta?.shiftName || '',
+      }));
+      const res = await createBulkTransportOrdersERP(enrichedOrdersPayload);
       if (res && !res.error) {
         setSnackbar({
           open: true,
@@ -3878,49 +3971,6 @@ const TransportOrderAllTabs = ({ userEmail }) => {
               />
             )}
           </Box>
-          <Typography
-            sx={{
-              backgroundColor: '#FFF4E5',
-              color: '#EF6C00',
-              padding: '8px 12px',
-              borderRadius: '6px',
-              fontWeight: 500,
-              fontSize: '14px',
-              overflow: 'hidden',
-
-              // Default (large screens)
-              display: 'inline-block',
-              whiteSpace: 'normal',
-
-              // iPad / medium screens
-              '@media (max-width:1024px)': {
-                width: '220px',
-                whiteSpace: 'nowrap',
-                display: 'block',
-                position: 'relative',
-
-                '& span': {
-                  display: 'inline-block',
-                  paddingLeft: '100%',
-                  animation: 'scrollText 8s linear infinite',
-                },
-              },
-
-              // Animation
-              '@keyframes scrollText': {
-                '0%': {
-                  transform: 'translateX(0%)',
-                },
-                '100%': {
-                  transform: 'translateX(-100%)',
-                },
-              },
-            }}
-          >
-            <span>
-              Please navigate to the Transport Job screen for job planning.
-            </span>
-          </Typography>
         </Box>
 
         {/* Right Section: Action Buttons */}
@@ -4256,6 +4306,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
         {erpStep === 'packing' ? (
           <PackingPlanningScreen
             tableData={tableData}
+            erpMeta={erpMeta}
             masterData={masterData}
             branchData={branchData}
             defaultCustomerId={defaultCustomerId}

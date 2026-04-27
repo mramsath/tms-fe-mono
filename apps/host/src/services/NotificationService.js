@@ -13,12 +13,12 @@ import { adminApiClient } from '@tms/shared';
 export const getAllNotifications = async (params = {}) => {
   try {
     const queryParams = {
-      page: params.page || 1,
-      limit: params.limit || 10,
-      ...params
+      ...params,
     };
 
-    const response = await adminApiClient.get('/notifications', { params: queryParams });
+    const response = await adminApiClient.get('/notifications', {
+      params: queryParams,
+    });
     return response.data;
   } catch (error) {
     console.error('Error fetching notifications:', error);
@@ -32,7 +32,7 @@ export const getAllNotifications = async (params = {}) => {
  */
 export const getUnreadNotificationCount = async () => {
   try {
-    const response = await adminApiClient.get('/notifications/unread-count');
+    const response = await adminApiClient.get('/notifications/count/unread');
     return response.data.count || 0;
   } catch (error) {
     console.error('Error fetching unread notification count:', error);
@@ -47,7 +47,9 @@ export const getUnreadNotificationCount = async () => {
  */
 export const markNotificationAsRead = async (notificationId) => {
   try {
-    const response = await adminApiClient.patch(`/notifications/${notificationId}/read`);
+    const response = await adminApiClient.patch(
+      `/notifications/${notificationId}/read`
+    );
     return response.data;
   } catch (error) {
     console.error('Error marking notification as read:', error);
@@ -55,6 +57,17 @@ export const markNotificationAsRead = async (notificationId) => {
   }
 };
 
+export const markNotificationAsUnRead = async (notificationId) => {
+  try {
+    const response = await adminApiClient.patch(
+      `/notifications/${notificationId}/unread`
+    );
+    return response.data;
+  } catch (error) {
+    console.error('Error marking notification as read:', error);
+    throw error;
+  }
+};
 /**
  * Mark all notifications as read
  * @returns {Promise<Object>} Success response
@@ -76,7 +89,9 @@ export const markAllNotificationsAsRead = async () => {
  */
 export const deleteNotification = async (notificationId) => {
   try {
-    const response = await adminApiClient.delete(`/notifications/${notificationId}`);
+    const response = await adminApiClient.delete(
+      `/notifications/${notificationId}`
+    );
     return response.data;
   } catch (error) {
     console.error('Error deleting notification:', error);
@@ -91,11 +106,13 @@ export const deleteNotification = async (notificationId) => {
  */
 export const createNotification = async (notificationData) => {
   try {
-    const response = await adminApiClient.post('/notifications', notificationData);
+    const response = await adminApiClient.post(
+      '/notifications',
+      notificationData
+    );
     return response.data;
   } catch (error) {
     console.error('Error creating notification:', error);
     throw error;
   }
 };
-

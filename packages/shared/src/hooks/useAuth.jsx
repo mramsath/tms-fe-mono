@@ -4,6 +4,7 @@ import { jwtDecode } from 'jwt-decode';
 import { de } from 'date-fns/locale';
 import { getTenantById } from '../services/TenentService';
 import { handleSessionTimeout, clearAuthData } from '../utils/authUtils';
+import { storeRefreshToken, refreshSession } from '../services/tokenRefreshService';
 import axios from 'axios';
 
 const useAuth = ({ kcUrl, kcRealm, kcClientId }) => {
@@ -90,8 +91,15 @@ const useAuth = ({ kcUrl, kcRealm, kcClientId }) => {
           setToken(kc.token);
 
           localStorage.setItem('authToken', kc.token);
+          localStorage.setItem('accessToken', kc.token);
           localStorage.setItem('tenantId', kc.idTokenParsed.tenant_id);
           localStorage.setItem('userId', kc.idTokenParsed.sub);
+          
+          // Store refresh token for manual token refresh fallback
+          if (kc.refreshToken) {
+            storeRefreshToken(kc.refreshToken);
+          }
+          
           // Decode token to extract user info
           const decodedToken = jwtDecode(kc.token);
           console.log('Keycloak token decoded:', decodedToken);
@@ -128,8 +136,15 @@ const useAuth = ({ kcUrl, kcRealm, kcClientId }) => {
                   console.log('Token refreshed:', kc.token);
                   setToken(kc.token);
                   localStorage.setItem('authToken', kc.token);
+                  localStorage.setItem('accessToken', kc.token);
                   localStorage.setItem('tenantId', kc.idTokenParsed.tenant_id);
                   localStorage.setItem('userId', kc.idTokenParsed.sub);
+                  
+                  // Store updated refresh token
+                  if (kc.refreshToken) {
+                    storeRefreshToken(kc.refreshToken);
+                  }
+                  
                   const decoded = jwtDecode(kc.token);
 
                   // Log tenant ID during token refresh
@@ -200,7 +215,52 @@ const useAuth = ({ kcUrl, kcRealm, kcClientId }) => {
     initKeycloak();
   }, []);
 
-  return { isLoggedin, token, keycloak, userInfo };
+  /**
+   * Manually trigger session refresh and update local state
+   */
+  const refresh = async () => {
+    if (!keycloak) {
+      console.warn('⚠️ Cannot refresh: Keycloak instance not initialized');
+      return false;
+    }
+
+    try {
+      // Call the shared refreshSession service
+      const success = await refreshSession(keycloak, {
+        kcUrl,
+        kcRealm,
+        kcClientId,
+      });
+
+      if (success) {
+        console.log('✅ Local state updated after session refresh');
+        // Update local state with the new token from the updated keycloak instance
+        setToken(keycloak.token);
+
+        // Update user info from the new token
+        const decoded = jwtDecode(keycloak.token);
+        const updatedRoles = processUserRoles(decoded);
+
+        setUserInfo((prev) => ({
+          ...prev,
+          email: decoded.email,
+          username: decoded.preferred_username,
+          roles: updatedRoles,
+          firstName: decoded.given_name || '',
+          lastName: decoded.family_name || '',
+          userId: decoded.sub,
+          branchName: decoded.branch_name || '',
+        }));
+      }
+
+      return success;
+    } catch (error) {
+      console.error('❌ Error during manual refresh state update:', error);
+      return false;
+    }
+  };
+
+  return { isLoggedin, token, keycloak, userInfo, refresh };
 };
 
 export default useAuth;

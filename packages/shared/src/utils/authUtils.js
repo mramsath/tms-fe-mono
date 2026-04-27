@@ -1,12 +1,16 @@
 /**
  * Authentication utility functions for handling session management
  */
+import { refreshSession } from '../services/tokenRefreshService';
 
 /**
  * Clears all authentication data from localStorage
  */
 export const clearAuthData = () => {
   localStorage.removeItem('authToken');
+  localStorage.removeItem('accessToken');
+  localStorage.removeItem('refreshToken');
+  localStorage.removeItem('refresh_token');
   localStorage.removeItem('tenantId');
   localStorage.removeItem('userId');
   localStorage.removeItem('userRoles');
@@ -64,6 +68,10 @@ export const createAuthErrorInterceptor = (keycloak) => {
             console.log('✅ Token refreshed successfully, retrying request...');
             // Update localStorage with new token
             localStorage.setItem('authToken', keycloak.token);
+            localStorage.setItem('accessToken', keycloak.token);
+            if (keycloak.refreshToken) {
+              localStorage.setItem('refreshToken', keycloak.refreshToken);
+            }
             
             // Retry the original request with new token
             const config = error.config;

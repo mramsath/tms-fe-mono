@@ -189,6 +189,14 @@ export const planPackingFromImportedRows = (
 
     if (!orderGroups[orderKey]) {
       const branchId = getBranchIdByName(row.branchName, branchData);
+      const normalizedShift = (
+        row.routeScheduleTime ||
+        row.shiftName ||
+        ''
+      )
+        .toString()
+        .trim()
+        .toUpperCase();
       const normalizedPriority =
         typeof row.priority === 'string'
           ? row.priority.trim().toUpperCase()
@@ -203,8 +211,7 @@ export const planPackingFromImportedRows = (
         orderDateTime: row.orderDateTime || new Date().toISOString(),
         pickupLocationId: 0,
         deliveryLocationId: branchId,
-        // ✅ ADD THIS
-        routeScheduleTime: row.shiftName,
+        routeScheduleTime: normalizedShift || null,
         priority: allowedPriorities.includes(normalizedPriority)
           ? normalizedPriority
           : DEFAULT_VALUES.PRIORITY,

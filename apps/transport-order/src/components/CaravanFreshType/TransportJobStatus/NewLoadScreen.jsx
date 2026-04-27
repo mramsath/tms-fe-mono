@@ -15,11 +15,14 @@ import ArrowBackIosNewIcon from '@mui/icons-material/ArrowBackIosNew';
 import ArrowForwardIosIcon from '@mui/icons-material/ArrowForwardIos';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import { getOrderDistancesTimes } from '../../../services/TransportOrderService';
-import { confirmTransportJob } from '../../../services/TransportJobServicesV2';
-import { 
-  ORDER_STATUSES, 
-  STATUS_COLORS, 
-  ORDER_STATUS_DISPLAY_NAMES 
+import {
+  confirmTransportJob,
+  getAllTransportJobsByFilter,
+} from '../../../services/TransportJobServicesV2';
+import {
+  ORDER_STATUSES,
+  STATUS_COLORS,
+  ORDER_STATUS_DISPLAY_NAMES,
 } from '../../../constants/transportOrderConstants';
 import { getAllPackageTypes } from '../../../services/packageTypeService';
 import { colorNameToHex } from '../../../utils/packingUtils';
@@ -33,6 +36,7 @@ const NON_CONFIRMABLE_ORDER_STATUSES = new Set([
 ]);
 const COMPLETED_ORDER_STATUSES = new Set([ORDER_STATUSES.DELIVERED]);
 const LOADED_STATUS = ORDER_STATUSES.LOADED;
+const NEW_LOAD_FILTER_PARAMS_KEY = 'tms_new_load_filter_params';
 
 const normalizeStatus = (status) => (status || '').toUpperCase();
 
@@ -73,6 +77,7 @@ const LoadingSpinner = ({ size = 20, color = '#1976D2' }) => (
 const NewLoadScreen = () => {
   const [transportJobs, setTransportJobs] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [filterParams, setFilterParams] = useState({});
 
   const formattedCurrentDate = useMemo(() => {
     try {
@@ -87,20 +92,104 @@ const NewLoadScreen = () => {
     }
   }, []);
 
-  // Load transportJobs from sessionStorage on mount
-  useEffect(() => {
+  const buildNewLoadFilterBody = (filters = {}) => {
+    const body = {
+      filterFields: [],
+      page: 0,
+      size: 1000,
+      sort: 'id,desc',
+      ...(filters.search ? { allSearchValue: filters.search } : {}),
+    };
+
+    if (filters.date) {
+      body.filterFields.push({ key: 'jobDate', keyValue: filters.date });
+    }
+    if (filters.scheduleTime) {
+      body.filterFields.push({
+        key: 'routeScheduleTime',
+        keyValue: filters.scheduleTime,
+      });
+    }
+    if (filters.vehicleId) {
+      body.filterFields.push({
+        key: 'vehicleId',
+        keyValue: String(filters.vehicleId),
+      });
+    }
+    if (filters.branchId) {
+      body.filterFields.push({
+        key: 'branchId',
+        keyValue: String(filters.branchId),
+      });
+    }
+    if (filters.transportJobStatus) {
+      body.filterFields.push({
+        key: 'transportJobStatus',
+        keyValue: filters.transportJobStatus,
+      });
+    }
+
+    return body;
+  };
+
+  const fetchTransportJobs = async (filters = {}, isRefresh = false) => {
+    if (!isRefresh) {
+      setLoading(true);
+    }
+
     try {
-      const storedJobs = sessionStorage.getItem('tms_new_load_jobs');
-      if (storedJobs) {
-        const parsed = JSON.parse(storedJobs);
-        setTransportJobs(Array.isArray(parsed) ? parsed : []);
-      }
+      const body = buildNewLoadFilterBody(filters);
+      const response = await getAllTransportJobsByFilter(body, {});
+      const content = response.data || [];
+      const jobs = Array.isArray(content)
+        ? content.map((job) => ({
+            id: job.id,
+            vehicle:
+              job.vehicleRegistration || job.vehicleName || job.vehicle || '-',
+            transportOrders: job.transportOrders || [],
+            vehicleId: job.vehicleId,
+            vehicleName: job.vehicleName,
+            vehicleRegistration: job.vehicleRegistration,
+            routeName: job.routeName,
+            driverName: job.driverName,
+            status:
+              job.transportJobStatus || job.status || ORDER_STATUSES.PENDING,
+            tenantId: job.tenantId,
+            deliveredAt: job.deliveredAt,
+            dispatchedAt: job.dispatchedAt,
+          }))
+        : [];
+      setTransportJobs(jobs);
     } catch (error) {
-      console.error('Error loading transport jobs from sessionStorage:', error);
+      console.error(
+        'Error fetching transport jobs for new load screen:',
+        error
+      );
       setTransportJobs([]);
     } finally {
-      setLoading(false);
+      if (!isRefresh) {
+        setLoading(false);
+      }
     }
+  };
+
+  useEffect(() => {
+    const loadFiltersAndJobs = async () => {
+      try {
+        const storedFilters = sessionStorage.getItem(
+          NEW_LOAD_FILTER_PARAMS_KEY
+        );
+        const parsedFilters = storedFilters ? JSON.parse(storedFilters) : {};
+        setFilterParams(parsedFilters || {});
+        await fetchTransportJobs(parsedFilters || {});
+      } catch (error) {
+        console.error('Error loading new load screen filters:', error);
+        setTransportJobs([]);
+        setLoading(false);
+      }
+    };
+
+    loadFiltersAndJobs();
   }, []);
 
   const handleBack = () => {
@@ -122,23 +211,13 @@ const NewLoadScreen = () => {
   };
 
   const handleRefresh = async () => {
-    // Reload from sessionStorage or trigger parent refresh
     try {
-      const storedJobs = sessionStorage.getItem('tms_new_load_jobs');
-      if (storedJobs) {
-        const parsed = JSON.parse(storedJobs);
-        setTransportJobs(Array.isArray(parsed) ? parsed : []);
-      }
+      await fetchTransportJobs(filterParams, true);
     } catch (error) {
-      console.error('Error refreshing transport jobs:', error);
-    }
-  };
-
-  const persistJobsToStorage = (jobs = []) => {
-    try {
-      sessionStorage.setItem('tms_new_load_jobs', JSON.stringify(jobs));
-    } catch (error) {
-      console.error('Error storing transport jobs for new load screen:', error);
+      console.error(
+        'Error refreshing transport jobs for new load screen:',
+        error
+      );
     }
   };
 
@@ -179,7 +258,6 @@ const NewLoadScreen = () => {
         return job;
       });
       if (hasChanges) {
-        persistJobsToStorage(updatedJobs);
         return updatedJobs;
       }
       return prevJobs;
@@ -227,7 +305,10 @@ const NewLoadScreen = () => {
       try {
         const tenantId = localStorage.getItem('tenantId');
         if (tenantId) {
-          const param = await getSetupParameter(tenantId, 'GOOGLE_MAPS_API_KEY');
+          const param = await getSetupParameter(
+            tenantId,
+            'GOOGLE_MAPS_API_KEY'
+          );
           setGoogleMapsEnabled(param?.enabled === true);
         }
       } catch (error) {
@@ -341,17 +422,20 @@ const NewLoadScreen = () => {
     return `${minutes}m`;
   };
 
-const deriveStatusFromOrders = (orders = []) => {
+  const deriveStatusFromOrders = (orders = []) => {
     if (!orders.length) return ORDER_STATUSES.PENDING;
 
     const normalized = orders.map((order) =>
       normalizeStatus(order?.orderStatus || ORDER_STATUSES.PENDING)
     );
 
-    const hasPending = normalized.some((status) => 
-      isConfirmableStatus(status) && status !== ORDER_STATUSES.PLANNED
+    const hasPending = normalized.some(
+      (status) =>
+        isConfirmableStatus(status) && status !== ORDER_STATUSES.PLANNED
     );
-    const hasPlanned = normalized.some((status) => status === ORDER_STATUSES.PLANNED);
+    const hasPlanned = normalized.some(
+      (status) => status === ORDER_STATUSES.PLANNED
+    );
     const hasDispatched = normalized.includes(ORDER_STATUSES.DISPATCHED);
     const hasCancelled = normalized.includes(ORDER_STATUSES.CANCELLED);
     const hasCompleted = normalized.some((status) =>
@@ -366,7 +450,8 @@ const deriveStatusFromOrders = (orders = []) => {
     if (
       normalized.length > 0 &&
       normalized.every(
-        (status) => status === LOADED_STATUS || COMPLETED_ORDER_STATUSES.has(status)
+        (status) =>
+          status === LOADED_STATUS || COMPLETED_ORDER_STATUSES.has(status)
       )
     ) {
       return LOADED_STATUS;
@@ -384,7 +469,10 @@ const deriveStatusFromOrders = (orders = []) => {
       return ORDER_STATUSES.DISPATCHED;
     }
 
-    if ((hasPending || hasPlanned) && (hasDispatched || hasCompleted || hasCancelled)) {
+    if (
+      (hasPending || hasPlanned) &&
+      (hasDispatched || hasCompleted || hasCancelled)
+    ) {
       return ORDER_STATUSES.DISPATCHED;
     }
 
@@ -416,10 +504,14 @@ const deriveStatusFromOrders = (orders = []) => {
       px: 1.5,
     };
     const statusUpper = (status || '').toUpperCase();
-    
+
     // Get colors from constants, fallback to default if not found
-    const statusColors = STATUS_COLORS[statusUpper] || STATUS_COLORS[ORDER_STATUSES.PENDING];
-    const displayName = ORDER_STATUS_DISPLAY_NAMES[statusUpper] || ORDER_STATUS_DISPLAY_NAMES[ORDER_STATUSES.PENDING] || 'Pending';
+    const statusColors =
+      STATUS_COLORS[statusUpper] || STATUS_COLORS[ORDER_STATUSES.PENDING];
+    const displayName =
+      ORDER_STATUS_DISPLAY_NAMES[statusUpper] ||
+      ORDER_STATUS_DISPLAY_NAMES[ORDER_STATUSES.PENDING] ||
+      'Pending';
 
     return (
       <Chip
@@ -433,53 +525,68 @@ const deriveStatusFromOrders = (orders = []) => {
       />
     );
   };
-  
+
   // Ported from LoadScreen.jsx for consistent grouping logic
   const buildOrderPackages = (order, packageDefinitions = []) => {
     const packages = Array.isArray(order?.packageDTOS) ? order.packageDTOS : [];
     if (!packages.length) return [];
-    
+
     return packages.map((pkg, pkgIdx) => {
       const defaultName = pkg?.description || `Package ${pkgIdx + 1}`;
-      
+
       // Match package definition to get correct color
       const pkgDef = packageDefinitions.find(
-        (d) => Number(d.packageTypeId ?? d.id) === Number(pkg.packageTypeId ?? pkg.id)
+        (d) =>
+          Number(d.packageTypeId ?? d.id) ===
+          Number(pkg.packageTypeId ?? pkg.id)
       );
-      
+
       const attr = pkgDef?.attributes || [];
       const colorAttr = attr.find(
-        (a) => a.name?.toLowerCase() === 'color' || a.attributeName?.toLowerCase() === 'color'
+        (a) =>
+          a.name?.toLowerCase() === 'color' ||
+          a.attributeName?.toLowerCase() === 'color'
       );
-      
+
       let colorName = colorAttr?.value;
       if (!colorName) {
-        const lower = String(pkg?.type || pkgDef?.name || pkg?.description || '').toLowerCase();
+        const lower = String(
+          pkg?.type || pkgDef?.name || pkg?.description || ''
+        ).toLowerCase();
         if (lower.includes('red')) colorName = 'red';
         else if (lower.includes('green')) colorName = 'green';
         else if (lower.includes('blue')) colorName = 'blue';
         else if (lower.includes('yellow')) colorName = 'yellow';
       }
-      
+
       const colorHex = colorNameToHex(colorName || '#757575');
       const displayName = pkgDef?.name || pkg.type || 'Package';
       const packageQty = Number(pkg.packageQty) || 0;
-      
+
       const transportItems = pkg.transportItemDTOS || [];
       const itemsList = transportItems.map((item) => {
-        const name = item?.product?.name || item?.product?.itemCode || defaultName;
-        
-        const getVal = (v) => (v && typeof v === 'object' && v.parsedValue != null) ? v.parsedValue : v;
-        const rawQty = getVal(item?.totalItemQty) ?? getVal(item?.qty) ?? getVal(item?.itemQty) ?? getVal(item?.qtyPerPack) ?? getVal(item?.quantity);
-        
+        const name =
+          item?.product?.name || item?.product?.itemCode || defaultName;
+
+        const getVal = (v) =>
+          v && typeof v === 'object' && v.parsedValue != null
+            ? v.parsedValue
+            : v;
+        const rawQty =
+          getVal(item?.totalItemQty) ??
+          getVal(item?.qty) ??
+          getVal(item?.itemQty) ??
+          getVal(item?.qtyPerPack) ??
+          getVal(item?.quantity);
+
         const itemQty = rawQty != null ? Number(rawQty) : null;
         return { name, itemQty };
       });
-      
+
       if (itemsList.length === 0) {
         itemsList.push({
           name: defaultName,
-          itemQty: pkg?.packageQty != null ? Number(pkg.packageQty) : null
+          itemQty: pkg?.packageQty != null ? Number(pkg.packageQty) : null,
         });
       }
 
@@ -489,7 +596,7 @@ const deriveStatusFromOrders = (orders = []) => {
         colorCode: colorHex,
         packageQty,
         items: itemsList,
-        type: pkg.type
+        type: pkg.type,
       };
     });
   };
@@ -739,74 +846,66 @@ const deriveStatusFromOrders = (orders = []) => {
           pt: 1,
         }}
       >
-          {loading ? (
-            <Box
+        {loading ? (
+          <Box
+            sx={{
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'center',
+              height: '100%',
+              minHeight: '300px',
+            }}
+          >
+            <LocalShippingIcon
               sx={{
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                justifyContent: 'center',
-                height: '100%',
-                minHeight: '300px',
+                fontSize: 64,
+                color: '#E0E0E0',
+                mb: 2,
               }}
-            >
-              <LocalShippingIcon
-                sx={{
-                  fontSize: 64,
-                  color: '#E0E0E0',
-                  mb: 2,
-                }}
-              />
-              <Typography
-                variant="h6"
-                color="text.secondary"
-                sx={{ mb: 1 }}
-              >
-                Loading transport jobs...
-              </Typography>
-            </Box>
-          ) : transportJobs.length === 0 ? (
-            <Box
+            />
+            <Typography variant="h6" color="text.secondary" sx={{ mb: 1 }}>
+              Loading transport jobs...
+            </Typography>
+          </Box>
+        ) : transportJobs.length === 0 ? (
+          <Box
+            sx={{
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'center',
+              height: '100%',
+              minHeight: '300px',
+            }}
+          >
+            <LocalShippingIcon
               sx={{
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                justifyContent: 'center',
-                height: '100%',
-                minHeight: '300px',
+                fontSize: 64,
+                color: '#E0E0E0',
+                mb: 2,
               }}
+            />
+            <Typography variant="h6" color="text.secondary" sx={{ mb: 1 }}>
+              No transport job
+            </Typography>
+            <Typography
+              variant="body2"
+              color="text.secondary"
+              textAlign="center"
             >
-              <LocalShippingIcon
-                sx={{
-                  fontSize: 64,
-                  color: '#E0E0E0',
-                  mb: 2,
-                }}
-              />
-              <Typography
-                variant="h6"
-                color="text.secondary"
-                sx={{ mb: 1 }}
-              >
-                No transport job
-              </Typography>
-              <Typography
-                variant="body2"
-                color="text.secondary"
-                textAlign="center"
-              >
-                There are currently no transport jobs available to display.
-              </Typography>
-            </Box>
-          ) : (
-            <Box
-              sx={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(4, 1fr)',
-                gap: 2,
-              }}
-            >
-              {currentJobs.map((job) => {
+              There are currently no transport jobs available to display.
+            </Typography>
+          </Box>
+        ) : (
+          <Box
+            sx={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(4, 1fr)',
+              gap: 2,
+            }}
+          >
+            {currentJobs.map((job) => {
               const branchGroups = getBranchGroups(job);
               return (
                 <Box
@@ -821,7 +920,8 @@ const deriveStatusFromOrders = (orders = []) => {
                   <Box
                     sx={{
                       backgroundColor: '#1976D2',
-                      borderRadius: branchGroups.length > 0 ? '8px 8px 0 0' : '8px',
+                      borderRadius:
+                        branchGroups.length > 0 ? '8px 8px 0 0' : '8px',
                       p: 1.5,
                       display: 'flex',
                       alignItems: 'center',
@@ -871,271 +971,305 @@ const deriveStatusFromOrders = (orders = []) => {
 
                   {branchGroups.length > 0 ? (
                     branchGroups.map((branchGroup, branchIdx) => {
-                    const { packages, totalPackages, totalItems } = getBranchPackages(branchGroup, packageDefinitions);
-                    const distanceData = getBranchDistance(branchGroup, job.id);
-                    const groupKey = `${job.id}-${branchIdx}`;
-                    const branchStatus = deriveStatusFromOrders(branchGroup.orders);
-                    const pendingOrderIds = getConfirmableOrderIds(
-                      branchGroup.orders
-                    );
+                      const { packages, totalPackages, totalItems } =
+                        getBranchPackages(branchGroup, packageDefinitions);
+                      const distanceData = getBranchDistance(
+                        branchGroup,
+                        job.id
+                      );
+                      const groupKey = `${job.id}-${branchIdx}`;
+                      const branchStatus = deriveStatusFromOrders(
+                        branchGroup.orders
+                      );
+                      const pendingOrderIds = getConfirmableOrderIds(
+                        branchGroup.orders
+                      );
 
-                    return (
-                      <Paper
-                        key={`${job.id}-${branchIdx}`}
-                        variant="outlined"
-                        sx={{
-                          p: 2,
-                          borderRadius: branchIdx === 0 ? '0 0 8px 8px' : 2,
-                          borderTop: branchIdx === 0 ? 'none' : '1px solid #E6EEF6',
-                          borderColor: '#E6EEF6',
-                          display: 'flex',
-                          flexDirection: 'column',
-                          height: '350px', // Fixed height
-                        }}
-                      >
-                        {/* Branch Name & Status Row */}
-                        <Box
+                      return (
+                        <Paper
+                          key={`${job.id}-${branchIdx}`}
+                          variant="outlined"
                           sx={{
+                            p: 2,
+                            borderRadius: branchIdx === 0 ? '0 0 8px 8px' : 2,
+                            borderTop:
+                              branchIdx === 0 ? 'none' : '1px solid #E6EEF6',
+                            borderColor: '#E6EEF6',
                             display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'space-between',
-                            mb: 2,
-                            flexShrink: 0,
-                          }}
-                        >
-                          {/* Branch Info */}
-                          <Box
-                            sx={{ display: 'flex', alignItems: 'center', gap: 1 }}
-                          >
-                            <Box
-                              sx={{
-                                width: 32,
-                                height: 32,
-                                backgroundColor: '#E3F2FD',
-                                borderRadius: 1,
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                              }}
-                            >
-                              <span role="img" aria-label="building">
-                                🏢
-                              </span>
-                            </Box>
-                            <Typography
-                              variant="body2"
-                              sx={{ fontWeight: 600, fontSize: '14px' }}
-                            >
-                              {branchGroup.branchName}
-                            </Typography>
-                          </Box>
-
-                          {/* Status Chip */}
-                          {getStatusChip(branchStatus)}
-                        </Box>
-
-                        <hr
-                          style={{
-                            border: '1px solid #8BC1FD80',
-                            margin: '10px 0',
-                          }}
-                        />
-
-                        {/* Order Items - Scrollable Section */}
-                        <Box 
-                          sx={{ 
-                            flex: 1, 
-                            display: 'flex', 
                             flexDirection: 'column',
-                            minHeight: 0, // Important for flex scrolling
-                            overflow: 'hidden',
+                            height: '350px', // Fixed height
                           }}
                         >
-                          <Typography
-                            variant="body2"
-                            color="#313131"
-                            fontSize={'14px'}
-                            sx={{ mb: 1, flexShrink: 0 }}
-                          >
-                            Order Packages
-                          </Typography>
+                          {/* Branch Name & Status Row */}
                           <Box
                             sx={{
-                              borderRadius: 1,
-                              border: '1px solid #E0E0E0',
-                              overflow: 'hidden',
                               display: 'flex',
-                              flexDirection: 'column',
-                              flex: 1,
-                              minHeight: 0, // Important for flex scrolling
+                              alignItems: 'center',
+                              justifyContent: 'space-between',
+                              mb: 2,
+                              flexShrink: 0,
                             }}
                           >
-                            {/* Items List - Scrollable */}
-                            <Box 
-                              sx={{ 
-                                backgroundColor: '#FFFFFF',
+                            {/* Branch Info */}
+                            <Box
+                              sx={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: 1,
+                              }}
+                            >
+                              <Box
+                                sx={{
+                                  width: 32,
+                                  height: 32,
+                                  backgroundColor: '#E3F2FD',
+                                  borderRadius: 1,
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                }}
+                              >
+                                <span role="img" aria-label="building">
+                                  🏢
+                                </span>
+                              </Box>
+                              <Typography
+                                variant="body2"
+                                sx={{ fontWeight: 600, fontSize: '14px' }}
+                              >
+                                {branchGroup.branchName}
+                              </Typography>
+                            </Box>
+
+                            {/* Status Chip */}
+                            {getStatusChip(branchStatus)}
+                          </Box>
+
+                          <hr
+                            style={{
+                              border: '1px solid #8BC1FD80',
+                              margin: '10px 0',
+                            }}
+                          />
+
+                          {/* Order Items - Scrollable Section */}
+                          <Box
+                            sx={{
+                              flex: 1,
+                              display: 'flex',
+                              flexDirection: 'column',
+                              minHeight: 0, // Important for flex scrolling
+                              overflow: 'hidden',
+                            }}
+                          >
+                            <Typography
+                              variant="body2"
+                              color="#313131"
+                              fontSize={'14px'}
+                              sx={{ mb: 1, flexShrink: 0 }}
+                            >
+                              Order Packages
+                            </Typography>
+                            <Box
+                              sx={{
+                                borderRadius: 1,
+                                border: '1px solid #E0E0E0',
+                                overflow: 'hidden',
+                                display: 'flex',
+                                flexDirection: 'column',
                                 flex: 1,
-                                overflowY: 'auto',
-                                overflowX: 'hidden',
                                 minHeight: 0, // Important for flex scrolling
                               }}
                             >
-                              {packages.map((pkg, pIdx) => (
-                                <Box 
-                                  key={pIdx} 
-                                  sx={{ 
-                                    mb: 2,
-                                    mx: 1,
-                                    mt: pIdx === 0 ? 1 : 0,
-                                    border: `2px solid ${pkg.colorCode}`,
-                                    borderRadius: 2,
-                                    backgroundColor: `${pkg.colorCode}08`,
-                                    overflow: 'hidden',
-                                  }}
-                                >
-                                  {/* Package Header - Matching LoadScreen exactly */}
-                                  <Box 
-                                    sx={{ 
-                                      p: 1.5,
-                                      display: 'flex', 
-                                      justifyContent: 'space-between', 
-                                      alignItems: 'center',
-                                    }}
-                                  >
-                                    <Typography 
-                                      variant="subtitle2" 
-                                      sx={{ 
-                                        color: pkg.colorCode, 
-                                        fontSize: '16px',
-                                        fontWeight: 600,
-                                      }}
-                                    >
-                                      {pkg.displayName}
-                                    </Typography>
-                                    <Typography 
-                                      sx={{ 
-                                        fontSize: '1rem',
-                                        fontWeight: 700,
-                                        color: pkg.colorCode,
-                                      }}
-                                    >
-                                      {pkg.packageQty}
-                                    </Typography>
-                                  </Box>
-                                  
-                                  {/* Package Items */}
-                                  <Box sx={{ px: 1.5, pb: 1, borderTop: 1, borderColor: `${pkg.colorCode}40` }}>
-                                    {pkg.items.map((it, iIdx) => (
-                                      <Box
-                                        key={iIdx}
-                                        sx={{
-                                          display: 'flex',
-                                          justifyContent: 'space-between',
-                                          alignItems: 'center',
-                                          gap: 1,
-                                          px: 1,
-                                          py: 0.5,
-                                          mt: 0.5,
-                                          bgcolor: `${pkg.colorCode}15`,
-                                          borderRadius: 1,
-                                        }}
-                                      >
-                                        <Typography
-                                          variant="body2"
-                                          sx={{
-                                            whiteSpace: 'nowrap',
-                                            overflow: 'hidden',
-                                            textOverflow: 'ellipsis',
-                                            minWidth: 0,
-                                            flex: 1,
-                                          }}
-                                        >
-                                          {it.name}: <strong>{it.itemQty != null ? it.itemQty : (pkg.packageQty || 0)}</strong>
-                                        </Typography>
-                                      </Box>
-                                    ))}
-                                  </Box>
-                                </Box>
-                              ))}
-                              {packages.length === 0 && (
-                                <Box sx={{ px: 2, py: 1 }}>
-                                  <Typography
-                                    variant="body2"
-                                    fontSize={'14px'}
-                                    color="#999999"
-                                  >
-                                    No items
-                                  </Typography>
-                                </Box>
-                              )}
-                            </Box>
-
-                            {/* Total Section - Fixed at bottom of scrollable area */}
-                            <Box
-                              sx={{
-                                backgroundColor: '#E3F2FD',
-                                borderTop: '1px solid #E0E0E0',
-                                px: 2,
-                                py: 1.5,
-                                display: 'flex',
-                                justifyContent: 'space-between',
-                                alignItems: 'center',
-                                flexShrink: 0,
-                              }}
-                            >
-                              <Typography
-                                variant="body2"
-                                fontSize={'18px'}
-                                fontWeight={600}
-                                color="#1976D2"
-                                sx={{ whiteSpace: 'nowrap' }}
-                              >
-                                Total
-                              </Typography>
-                              <Typography
-                                variant="body2"
-                                fontSize={'18px'}
-                                fontWeight={600}
-                                color="#1976D2"
+                              {/* Items List - Scrollable */}
+                              <Box
                                 sx={{
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  gap: 0.5,
-                                  whiteSpace: 'nowrap',
+                                  backgroundColor: '#FFFFFF',
+                                  flex: 1,
+                                  overflowY: 'auto',
+                                  overflowX: 'hidden',
+                                  minHeight: 0, // Important for flex scrolling
                                 }}
                               >
-                                {totalPackages} <span role="img" aria-label="package">📦</span> ( {totalItems} items )
-                              </Typography>
+                                {packages.map((pkg, pIdx) => (
+                                  <Box
+                                    key={pIdx}
+                                    sx={{
+                                      mb: 2,
+                                      mx: 1,
+                                      mt: pIdx === 0 ? 1 : 0,
+                                      border: `2px solid ${pkg.colorCode}`,
+                                      borderRadius: 2,
+                                      backgroundColor: `${pkg.colorCode}08`,
+                                      overflow: 'hidden',
+                                    }}
+                                  >
+                                    {/* Package Header - Matching LoadScreen exactly */}
+                                    <Box
+                                      sx={{
+                                        p: 1.5,
+                                        display: 'flex',
+                                        justifyContent: 'space-between',
+                                        alignItems: 'center',
+                                      }}
+                                    >
+                                      <Typography
+                                        variant="subtitle2"
+                                        sx={{
+                                          color: pkg.colorCode,
+                                          fontSize: '16px',
+                                          fontWeight: 600,
+                                        }}
+                                      >
+                                        {pkg.displayName}
+                                      </Typography>
+                                      <Typography
+                                        sx={{
+                                          fontSize: '1rem',
+                                          fontWeight: 700,
+                                          color: pkg.colorCode,
+                                        }}
+                                      >
+                                        {pkg.packageQty}
+                                      </Typography>
+                                    </Box>
+
+                                    {/* Package Items */}
+                                    <Box
+                                      sx={{
+                                        px: 1.5,
+                                        pb: 1,
+                                        borderTop: 1,
+                                        borderColor: `${pkg.colorCode}40`,
+                                      }}
+                                    >
+                                      {pkg.items.map((it, iIdx) => (
+                                        <Box
+                                          key={iIdx}
+                                          sx={{
+                                            display: 'flex',
+                                            justifyContent: 'space-between',
+                                            alignItems: 'center',
+                                            gap: 1,
+                                            px: 1,
+                                            py: 0.5,
+                                            mt: 0.5,
+                                            bgcolor: `${pkg.colorCode}15`,
+                                            borderRadius: 1,
+                                          }}
+                                        >
+                                          <Typography
+                                            variant="body2"
+                                            sx={{
+                                              whiteSpace: 'nowrap',
+                                              overflow: 'hidden',
+                                              textOverflow: 'ellipsis',
+                                              minWidth: 0,
+                                              flex: 1,
+                                            }}
+                                          >
+                                            {it.name}:{' '}
+                                            <strong>
+                                              {it.itemQty != null
+                                                ? it.itemQty
+                                                : pkg.packageQty || 0}
+                                            </strong>
+                                          </Typography>
+                                        </Box>
+                                      ))}
+                                    </Box>
+                                  </Box>
+                                ))}
+                                {packages.length === 0 && (
+                                  <Box sx={{ px: 2, py: 1 }}>
+                                    <Typography
+                                      variant="body2"
+                                      fontSize={'14px'}
+                                      color="#999999"
+                                    >
+                                      No items
+                                    </Typography>
+                                  </Box>
+                                )}
+                              </Box>
+
+                              {/* Total Section - Fixed at bottom of scrollable area */}
+                              <Box
+                                sx={{
+                                  backgroundColor: '#E3F2FD',
+                                  borderTop: '1px solid #E0E0E0',
+                                  px: 2,
+                                  py: 1.5,
+                                  display: 'flex',
+                                  justifyContent: 'space-between',
+                                  alignItems: 'center',
+                                  flexShrink: 0,
+                                }}
+                              >
+                                <Typography
+                                  variant="body2"
+                                  fontSize={'18px'}
+                                  fontWeight={600}
+                                  color="#1976D2"
+                                  sx={{ whiteSpace: 'nowrap' }}
+                                >
+                                  Total
+                                </Typography>
+                                <Typography
+                                  variant="body2"
+                                  fontSize={'18px'}
+                                  fontWeight={600}
+                                  color="#1976D2"
+                                  sx={{
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    gap: 0.5,
+                                    whiteSpace: 'nowrap',
+                                  }}
+                                >
+                                  {totalPackages}{' '}
+                                  <span role="img" aria-label="package">
+                                    📦
+                                  </span>{' '}
+                                  ( {totalItems} items )
+                                </Typography>
+                              </Box>
                             </Box>
                           </Box>
-                        </Box>
 
-                        {/* Confirm Button - Fixed at bottom of card */}
-                        <Box
-                          sx={{
-                            display: 'flex',
-                            justifyContent: 'center',
-                            mt: 2,
-                            flexShrink: 0,
-                          }}
-                        >
-                          <Button
-                            fullWidth
-                            size="small"
-                            variant="contained"
+                          {/* Confirm Button - Fixed at bottom of card */}
+                          <Box
                             sx={{
-                              backgroundColor: '#4CAF50',
-                              '&:hover': { backgroundColor: '#45a049' },
+                              display: 'flex',
+                              justifyContent: 'center',
+                              mt: 2,
+                              flexShrink: 0,
                             }}
-                            onClick={() => handleConfirm(pendingOrderIds, groupKey)}
-                            disabled={confirming[groupKey] || pendingOrderIds.length === 0}
                           >
-                            {confirming[groupKey] ? 'Confirming...' : 'Confirm'}
-                          </Button>
-                        </Box>
-                      </Paper>
-                    );
-                  })
+                            <Button
+                              fullWidth
+                              size="small"
+                              variant="contained"
+                              sx={{
+                                backgroundColor: '#4CAF50',
+                                '&:hover': { backgroundColor: '#45a049' },
+                              }}
+                              onClick={() =>
+                                handleConfirm(pendingOrderIds, groupKey)
+                              }
+                              disabled={
+                                confirming[groupKey] ||
+                                pendingOrderIds.length === 0
+                              }
+                            >
+                              {confirming[groupKey]
+                                ? 'Confirming...'
+                                : 'Confirm'}
+                            </Button>
+                          </Box>
+                        </Paper>
+                      );
+                    })
                   ) : (
                     <Paper
                       variant="outlined"
@@ -1164,7 +1298,7 @@ const deriveStatusFromOrders = (orders = []) => {
                           No branches assigned to this vehicle
                         </Typography>
                       </Box>
-                      
+
                       {/* Confirm Button - Disabled when no branches */}
                       <Box
                         sx={{
@@ -1193,8 +1327,8 @@ const deriveStatusFromOrders = (orders = []) => {
               );
             })}
           </Box>
-          )}
-        </Box>
+        )}
+      </Box>
 
       {/* Navigation Footer */}
       {totalPages > 1 && (
