@@ -371,7 +371,10 @@ export const createBulkTransportOrdersERP = async (transportOrderData) => {
   try {
     const response = await coreApiClient.post(
       '/transport-orders/erp-order-bulk-insertion',
-      transportOrderData
+      transportOrderData,
+      {
+        timeout: 60000, // ⏱️ 60 seconds (change as needed)
+      }
     );
     return response.data;
   } catch (error) {
