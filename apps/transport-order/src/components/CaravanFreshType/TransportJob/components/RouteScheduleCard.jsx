@@ -34,10 +34,7 @@ import { ThreeDotMenu, ConfirmationDialog } from '@tms/shared';
 import { calculateTotalPackageQty } from '../../../../utils/transportOrderUtils';
 import { getBranchesWithOrderCounts } from '../../../../utils/routeOrderMatching';
 import ChangeVehicleDriverModal from './ChangeVehicleDriverModal';
-import {
-  filterDrivers,
-  getAllDrivers,
-} from '../../../../services/TransportOrderService';
+import { filterDrivers } from '../../../../services/TransportOrderService';
 
 const RouteScheduleCard = ({
   route,
@@ -64,6 +61,8 @@ const RouteScheduleCard = ({
   inlineExpanded = false,
   onInlineExpandToggle,
   handleFetchRoutesByDateForDriverAssignment,
+  drivers = [], // Drivers passed from parent (instead of fetching locally)
+  driversLoading = false, // Drivers loading state from parent
 }) => {
   const { t } = useTranslation('transportOrder');
   const navigate = useNavigate();
@@ -161,8 +160,8 @@ const RouteScheduleCard = ({
     useState(false);
   const [isUpdatingVehicle, setIsUpdatingVehicle] = useState(false);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(true); // Start with true to show save button initially
-  const [driverLoading, setDriverLoading] = useState(false);
-  const [drivers, setDrivers] = useState([]);
+  // const [driverLoading, setDriverLoading] = useState(false);
+  // const [drivers, setDrivers] = useState([]);
   // Helper functions to handle transport orders and new route schedule data structure
   const getVehicleNo = () => {
     // From getAllRouteSchedules API response: transportJobDTO.vehicleRegistration
@@ -846,46 +845,16 @@ const RouteScheduleCard = ({
     }
   };
 
-  // Fetch vehicles on component mount only (for vehicle capacity lookup)
-  useEffect(() => {
-    const fetchInitialDrivers = async () => {
-      try {
-        setDriverLoading(true);
+  // Use drivers from props (fetched once at parent level) instead of fetching locally
+  // useEffect(() => {
+  //   if (drivers && drivers.length > 0) {
+  //     setDrivers(drivers);
+  //   } else if (!driversLoading) {
+  //     // If no drivers provided and not loading, set empty
+  //     setDrivers([]);
+  //   }
+  // }, [drivers, driversLoading]);
 
-        const response = await filterDrivers(
-          { page: 0, size: 1000 },
-          {
-            value: '',
-            allTrue: true,
-            deleted: false,
-          }
-        ); // Load all drivers
-        console.log('Drivers API response (initial load):', response);
-
-        if (response && Array.isArray(response.content)) {
-          setDrivers(response.content);
-          // console.log('Drivers loaded successfully (initial load):', response.content.length, 'drivers');
-        } else if (Array.isArray(response)) {
-          setDrivers(response);
-          // console.log('Drivers loaded successfully (initial load):', response.length, 'drivers');
-        } else {
-          console.warn(
-            'Unexpected drivers response format (initial load):',
-            response
-          );
-          setDrivers([]);
-        }
-      } catch (error) {
-        console.error('Error fetching drivers (initial load):', error);
-        // Don't show error for drivers as it's not critical for basic functionality
-        setDrivers([]);
-      } finally {
-        setDriverLoading(false);
-      }
-    };
-
-    fetchInitialDrivers();
-  }, []);
   return (
     <Tooltip
     // title={isExecuted ? "This route has been executed and cannot be selected for deletion" : ""}
@@ -976,7 +945,7 @@ const RouteScheduleCard = ({
                 whiteSpace: 'nowrap',
               }}
             >
-              {(t('jobPlanner.route') || 'Route')} :
+              {t('jobPlanner.route') || 'Route'} :
             </Typography>
 
             {getRouteName() && getRouteName().trim() !== '' ? (
@@ -1020,7 +989,7 @@ const RouteScheduleCard = ({
                 {getRouteName()}
               </Typography>
             )}
-            
+
             {isExecuted && (
               <Typography
                 variant="caption"
@@ -1039,7 +1008,7 @@ const RouteScheduleCard = ({
                 EXECUTED
               </Typography>
             )}
-            
+
             {route.isTemporary && (
               <Typography
                 variant="caption"
