@@ -373,7 +373,7 @@ export const createBulkTransportOrdersERP = async (transportOrderData) => {
       '/transport-orders/erp-order-bulk-insertion?returnResponse=false',
       transportOrderData,
       {
-        timeout: 60000, // ⏱️ 60 seconds (change as needed)
+        timeout: 120000, // ⏱️ 120 seconds (change as needed)
       }
     );
     return { status: response.status, data: response.data };
