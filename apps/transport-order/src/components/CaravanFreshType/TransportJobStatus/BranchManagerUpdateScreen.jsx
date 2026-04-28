@@ -433,7 +433,7 @@ const BranchManagerUpdateScreen = ({ onBack, userEmail, branchName }) => {
           }}
         >
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-            {onBack && (
+            {/* {onBack && (
               <IconButton
                 onClick={onBack}
                 size="small"
@@ -448,7 +448,7 @@ const BranchManagerUpdateScreen = ({ onBack, userEmail, branchName }) => {
               >
                 <ArrowBackIcon fontSize="small" />
               </IconButton>
-            )}
+            )} */}
             <Box>
               <Typography
                 variant="h6"
