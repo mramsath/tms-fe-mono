@@ -1,4 +1,10 @@
-import React, { useEffect, useMemo, useCallback, useRef, useState } from 'react';
+import React, {
+  useEffect,
+  useMemo,
+  useCallback,
+  useRef,
+  useState,
+} from 'react';
 import {
   Table,
   TableBody,
@@ -159,463 +165,464 @@ const getDisplayValue = (value, options) => {
 };
 
 // ✅ Memoized Dynamic Input Field Component
-const DynamicInputField = React.memo(({
-  fieldName,
-  value,
-  onChange,
-  size = 'small',
-  rowData = {},
-  masterData = [],
-  branchData = [],
-  packageData = [],
-  fieldConfigCache,
-}) => {
-  const config = fieldConfigCache
-    ? getFieldConfigForField(fieldName, fieldConfigCache)
-    : { type: 'text', label: fieldName };
+const DynamicInputField = React.memo(
+  ({
+    fieldName,
+    value,
+    onChange,
+    size = 'small',
+    rowData = {},
+    masterData = [],
+    branchData = [],
+    packageData = [],
+    fieldConfigCache,
+  }) => {
+    const config = fieldConfigCache
+      ? getFieldConfigForField(fieldName, fieldConfigCache)
+      : { type: 'text', label: fieldName };
 
-  switch (config.type) {
-    case 'searchable-dropdown': {
+    switch (config.type) {
+      case 'searchable-dropdown': {
+        let options = config.options;
+
+        // For product dropdown, always show all sorted products
+        if (fieldName === 'productName') {
+          options = getAllProducts(masterData);
+        }
+
+        const selectedOption =
+          options.find(
+            (opt) =>
+              String(opt.value).toLowerCase() ===
+              String(value || '').toLowerCase()
+          ) || null;
+
+        return (
+          <Autocomplete
+            size={size}
+            fullWidth
+            options={options}
+            getOptionLabel={(option) => option.label || ''}
+            value={selectedOption}
+            onChange={(_, newValue) => onChange(newValue ? newValue.value : '')}
+            isOptionEqualToValue={(option, val) =>
+              option.value === (val?.value ?? val)
+            }
+            renderInput={(params) => (
+              <TextField
+                {...params}
+                placeholder={`Search ${config.label}`}
+                size={size}
+              />
+            )}
+            ListboxProps={{ style: { maxHeight: 220 } }}
+            noOptionsText={`No ${config.label} found`}
+          />
+        );
+      }
+
+      case 'dropdown': {
+        let options = config.options;
+
+        // For UOM dropdown, filter based on selected product
+        if (fieldName === 'uomName') {
+          options = getUOMsForProduct(rowData['productName'] || '', masterData);
+          // If product changed, clear UOM selection
+          if (
+            value &&
+            !options.find((opt) => String(opt.value) === String(value))
+          ) {
+            onChange('');
+          }
+        }
+
+        const displayValue = getDisplayValue(value, options);
+        return (
+          <FormControl size={size} fullWidth>
+            <Select
+              value={displayValue}
+              onChange={(e) => onChange(e.target.value)}
+              displayEmpty
+            >
+              <MenuItem value="">
+                <em>Select {config.label}</em>
+              </MenuItem>
+              {options.map((option) => (
+                <MenuItem key={option.value} value={option.value}>
+                  {option.label}
+                </MenuItem>
+              ))}
+            </Select>
+          </FormControl>
+        );
+      }
+
+      case 'date':
+        return (
+          <Calendar
+            value={value ? new Date(value) : null}
+            onChange={(e) => {
+              const date = e.value;
+              if (!date) {
+                onChange('');
+                return;
+              }
+              const yyyy = date.getFullYear();
+              const mm = String(date.getMonth() + 1).padStart(2, '0');
+              const dd = String(date.getDate()).padStart(2, '0');
+              onChange(`${yyyy}-${mm}-${dd}`);
+            }}
+            dateFormat="yy-mm-dd"
+            placeholder="YYYY-MM-DD"
+            showIcon
+            style={{ width: '100%' }}
+            inputStyle={{
+              height: size === 'small' ? '32px' : '40px',
+              fontSize: '0.875rem',
+            }}
+            minDate={new Date()}
+            appendTo={document.body}
+            panelStyle={{ zIndex: 9999 }}
+          />
+        );
+
+      case 'time':
+        return (
+          <TextField
+            type="time"
+            value={value || ''}
+            onChange={(e) => onChange(e.target.value)}
+            size={size}
+            fullWidth
+            InputLabelProps={{ shrink: true }}
+            inputProps={{ step: 60 }}
+            placeholder="Select time"
+          />
+        );
+
+      case 'stepper': {
+        const numVal = Number(value) || 0;
+        return (
+          <Box display="flex" alignItems="center" gap={0.5}>
+            <IconButton
+              size="small"
+              onClick={() => onChange(String(Math.max(0, numVal - 1)))}
+              sx={{
+                border: '1px solid',
+                borderColor: 'divider',
+                borderRadius: '4px',
+                p: '2px',
+              }}
+            >
+              <span style={{ fontSize: 16, lineHeight: 1 }}>−</span>
+            </IconButton>
+            <TextField
+              type="number"
+              value={numVal}
+              onChange={(e) =>
+                onChange(String(Math.max(0, Number(e.target.value) || 0)))
+              }
+              size="small"
+              sx={{ width: 70 }}
+              inputProps={{ min: 0, style: { textAlign: 'center' } }}
+            />
+            <IconButton
+              size="small"
+              onClick={() => onChange(String(numVal + 1))}
+              sx={{
+                border: '1px solid',
+                borderColor: 'divider',
+                borderRadius: '4px',
+                p: '2px',
+              }}
+            >
+              <span style={{ fontSize: 16, lineHeight: 1 }}>+</span>
+            </IconButton>
+          </Box>
+        );
+      }
+
+      case 'number':
+        return (
+          <TextField
+            type="number"
+            value={value || ''}
+            onChange={(e) => onChange(e.target.value)}
+            size={size}
+            fullWidth
+            InputProps={{ inputProps: { min: 0 } }}
+            placeholder="Enter quantity"
+          />
+        );
+
+      default:
+        return (
+          <TextField
+            value={value || ''}
+            onChange={(e) => onChange(e.target.value)}
+            size={size}
+            fullWidth
+          />
+        );
+    }
+  }
+);
+
+// ✅ Memoized read-only cell
+const ReadOnlyCell = React.memo(
+  ({
+    cellValue,
+    fieldName,
+    errors,
+    warnings,
+    fieldConfigCache,
+    masterData,
+    branchData,
+    packageData,
+    rowData,
+  }) => {
+    const hasError = errors && errors[fieldName];
+    const hasWarning = warnings && warnings[fieldName];
+    const config = getFieldConfigForField(fieldName, fieldConfigCache);
+
+    // Ensure cellValue is a string to prevent React child errors
+    const safeCellValue =
+      cellValue !== null && cellValue !== undefined ? String(cellValue) : '';
+
+    // For dropdown fields, show the label instead of value
+    let displayValue = safeCellValue || '';
+    if (config.type === 'dropdown' && safeCellValue) {
       let options = config.options;
 
-      // For product dropdown, always show all sorted products
+      // For product dropdown, show all products
       if (fieldName === 'productName') {
         options = getAllProducts(masterData);
       }
 
-      const selectedOption =
-        options.find(
-          (opt) =>
-            String(opt.value).toLowerCase() === String(value || '').toLowerCase()
-        ) || null;
-
-      return (
-        <Autocomplete
-          size={size}
-          fullWidth
-          options={options}
-          getOptionLabel={(option) => option.label || ''}
-          value={selectedOption}
-          onChange={(_, newValue) => onChange(newValue ? newValue.value : '')}
-          isOptionEqualToValue={(option, val) =>
-            option.value === (val?.value ?? val)
-          }
-          renderInput={(params) => (
-            <TextField
-              {...params}
-              placeholder={`Search ${config.label}`}
-              size={size}
-            />
-          )}
-          ListboxProps={{ style: { maxHeight: 220 } }}
-          noOptionsText={`No ${config.label} found`}
-        />
-      );
-    }
-
-    case 'dropdown': {
-      let options = config.options;
-
       // For UOM dropdown, filter based on selected product
       if (fieldName === 'uomName') {
         options = getUOMsForProduct(rowData['productName'] || '', masterData);
-        // If product changed, clear UOM selection
-        if (
-          value &&
-          !options.find((opt) => String(opt.value) === String(value))
-        ) {
-          onChange('');
-        }
       }
 
-      const displayValue = getDisplayValue(value, options);
-      return (
-        <FormControl size={size} fullWidth>
-          <Select
-            value={displayValue}
-            onChange={(e) => onChange(e.target.value)}
-            displayEmpty
-          >
-            <MenuItem value="">
-              <em>Select {config.label}</em>
-            </MenuItem>
-            {options.map((option) => (
-              <MenuItem key={option.value} value={option.value}>
-                {option.label}
-              </MenuItem>
-            ))}
-          </Select>
-        </FormControl>
-      );
+      const option = options.find((opt) => {
+        const optValue = String(opt.value).toLowerCase();
+        const optLabel = String(opt.label).toLowerCase();
+        const inputValue = String(safeCellValue).toLowerCase();
+        return optValue === inputValue || optLabel === inputValue;
+      });
+      displayValue = option ? option.label : safeCellValue;
     }
 
-    case 'date':
-      return (
-        <Calendar
-          value={value ? new Date(value) : null}
-          onChange={(e) => {
-            const date = e.value;
-            if (!date) {
-              onChange('');
-              return;
+    return (
+      <TableCell
+        sx={{
+          color: hasError ? '#d32f2f' : hasWarning ? '#ed6c02' : 'inherit',
+          fontWeight: hasError ? 600 : hasWarning ? 500 : 'inherit',
+          cursor: hasError || hasWarning ? 'help' : 'default',
+          borderLeft: hasError
+            ? '3px solid #d32f2f'
+            : hasWarning
+            ? '3px solid #ed6c02'
+            : 'none',
+          backgroundColor: hasError
+            ? '#fff5f5'
+            : hasWarning
+            ? '#fffbf0'
+            : 'inherit',
+        }}
+      >
+        {hasError || hasWarning ? (
+          <Tooltip
+            title={
+              hasError
+                ? typeof errors[fieldName] === 'string'
+                  ? errors[fieldName]
+                  : JSON.stringify(errors[fieldName])
+                : typeof warnings[fieldName] === 'string'
+                ? warnings[fieldName]
+                : JSON.stringify(warnings[fieldName])
             }
-            const yyyy = date.getFullYear();
-            const mm = String(date.getMonth() + 1).padStart(2, '0');
-            const dd = String(date.getDate()).padStart(2, '0');
-            onChange(`${yyyy}-${mm}-${dd}`);
-          }}
-          dateFormat="yy-mm-dd"
-          placeholder="YYYY-MM-DD"
-          showIcon
-          style={{ width: '100%' }}
-          inputStyle={{
-            height: size === 'small' ? '32px' : '40px',
-            fontSize: '0.875rem'
-          }}
-          minDate={new Date()}
-          appendTo={document.body}
-          panelStyle={{ zIndex: 9999 }}
-        />
-      );
-
-    case 'time':
-      return (
-        <TextField
-          type="time"
-          value={value || ''}
-          onChange={(e) => onChange(e.target.value)}
-          size={size}
-          fullWidth
-          InputLabelProps={{ shrink: true }}
-          inputProps={{ step: 60 }}
-          placeholder="Select time"
-        />
-      );
-
-    case 'stepper': {
-      const numVal = Number(value) || 0;
-      return (
-        <Box display="flex" alignItems="center" gap={0.5}>
-          <IconButton
-            size="small"
-            onClick={() => onChange(String(Math.max(0, numVal - 1)))}
-            sx={{
-              border: '1px solid',
-              borderColor: 'divider',
-              borderRadius: '4px',
-              p: '2px',
-            }}
+            arrow
           >
-            <span style={{ fontSize: 16, lineHeight: 1 }}>−</span>
-          </IconButton>
-          <TextField
-            type="number"
-            value={numVal}
-            onChange={(e) =>
-              onChange(String(Math.max(0, Number(e.target.value) || 0)))
-            }
-            size="small"
-            sx={{ width: 70 }}
-            inputProps={{ min: 0, style: { textAlign: 'center' } }}
-          />
-          <IconButton
-            size="small"
-            onClick={() => onChange(String(numVal + 1))}
-            sx={{
-              border: '1px solid',
-              borderColor: 'divider',
-              borderRadius: '4px',
-              p: '2px',
-            }}
-          >
-            <span style={{ fontSize: 16, lineHeight: 1 }}>+</span>
-          </IconButton>
-        </Box>
-      );
-    }
-
-    case 'number':
-      return (
-        <TextField
-          type="number"
-          value={value || ''}
-          onChange={(e) => onChange(e.target.value)}
-          size={size}
-          fullWidth
-          InputProps={{ inputProps: { min: 0 } }}
-          placeholder="Enter quantity"
-        />
-      );
-
-    default:
-      return (
-        <TextField
-          value={value || ''}
-          onChange={(e) => onChange(e.target.value)}
-          size={size}
-          fullWidth
-        />
-      );
-  }
-});
-
-// ✅ Memoized read-only cell
-const ReadOnlyCell = React.memo(({ cellValue, fieldName, errors, warnings, fieldConfigCache, masterData, branchData, packageData, rowData }) => {
-  const hasError = errors && errors[fieldName];
-  const hasWarning = warnings && warnings[fieldName];
-  const config = getFieldConfigForField(fieldName, fieldConfigCache);
-
-  // Ensure cellValue is a string to prevent React child errors
-  const safeCellValue =
-    cellValue !== null && cellValue !== undefined
-      ? String(cellValue)
-      : '';
-
-  // For dropdown fields, show the label instead of value
-  let displayValue = safeCellValue || '';
-  if (config.type === 'dropdown' && safeCellValue) {
-    let options = config.options;
-
-    // For product dropdown, show all products
-    if (fieldName === 'productName') {
-      options = getAllProducts(masterData);
-    }
-
-    // For UOM dropdown, filter based on selected product
-    if (fieldName === 'uomName') {
-      options = getUOMsForProduct(
-        rowData['productName'] || '',
-        masterData
-      );
-    }
-
-    const option = options.find((opt) => {
-      const optValue = String(opt.value).toLowerCase();
-      const optLabel = String(opt.label).toLowerCase();
-      const inputValue = String(safeCellValue).toLowerCase();
-      return optValue === inputValue || optLabel === inputValue;
-    });
-    displayValue = option ? option.label : safeCellValue;
-  }
-
-  return (
-    <TableCell
-      sx={{
-        color: hasError
-          ? '#d32f2f'
-          : hasWarning
-          ? '#ed6c02'
-          : 'inherit',
-        fontWeight: hasError
-          ? 600
-          : hasWarning
-          ? 500
-          : 'inherit',
-        cursor:
-          hasError || hasWarning ? 'help' : 'default',
-        borderLeft: hasError
-          ? '3px solid #d32f2f'
-          : hasWarning
-          ? '3px solid #ed6c02'
-          : 'none',
-        backgroundColor: hasError
-          ? '#fff5f5'
-          : hasWarning
-          ? '#fffbf0'
-          : 'inherit',
-      }}
-    >
-      {hasError || hasWarning ? (
-        <Tooltip
-          title={
-            hasError
-              ? typeof errors[fieldName] === 'string'
-                ? errors[fieldName]
-                : JSON.stringify(errors[fieldName])
-              : typeof warnings[fieldName] === 'string'
-              ? warnings[fieldName]
-              : JSON.stringify(warnings[fieldName])
-          }
-          arrow
-        >
-          <Box
-            sx={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 0.5,
-            }}
-          >
-            <span
-              style={{
-                color: hasError ? '#d32f2f' : '#ed6c02',
+            <Box
+              sx={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 0.5,
               }}
             >
-              {hasError ? '⚠' : '⚡'}
-            </span>
-            <span>{displayValue || ''}</span>
-          </Box>
-        </Tooltip>
-      ) : (
-        displayValue || ''
-      )}
-    </TableCell>
-  );
-});
+              <span
+                style={{
+                  color: hasError ? '#d32f2f' : '#ed6c02',
+                }}
+              >
+                {hasError ? '⚠' : '⚡'}
+              </span>
+              <span>{displayValue || ''}</span>
+            </Box>
+          </Tooltip>
+        ) : (
+          displayValue || ''
+        )}
+      </TableCell>
+    );
+  }
+);
 
 // ✅ Memoized table row component
-const MemoizedRow = React.memo(({
-  row,
-  rIdx,
-  headers,
-  visibleHeaders,
-  editRowIdx,
-  editRowData,
-  setEditRowData,
-  onEditRow,
-  onDeleteRow,
-  onSaveRow,
-  onCancelEdit,
-  masterData,
-  branchData,
-  packageData,
-  fieldConfigCache,
-}) => {
-  // Extract errors and warnings from the last two elements of the row (if they exist)
-  const errors =
-    row[row.length - 2] && typeof row[row.length - 2] === 'object'
-      ? row[row.length - 2]
-      : null;
-  const warnings =
-    row[row.length - 1] && typeof row[row.length - 1] === 'object'
-      ? row[row.length - 1]
-      : null;
-  const rowValues = row.slice(0, headers.length);
+const MemoizedRow = React.memo(
+  ({
+    row,
+    rIdx,
+    headers,
+    visibleHeaders,
+    editRowIdx,
+    editRowData,
+    setEditRowData,
+    onEditRow,
+    onDeleteRow,
+    onSaveRow,
+    onCancelEdit,
+    masterData,
+    branchData,
+    packageData,
+    fieldConfigCache,
+  }) => {
+    // Extract errors and warnings from the last two elements of the row (if they exist)
+    const errors =
+      row[row.length - 2] && typeof row[row.length - 2] === 'object'
+        ? row[row.length - 2]
+        : null;
+    const warnings =
+      row[row.length - 1] && typeof row[row.length - 1] === 'object'
+        ? row[row.length - 1]
+        : null;
+    const rowValues = row.slice(0, headers.length);
 
-  // Check if this row has any validation errors
-  const hasRowErrors = errors && Object.keys(errors).length > 0;
-  const hasRowWarnings = warnings && Object.keys(warnings).length > 0;
+    // Check if this row has any validation errors
+    const hasRowErrors = errors && Object.keys(errors).length > 0;
+    const hasRowWarnings = warnings && Object.keys(warnings).length > 0;
 
-  // Create row data object for cascading dropdowns
-  const rowData = useMemo(() => {
-    const data = {};
-    headers.forEach((header, idx) => {
-      data[header] = rowValues[idx];
-    });
-    return data;
-  }, [headers, rowValues]);
+    // Create row data object for cascading dropdowns
+    const rowData = useMemo(() => {
+      const data = {};
+      headers.forEach((header, idx) => {
+        data[header] = rowValues[idx];
+      });
+      return data;
+    }, [headers, rowValues]);
 
-  const isEditing = editRowIdx === rIdx;
+    const isEditing = editRowIdx === rIdx;
 
-  return (
-    <TableRow
-      sx={{
-        backgroundColor: hasRowErrors
-          ? '#fff3f3'
-          : hasRowWarnings
-          ? '#fffbf0'
-          : 'inherit',
-        '&:hover': {
+    return (
+      <TableRow
+        sx={{
           backgroundColor: hasRowErrors
-            ? '#ffe8e8'
+            ? '#fff3f3'
             : hasRowWarnings
-            ? '#fff5e6'
+            ? '#fffbf0'
             : 'inherit',
-        },
-      }}
-    >
-      {isEditing
-        ? visibleHeaders.map((key, cIdx) => {
-            // Create row data object for cascading dropdowns from editRowData
-            const editRowDataObj = {};
-            headers.forEach((header, idx) => {
-              editRowDataObj[header] = editRowData[idx] || '';
-            });
-            const headerIndex = headers.findIndex((h) => h === key);
+          '&:hover': {
+            backgroundColor: hasRowErrors
+              ? '#ffe8e8'
+              : hasRowWarnings
+              ? '#fff5e6'
+              : 'inherit',
+          },
+        }}
+      >
+        {isEditing
+          ? visibleHeaders.map((key, cIdx) => {
+              // Create row data object for cascading dropdowns from editRowData
+              const editRowDataObj = {};
+              headers.forEach((header, idx) => {
+                editRowDataObj[header] = editRowData[idx] || '';
+              });
+              const headerIndex = headers.findIndex((h) => h === key);
 
-            return (
-              <TableCell key={cIdx}>
-                <DynamicInputField
+              return (
+                <TableCell key={cIdx}>
+                  <DynamicInputField
+                    fieldName={key}
+                    value={editRowData[headerIndex] ?? ''}
+                    onChange={(newValue) => {
+                      const updated = [...editRowData];
+                      updated[headerIndex] = newValue;
+                      setEditRowData(updated);
+                    }}
+                    rowData={editRowDataObj}
+                    masterData={masterData}
+                    branchData={branchData}
+                    packageData={packageData}
+                    fieldConfigCache={fieldConfigCache}
+                  />
+                </TableCell>
+              );
+            })
+          : visibleHeaders.map((key, cIdx) => {
+              const headerIndex = headers.findIndex((h) => h === key);
+              const cellValue = rowValues[headerIndex] ?? '';
+
+              return (
+                <ReadOnlyCell
+                  key={cIdx}
+                  cellValue={cellValue}
                   fieldName={key}
-                  value={editRowData[headerIndex] ?? ''}
-                  onChange={(newValue) => {
-                    const updated = [...editRowData];
-                    updated[headerIndex] = newValue;
-                    setEditRowData(updated);
-                  }}
-                  rowData={editRowDataObj}
+                  errors={errors}
+                  warnings={warnings}
+                  fieldConfigCache={fieldConfigCache}
                   masterData={masterData}
                   branchData={branchData}
                   packageData={packageData}
-                  fieldConfigCache={fieldConfigCache}
+                  rowData={rowData}
                 />
-              </TableCell>
-            );
-          })
-        : visibleHeaders.map((key, cIdx) => {
-            const headerIndex = headers.findIndex((h) => h === key);
-            const cellValue = rowValues[headerIndex] ?? '';
-
-            return (
-              <ReadOnlyCell
-                key={cIdx}
-                cellValue={cellValue}
-                fieldName={key}
-                errors={errors}
-                warnings={warnings}
-                fieldConfigCache={fieldConfigCache}
-                masterData={masterData}
-                branchData={branchData}
-                packageData={packageData}
-                rowData={rowData}
-              />
-            );
-          })}
-      <TableCell>
-        <Box display="flex" gap={1} alignItems="center">
-          {isEditing ? (
-            <>
-              <IconButton
-                color="primary"
-                onClick={() => onSaveRow(rIdx)}
-                size="small"
-              >
-                <SaveIcon />
-              </IconButton>
-              <IconButton
-                color="secondary"
-                onClick={onCancelEdit}
-                size="small"
-              >
-                <CancelIcon />
-              </IconButton>
-            </>
-          ) : (
-            <>
-              <IconButton
-                color="primary"
-                onClick={() => onEditRow(rIdx)}
-                size="small"
-              >
-                <EditIcon />
-              </IconButton>
-              <IconButton
-                color="error"
-                onClick={() => onDeleteRow(rIdx)}
-                size="small"
-              >
-                <DeleteIcon />
-              </IconButton>
-            </>
-          )}
-        </Box>
-      </TableCell>
-      <TableCell>
-        {hasRowErrors || hasRowWarnings ? (
-          <Box sx={{ maxWidth: 200 }}>
-            {/* Show Errors */}
-            {hasRowErrors &&
-              Object.entries(errors).map(
-                ([fieldName, errorMessage], i) => (
+              );
+            })}
+        <TableCell>
+          <Box display="flex" gap={1} alignItems="center">
+            {isEditing ? (
+              <>
+                <IconButton
+                  color="primary"
+                  onClick={() => onSaveRow(rIdx)}
+                  size="small"
+                >
+                  <SaveIcon />
+                </IconButton>
+                <IconButton
+                  color="secondary"
+                  onClick={onCancelEdit}
+                  size="small"
+                >
+                  <CancelIcon />
+                </IconButton>
+              </>
+            ) : (
+              <>
+                <IconButton
+                  color="primary"
+                  onClick={() => onEditRow(rIdx)}
+                  size="small"
+                >
+                  <EditIcon />
+                </IconButton>
+                <IconButton
+                  color="error"
+                  onClick={() => onDeleteRow(rIdx)}
+                  size="small"
+                >
+                  <DeleteIcon />
+                </IconButton>
+              </>
+            )}
+          </Box>
+        </TableCell>
+        <TableCell>
+          {hasRowErrors || hasRowWarnings ? (
+            <Box sx={{ maxWidth: 200 }}>
+              {/* Show Errors */}
+              {hasRowErrors &&
+                Object.entries(errors).map(([fieldName, errorMessage], i) => (
                   <Box
                     key={`error-${i}`}
                     sx={{
@@ -633,47 +640,47 @@ const MemoizedRow = React.memo(({
                       ? errorMessage
                       : JSON.stringify(errorMessage)}
                   </Box>
-                )
-              )}
-            {/* Show Warnings */}
-            {hasRowWarnings &&
-              Object.entries(warnings).map(
-                ([fieldName, warningMessage], i) => (
-                  <Box
-                    key={`warning-${i}`}
-                    sx={{
-                      color: '#ed6c02',
-                      fontSize: 11,
-                      mb: 0.5,
-                      p: 0.5,
-                      backgroundColor: '#fffbf0',
-                      borderRadius: 1,
-                      border: '1px solid #ffb74d',
-                    }}
-                  >
-                    <strong>{fieldName}:</strong>{' '}
-                    {typeof warningMessage === 'string'
-                      ? warningMessage
-                      : JSON.stringify(warningMessage)}
-                  </Box>
-                )
-              )}
-          </Box>
-        ) : (
-          <Box
-            sx={{
-              color: 'green',
-              fontSize: 11,
-              fontStyle: 'italic',
-            }}
-          >
-            ✓ Valid
-          </Box>
-        )}
-      </TableCell>
-    </TableRow>
-  );
-});
+                ))}
+              {/* Show Warnings */}
+              {hasRowWarnings &&
+                Object.entries(warnings).map(
+                  ([fieldName, warningMessage], i) => (
+                    <Box
+                      key={`warning-${i}`}
+                      sx={{
+                        color: '#ed6c02',
+                        fontSize: 11,
+                        mb: 0.5,
+                        p: 0.5,
+                        backgroundColor: '#fffbf0',
+                        borderRadius: 1,
+                        border: '1px solid #ffb74d',
+                      }}
+                    >
+                      <strong>{fieldName}:</strong>{' '}
+                      {typeof warningMessage === 'string'
+                        ? warningMessage
+                        : JSON.stringify(warningMessage)}
+                    </Box>
+                  )
+                )}
+            </Box>
+          ) : (
+            <Box
+              sx={{
+                color: 'green',
+                fontSize: 11,
+                fontStyle: 'italic',
+              }}
+            >
+              ✓ Valid
+            </Box>
+          )}
+        </TableCell>
+      </TableRow>
+    );
+  }
+);
 
 // ✅ Virtualized row rendering — only renders visible rows + buffer
 const VISIBLE_ROWS = 15;
@@ -753,22 +760,30 @@ const OrderExcelErpTable = ({
 
   // ✅ All hooks MUST be called before any early return (React rules of hooks)
   const headers = previewData && previewData.length >= 2 ? previewData[0] : [];
-  const rows = previewData && previewData.length >= 2 ? previewData.slice(1) : [];
+  const rows =
+    previewData && previewData.length >= 2 ? previewData.slice(1) : [];
 
   const visibleHeaders = useMemo(
     () => headers.filter((header) => !ERP_META_FIELDS.includes(header)),
     [headers]
   );
 
-  const hasAnyErrors = useMemo(() => rows.some((row) => {
-    const errors = row[row.length - 2];
-    return (
-      errors && typeof errors === 'object' && Object.keys(errors).length > 0
-    );
-  }), [rows]);
+  const hasAnyErrors = useMemo(
+    () =>
+      rows.some((row) => {
+        const errors = row[row.length - 2];
+        return (
+          errors && typeof errors === 'object' && Object.keys(errors).length > 0
+        );
+      }),
+    [rows]
+  );
 
   const headerLabels = useMemo(
-    () => visibleHeaders.map((key) => getFieldConfigForField(key, fieldConfigCache).label),
+    () =>
+      visibleHeaders.map(
+        (key) => getFieldConfigForField(key, fieldConfigCache).label
+      ),
     [visibleHeaders, fieldConfigCache]
   );
 
@@ -807,7 +822,7 @@ const OrderExcelErpTable = ({
     <Box>
       <TableContainer
         component={Paper}
-        sx={{ maxHeight: 350 }}
+        sx={{ maxHeight: 200 }}
         ref={containerRef}
         onScroll={useVirtualization ? handleScroll : undefined}
       >
