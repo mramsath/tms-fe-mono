@@ -26,6 +26,7 @@ import {
   AccessTime as AccessTimeIcon,
   LocalShipping as LocalShippingIcon,
   LocationOn as LocationOnIcon,
+  Person,
 } from '@mui/icons-material';
 import { Popover } from '@mui/material';
 import { getOrderItemQty } from '../../../utils/transportOrderUtils';
@@ -48,6 +49,7 @@ import {
   ORDER_STATUSES,
   ORDER_STATUS_DISPLAY_NAMES,
   STATUS_COLORS,
+  getScheduleColor,
 } from '../../../constants/transportOrderConstants';
 import {
   Edit as EditIcon,
@@ -110,24 +112,32 @@ const BranchManagerUpdateScreen = ({ onBack, userEmail, branchName }) => {
 
       setJobs(mappedJobs);
 
-      // Reset selections if they are no longer valid
-      if (selectedJob && !mappedJobs.find((j) => j.id === selectedJob.id)) {
-        setSelectedJob(null);
-        setSelectedOrder(null);
+      // Auto-select first job and first order if none selected
+      if (mappedJobs.length > 0 && !selectedJob) {
+        const firstJob = mappedJobs[0];
+        setSelectedJob(firstJob);
+        // Auto-select first order if available
+        if (firstJob.transportOrders && firstJob.transportOrders.length > 0) {
+          setSelectedOrder(firstJob.transportOrders[0]);
+        }
       }
+
+      // Reset selections if they are no longer valid
+      //   if (selectedJob && !mappedJobs.find((j) => j.id === selectedJob.id)) {
+      //     setSelectedJob(null);
+      //     setSelectedOrder(null);
+      //   }
     } catch (error) {
       console.error('Error fetching jobs:', error);
       showNotification('Failed to fetch transport jobs', 'error');
     } finally {
       setLoading(false);
     }
-  }, [selectedJob, branchName, selectedDate]);
+  }, [branchName, selectedDate]);
 
   useEffect(() => {
-    if (branchName) {
-      fetchJobs();
-    }
-  }, [fetchJobs, branchName, selectedDate]);
+    fetchJobs();
+  }, [fetchJobs]);
 
   // Handlers
   const handleDateChange = (newDate) => {
@@ -159,7 +169,9 @@ const BranchManagerUpdateScreen = ({ onBack, userEmail, branchName }) => {
 
   const handleJobSelect = (job) => {
     setSelectedJob(job);
-    setSelectedOrder(null);
+    if (job.transportOrders && job.transportOrders.length > 0) {
+      setSelectedOrder(job.transportOrders[0]);
+    }
   };
 
   const handleOrderSelect = (order) => {
@@ -283,6 +295,20 @@ const BranchManagerUpdateScreen = ({ onBack, userEmail, branchName }) => {
 
     return { flattenedItems, itemsCount, itemsTotal };
   }, []);
+
+  const getTotalCrateCount = (order) => {
+    return (
+      order?.packageDTOS?.reduce((pkgSum, pkg) => {
+        const itemSum =
+          pkg?.transportItemDTOS?.reduce(
+            (sum, item) => sum + (item.crateCount || 0),
+            0
+          ) || 0;
+
+        return pkgSum + itemSum;
+      }, 0) || 0
+    );
+  };
 
   const startEditQuantities = (orderId) => {
     setEditingOrderId(orderId);
@@ -650,13 +676,44 @@ const BranchManagerUpdateScreen = ({ onBack, userEmail, branchName }) => {
                       </Typography>
                     </Box>
                   </Box>
-
-                  <Typography
-                    variant="body2"
-                    sx={{ fontWeight: 700, color: '#111827' }}
+                  <Box
+                    sx={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      mt: 'auto',
+                    }}
                   >
-                    {job.routeName || `Route #${job.id}`}
-                  </Typography>
+                    <Box
+                      sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}
+                    >
+                      <Person sx={{ fontSize: 14, color: '#6B7280' }} />
+                      <Typography
+                        variant="caption"
+                        sx={{ fontWeight: 600, color: '#374151' }}
+                      >
+                        {job.driverName}
+                      </Typography>
+                    </Box>
+                    {job.status && (
+                      <Chip
+                        label={job.transportOrders[0]?.routeScheduleTime}
+                        size="small"
+                        variant="outlined"
+                        sx={{
+                          height: '20px',
+                          fontSize: '10px',
+                          color: '#fff',
+                          borderColor: getScheduleColor(
+                            job.transportOrders[0]?.routeScheduleTime
+                          ),
+                          backgroundColor: getScheduleColor(
+                            job.transportOrders[0]?.routeScheduleTime
+                          ),
+                        }}
+                      />
+                    )}
+                  </Box>
 
                   <Box
                     sx={{
@@ -814,7 +871,7 @@ const BranchManagerUpdateScreen = ({ onBack, userEmail, branchName }) => {
                             whiteSpace: 'nowrap',
                           }}
                         >
-                          ORD-{order.id}
+                          ORDER-{order.id}
                         </Typography>
                         {getStatusChip(order.orderStatus)}
                       </Box>
@@ -829,11 +886,12 @@ const BranchManagerUpdateScreen = ({ onBack, userEmail, branchName }) => {
                       <Box
                         sx={{
                           display: 'flex',
-                          flexDirection: 'column',
-                          gap: 1,
+                          justifyContent: 'space-between',
+                          //   flexDirection: 'column',
+                          //   gap: 1,
                         }}
                       >
-                        <Box
+                        {/* <Box
                           sx={{
                             display: 'flex',
                             alignItems: 'center',
@@ -849,7 +907,7 @@ const BranchManagerUpdateScreen = ({ onBack, userEmail, branchName }) => {
                           >
                             {selectedJob.routeScheduleTime || 'TBA'}
                           </Typography>
-                        </Box>
+                        </Box> */}
                         <Box
                           sx={{
                             display: 'flex',
@@ -860,11 +918,12 @@ const BranchManagerUpdateScreen = ({ onBack, userEmail, branchName }) => {
                           <LocationOnIcon
                             sx={{ fontSize: 14, color: '#9CA3AF' }}
                           />
+
                           <Typography
                             variant="caption"
-                            sx={{ color: '#6B7280' }}
+                            sx={{ color: '#6B7280', fontWeight: 600 }}
                           >
-                            {order.packageQty || 0} PKG
+                            {getTotalCrateCount(order)} Crates
                           </Typography>
                         </Box>
                         <Box
@@ -872,8 +931,8 @@ const BranchManagerUpdateScreen = ({ onBack, userEmail, branchName }) => {
                             display: 'flex',
                             alignItems: 'center',
                             gap: 0.5,
-                            pt: 1,
-                            borderTop: '1px solid #E5E7EB',
+                            // pt: 1,
+                            // borderTop: '1px solid #E5E7EB',
                           }}
                         >
                           <StoreIcon sx={{ fontSize: 14, color: '#9CA3AF' }} />
