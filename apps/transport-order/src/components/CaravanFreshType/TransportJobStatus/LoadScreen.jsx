@@ -18,7 +18,10 @@ import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import CloseIcon from '@mui/icons-material/Close';
 import LocalShippingIcon from '@mui/icons-material/LocalShipping';
 import DirectionsIcon from '@mui/icons-material/Directions';
-import { getTransportJob, confirmTransportJob } from '../../../services/TransportJobServicesV2';
+import {
+  getTransportJob,
+  confirmTransportJob,
+} from '../../../services/TransportJobServicesV2';
 import { getOrderDistancesTimes } from '../../../services/TransportOrderService';
 import { getSetupParameter } from '@services/SetupParameterService';
 import { PageLoader } from '@tms/shared';
@@ -81,7 +84,8 @@ const buildOrderPackages = (order, packageDefinitions = []) => {
 
     // Match package definition to get correct color
     const pkgDef = packageDefinitions.find(
-      (d) => Number(d.packageTypeId ?? d.id) === Number(pkg.packageTypeId ?? pkg.id)
+      (d) =>
+        Number(d.packageTypeId ?? d.id) === Number(pkg.packageTypeId ?? pkg.id)
     );
 
     const colorAttr = pkgDef?.attributes?.find(
@@ -90,7 +94,9 @@ const buildOrderPackages = (order, packageDefinitions = []) => {
 
     let colorName = colorAttr?.value;
     if (!colorName) {
-      const lower = String(pkg?.type || pkgDef?.name || pkg?.description || '').toLowerCase();
+      const lower = String(
+        pkg?.type || pkgDef?.name || pkg?.description || ''
+      ).toLowerCase();
       if (lower.includes('red')) colorName = 'red';
       else if (lower.includes('green')) colorName = 'green';
       else if (lower.includes('blue')) colorName = 'blue';
@@ -104,13 +110,22 @@ const buildOrderPackages = (order, packageDefinitions = []) => {
       : [];
 
     const itemsList = transportItems.map((item) => {
-      const name = item?.product?.name || item?.product?.itemCode || defaultName;
+      const name =
+        item?.product?.name || item?.product?.itemCode || defaultName;
 
-      const getVal = (v) => (v && typeof v === 'object' && v.parsedValue != null) ? v.parsedValue : v;
-      const rawQty = getVal(item?.totalItemQty) ?? getVal(item?.qty) ?? getVal(item?.itemQty) ?? getVal(item?.qtyPerPack) ?? getVal(item?.quantity);
+      const getVal = (v) =>
+        v && typeof v === 'object' && v.parsedValue != null ? v.parsedValue : v;
+      const rawQty =
+        getVal(item?.totalItemQty) ??
+        getVal(item?.qty) ??
+        getVal(item?.itemQty) ??
+        getVal(item?.qtyPerPack) ??
+        getVal(item?.quantity);
 
       const itemQty = rawQty != null ? Number(rawQty) : null;
-      const unit = normalizeUnitLabel(item?.product?.baseUom || item?.product?.uom || pkg?.uom);
+      const unit = normalizeUnitLabel(
+        item?.product?.baseUom || item?.product?.uom || pkg?.uom
+      );
 
       return { name, itemQty, unit };
     });
@@ -119,7 +134,7 @@ const buildOrderPackages = (order, packageDefinitions = []) => {
       itemsList.push({
         name: defaultName,
         itemQty: pkg?.packageQty != null ? Number(pkg.packageQty) : null,
-        unit: normalizeUnitLabel(pkg?.uom)
+        unit: normalizeUnitLabel(pkg?.uom),
       });
     }
 
@@ -128,7 +143,7 @@ const buildOrderPackages = (order, packageDefinitions = []) => {
       displayName: pkgDef?.name || pkg.type || 'Package',
       colorCode: colorHex,
       packageQty: pkg?.packageQty != null ? Number(pkg.packageQty) : 0,
-      items: itemsList
+      items: itemsList,
     };
   });
 };
@@ -146,8 +161,16 @@ const buildOrderItems = (order) => {
 
     if (transportItems.length) {
       transportItems.forEach((item, itemIdx) => {
-        const getVal = (v) => (v && typeof v === 'object' && v.parsedValue != null) ? v.parsedValue : v;
-        const rawQty = getVal(item?.totalItemQty) ?? getVal(item?.qty) ?? getVal(item?.itemQty) ?? getVal(item?.qtyPerPack) ?? getVal(item?.quantity);
+        const getVal = (v) =>
+          v && typeof v === 'object' && v.parsedValue != null
+            ? v.parsedValue
+            : v;
+        const rawQty =
+          getVal(item?.totalItemQty) ??
+          getVal(item?.qty) ??
+          getVal(item?.itemQty) ??
+          getVal(item?.qtyPerPack) ??
+          getVal(item?.quantity);
         const itemQty = rawQty != null ? Number(rawQty) : null;
         const name =
           item?.product?.name ||
@@ -275,81 +298,86 @@ const LoadCard = ({
           }}
         >
           {/* Distance and duration badges */}
-          {googleMapsEnabled && (distance || distanceLoading || duration || distanceLoading) && (
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              {/* Distance Badge */}
-              <Box
-                sx={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 0.5,
-                  backgroundColor: '#E3F2FD',
-                  border: '1px solid #1976D2',
-                  borderRadius: 1,
-                  px: 1,
-                  py: 0.25,
-                  minWidth: 40, // keeps consistent width even when loading
-                  justifyContent: 'center',
-                }}
-              >
-                {distanceLoading ? (
-                  <LoadingSpinner
-                    size={10}
-                    color="#1976D2"
-                    showMessage={false}
-                  />
-                ) : (
-                  <>
-                    <DirectionsIcon sx={{ fontSize: 12, color: '#1976D2' }} />
+          {googleMapsEnabled &&
+            (distance || distanceLoading || duration || distanceLoading) && (
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                {/* Distance Badge */}
+                <Box
+                  sx={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 0.5,
+                    backgroundColor: '#E3F2FD',
+                    border: '1px solid #1976D2',
+                    borderRadius: 1,
+                    px: 1,
+                    py: 0.25,
+                    minWidth: 40, // keeps consistent width even when loading
+                    justifyContent: 'center',
+                  }}
+                >
+                  {distanceLoading ? (
+                    <LoadingSpinner
+                      size={10}
+                      color="#1976D2"
+                      showMessage={false}
+                    />
+                  ) : (
+                    <>
+                      <DirectionsIcon sx={{ fontSize: 12, color: '#1976D2' }} />
+                      <Typography
+                        variant="caption"
+                        sx={{
+                          fontSize: '12px',
+                          fontWeight: 600,
+                          color: '#1976D2',
+                        }}
+                      >
+                        {formatDistance(distance)}
+                      </Typography>
+                    </>
+                  )}
+                </Box>
+
+                {/* Duration Badge */}
+                <Box
+                  sx={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 0.5,
+                    backgroundColor: '#FFF3E0',
+                    border: '1px solid #F57C00',
+                    borderRadius: 1,
+                    px: 1,
+                    py: 0.25,
+                    minWidth: 40,
+                    justifyContent: 'center',
+                  }}
+                >
+                  {distanceLoading ? (
+                    <LoadingSpinner
+                      size={10}
+                      color="#F57C00"
+                      showMessage={false}
+                    />
+                  ) : (
                     <Typography
                       variant="caption"
                       sx={{
                         fontSize: '12px',
                         fontWeight: 600,
-                        color: '#1976D2',
+                        color: '#F57C00',
                       }}
                     >
-                      {formatDistance(distance)}
+                      <span role="img" aria-label="clock">
+                        ⏱️
+                      </span>{' '}
+                      {formatDuration(duration)}
                     </Typography>
-                  </>
-                )}
+                  )}
+                </Box>
               </Box>
-
-              {/* Duration Badge */}
-              <Box
-                sx={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 0.5,
-                  backgroundColor: '#FFF3E0',
-                  border: '1px solid #F57C00',
-                  borderRadius: 1,
-                  px: 1,
-                  py: 0.25,
-                  minWidth: 40,
-                  justifyContent: 'center',
-                }}
-              >
-                {distanceLoading ? (
-                  <LoadingSpinner
-                    size={10}
-                    color="#F57C00"
-                    showMessage={false}
-                  />
-                ) : (
-                  <Typography
-                    variant="caption"
-                    sx={{ fontSize: '12px', fontWeight: 600, color: '#F57C00' }}
-                  >
-                    <span role="img" aria-label="clock">
-                      ⏱️
-                    </span>{' '}
-                    {formatDuration(duration)}
-                  </Typography>
-                )}
-              </Box>
-            </Box>
-          )}
+            )}
           {status && !['LOADED'].includes(status.toUpperCase()) && (
             <Button
               size="small"
@@ -418,7 +446,7 @@ const LoadCard = ({
                 borderRadius: 2,
                 bgcolor: `${group.colorCode}08`,
                 display: 'flex',
-                flexDirection: 'column'
+                flexDirection: 'column',
               }}
             >
               <CardContent sx={{ p: '12px !important', flexGrow: 1 }}>
@@ -429,7 +457,12 @@ const LoadCard = ({
                   flexWrap="wrap"
                   gap={0.5}
                 >
-                  <Box display="flex" alignItems="baseline" gap={1} flexWrap="wrap">
+                  <Box
+                    display="flex"
+                    alignItems="baseline"
+                    gap={1}
+                    flexWrap="wrap"
+                  >
                     <Typography
                       variant="subtitle2"
                       fontWeight={600}
@@ -452,7 +485,11 @@ const LoadCard = ({
                   <IconButton
                     size="small"
                     onClick={() => setExpanded((prev) => !prev)}
-                    aria-label={expanded ? 'Collapse product details' : 'Expand product details'}
+                    aria-label={
+                      expanded
+                        ? 'Collapse product details'
+                        : 'Expand product details'
+                    }
                     sx={{
                       color: group.colorCode,
                       transform: expanded ? 'rotate(180deg)' : 'rotate(0deg)',
@@ -464,7 +501,12 @@ const LoadCard = ({
                 </Box>
 
                 <Collapse in={expanded} timeout="auto" unmountOnExit>
-                  <Box mt={1} pt={1} borderTop={1} borderColor={`${group.colorCode}40`}>
+                  <Box
+                    mt={1}
+                    pt={1}
+                    borderTop={1}
+                    borderColor={`${group.colorCode}40`}
+                  >
                     {group.items.length > 0 ? (
                       group.items.map((it, i) => (
                         <Box
@@ -481,7 +523,12 @@ const LoadCard = ({
                           }}
                         >
                           <Typography variant="body2" component="span" flex={1}>
-                            {it.name}: <strong>{it.itemQty != null ? it.itemQty : (group.packageQty || 0)}</strong>
+                            {it.name}:{' '}
+                            <strong>
+                              {it.itemQty != null
+                                ? it.itemQty
+                                : group.packageQty || 0}
+                            </strong>
                           </Typography>
                         </Box>
                       ))
@@ -509,7 +556,15 @@ const LoadCard = ({
           </Typography>
         )}
       </Box>
-      <Box sx={{ p: 1.5, mt: 2, borderRadius: 1, backgroundColor: '#DDEDFF', border: '1px solid #276CB9' }}>
+      <Box
+        sx={{
+          p: 1.5,
+          mt: 2,
+          borderRadius: 1,
+          backgroundColor: '#DDEDFF',
+          border: '1px solid #276CB9',
+        }}
+      >
         <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 1 }}>
           <Typography
             variant="caption"
@@ -526,8 +581,7 @@ const LoadCard = ({
             fontWeight={600}
             color="#0E4E97"
           >
-            {/* {itemsTotal ?? 0} */}
-            ({itemsCount ?? 0} Crates)
+            {/* {itemsTotal ?? 0} */}({itemsCount ?? 0} Crates)
           </Typography>
         </Box>
       </Box>
@@ -539,7 +593,6 @@ const LoadScreen = () => {
   const [loading, setLoading] = useState(true);
   const [job, setJob] = useState(null);
   const [segments, setSegments] = useState([]);
-  const [orderIdsSequence, setOrderIdsSequence] = useState([]);
   const [allowedIds, setAllowedIds] = useState([]);
   const [currentIndex, setCurrentIndex] = useState(-1);
   const [currentJobId, setCurrentJobId] = useState(null);
@@ -559,7 +612,10 @@ const LoadScreen = () => {
       try {
         const tenantId = localStorage.getItem('tenantId');
         if (tenantId) {
-          const param = await getSetupParameter(tenantId, 'GOOGLE_MAPS_API_KEY');
+          const param = await getSetupParameter(
+            tenantId,
+            'GOOGLE_MAPS_API_KEY'
+          );
           setGoogleMapsEnabled(param?.enabled === true);
         }
       } catch (error) {
@@ -571,10 +627,14 @@ const LoadScreen = () => {
 
   useEffect(() => {
     let cancelled = false;
-    getAllPackageTypes({ page: 0, size: 9999 }).then((res) => {
-      if (!cancelled) setPackageDefinitions(res?.content ?? []);
-    }).catch(console.error);
-    return () => { cancelled = true; };
+    getAllPackageTypes({ page: 0, size: 9999 })
+      .then((res) => {
+        if (!cancelled) setPackageDefinitions(res?.content ?? []);
+      })
+      .catch(console.error);
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const parseJobIdFromUrl = () => {
@@ -672,10 +732,10 @@ const LoadScreen = () => {
         orders.forEach((o) => {
           const key = String(
             o.branchName ||
-            o.deliveryLocationName ||
-            o.customerName ||
-            o.id ||
-            ''
+              o.deliveryLocationName ||
+              o.customerName ||
+              o.id ||
+              ''
           ).toLowerCase();
           if (!seenKeys.has(key)) {
             seenKeys.add(key);
@@ -716,8 +776,8 @@ const LoadScreen = () => {
           const arrivalTime = o.deliveryDateFrom
             ? formatTime(o.deliveryDateFrom)
             : o.orderDate
-              ? formatTime(o.orderDate)
-              : '';
+            ? formatTime(o.orderDate)
+            : '';
           const dispatchTime = o.orderDate ? formatTime(o.orderDate) : '';
 
           return {
@@ -749,6 +809,7 @@ const LoadScreen = () => {
     };
 
     fetchJob();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentJobId]);
 
   // Fetch distance/time for all segments similar to InfoScreen implementation
@@ -785,7 +846,6 @@ const LoadScreen = () => {
       });
 
       setSegmentsDistance(distanceMapByOrderId);
-      setOrderIdsSequence(sequence);
 
       // Helper to get route-based index for an order id
       const getOrderSortIndex = (orderId) => {
@@ -813,7 +873,7 @@ const LoadScreen = () => {
   // Handle individual transport job confirmation
   const handleConfirmJob = async (orderId) => {
     try {
-      setConfirmingJobs(prev => new Set(prev).add(orderId));
+      setConfirmingJobs((prev) => new Set(prev).add(orderId));
       await confirmTransportJob([orderId]);
 
       // Refetch the job data to update the UI with new status
@@ -828,10 +888,10 @@ const LoadScreen = () => {
         orders.forEach((o) => {
           const key = String(
             o.branchName ||
-            o.deliveryLocationName ||
-            o.customerName ||
-            o.id ||
-            ''
+              o.deliveryLocationName ||
+              o.customerName ||
+              o.id ||
+              ''
           ).toLowerCase();
           if (!seenKeys.has(key)) {
             seenKeys.add(key);
@@ -872,8 +932,8 @@ const LoadScreen = () => {
           const arrivalTime = o.deliveryDateFrom
             ? formatTime(o.deliveryDateFrom)
             : o.orderDate
-              ? formatTime(o.orderDate)
-              : '';
+            ? formatTime(o.orderDate)
+            : '';
           const dispatchTime = o.orderDate ? formatTime(o.orderDate) : '';
 
           return {
@@ -925,7 +985,7 @@ const LoadScreen = () => {
         severity: 'error',
       });
     } finally {
-      setConfirmingJobs(prev => {
+      setConfirmingJobs((prev) => {
         const newSet = new Set(prev);
         newSet.delete(orderId);
         return newSet;
@@ -993,10 +1053,10 @@ const LoadScreen = () => {
         orders.forEach((o) => {
           const key = String(
             o.branchName ||
-            o.deliveryLocationName ||
-            o.customerName ||
-            o.id ||
-            ''
+              o.deliveryLocationName ||
+              o.customerName ||
+              o.id ||
+              ''
           ).toLowerCase();
           if (!seenKeys.has(key)) {
             seenKeys.add(key);
@@ -1037,8 +1097,8 @@ const LoadScreen = () => {
           const arrivalTime = o.deliveryDateFrom
             ? formatTime(o.deliveryDateFrom)
             : o.orderDate
-              ? formatTime(o.orderDate)
-              : '';
+            ? formatTime(o.orderDate)
+            : '';
           const dispatchTime = o.orderDate ? formatTime(o.orderDate) : '';
 
           return {
@@ -1152,6 +1212,22 @@ const LoadScreen = () => {
     }
   };
 
+  const jobHeaderLabel =
+    job?.routeName ||
+    job?.vehicleRegistration ||
+    job?.vehicleName ||
+    (job?.id ? `Load ${job.id}` : 'Load');
+
+  const jobIndexLabel =
+    currentIndex >= 0 && allowedIds.length > 0
+      ? `Job ${currentIndex + 1} of ${allowedIds.length}`
+      : '';
+
+  const branchCountLabel =
+    segments.length > 0
+      ? `${segments.length} branch${segments.length === 1 ? '' : 'es'}`
+      : '';
+
   // const getStatusChip = (status = 'Dispatched') => {
   //   const base = { height: 40, borderRadius: 1, fontSize: '16px', fontWeight: 500, px: 1.25 };
   //   if (status === 'COMPLETED') return <Chip label="Completed" size="small" sx={{ ...base, backgroundColor: '#006355', color: '#FFFFFF', fontSize: "14px" }} />;
@@ -1211,15 +1287,36 @@ const LoadScreen = () => {
             <IconButton size="small" onClick={handleBack}>
               <ArrowBackIcon />
             </IconButton>
-            <Typography variant="h6" sx={{ fontWeight: 600, fontSize: '18px' }}>
-              {job?.vehicleRegistration ||
-                job?.vehicleName ||
-                job?.routeName ||
-                'Load'}
-              {currentIndex >= 0 && allowedIds.length > 0
-                ? ` (Job ${currentIndex + 1} of ${allowedIds.length})`
-                : ''}
-            </Typography>
+            <Box>
+              <Typography
+                variant="h6"
+                sx={{ fontWeight: 600, fontSize: '18px' }}
+              >
+                {jobHeaderLabel}
+                {jobIndexLabel ? (
+                  <Box
+                    component="span"
+                    sx={{
+                      ml: 1,
+                      fontWeight: 400,
+                      color: 'text.secondary',
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    ({jobIndexLabel})
+                  </Box>
+                ) : null}
+              </Typography>
+              {branchCountLabel ? (
+                <Typography
+                  variant="caption"
+                  color="text.secondary"
+                  sx={{ display: 'block', mt: 0.5 }}
+                >
+                  {branchCountLabel}
+                </Typography>
+              ) : null}
+            </Box>
           </Box>
           <Box display={'flex'} alignItems={'center'} gap={1.5}>
             {/* <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>

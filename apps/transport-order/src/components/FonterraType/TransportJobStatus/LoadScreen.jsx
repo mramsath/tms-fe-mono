@@ -458,7 +458,6 @@ const LoadScreen = () => {
   const [loading, setLoading] = useState(true);
   const [job, setJob] = useState(null);
   const [segments, setSegments] = useState([]);
-  const [orderIdsSequence, setOrderIdsSequence] = useState([]);
   const [allowedIds, setAllowedIds] = useState([]);
   const [currentIndex, setCurrentIndex] = useState(-1);
   const [currentJobId, setCurrentJobId] = useState(null);
@@ -677,7 +676,6 @@ const LoadScreen = () => {
       });
 
       setSegmentsDistance(distanceMapByOrderId);
-      setOrderIdsSequence(sequence);
 
       // Helper to get route-based index for an order id
       const getOrderSortIndex = (orderId) => {
@@ -1038,6 +1036,22 @@ const LoadScreen = () => {
     }
   };
 
+  const jobHeaderLabel =
+    job?.routeName ||
+    job?.vehicleRegistration ||
+    job?.vehicleName ||
+    (job?.id ? `Load ${job.id}` : 'Load');
+
+  const jobIndexLabel =
+    currentIndex >= 0 && allowedIds.length > 0
+      ? `Job ${currentIndex + 1} of ${allowedIds.length}`
+      : '';
+
+  const branchCountLabel =
+    segments.length > 0
+      ? `${segments.length} branch${segments.length === 1 ? '' : 'es'}`
+      : '';
+
   // const getStatusChip = (status = 'Dispatched') => {
   //   const base = { height: 40, borderRadius: 1, fontSize: '16px', fontWeight: 500, px: 1.25 };
   //   if (status === 'COMPLETED') return <Chip label="Completed" size="small" sx={{ ...base, backgroundColor: '#006355', color: '#FFFFFF', fontSize: "14px" }} />;
@@ -1097,15 +1111,36 @@ const LoadScreen = () => {
             <IconButton size="small" onClick={handleBack}>
               <ArrowBackIcon />
             </IconButton>
-            <Typography variant="h6" sx={{ fontWeight: 600, fontSize: '18px' }}>
-              {job?.vehicleRegistration ||
-                job?.vehicleName ||
-                job?.routeName ||
-                'Load'}
-              {currentIndex >= 0 && allowedIds.length > 0
-                ? ` (Job ${currentIndex + 1} of ${allowedIds.length})`
-                : ''}
-            </Typography>
+            <Box>
+              <Typography
+                variant="h6"
+                sx={{ fontWeight: 600, fontSize: '18px' }}
+              >
+                {jobHeaderLabel}
+                {jobIndexLabel ? (
+                  <Box
+                    component="span"
+                    sx={{
+                      ml: 1,
+                      fontWeight: 400,
+                      color: 'text.secondary',
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    ({jobIndexLabel})
+                  </Box>
+                ) : null}
+              </Typography>
+              {branchCountLabel ? (
+                <Typography
+                  variant="caption"
+                  color="text.secondary"
+                  sx={{ display: 'block', mt: 0.5 }}
+                >
+                  {branchCountLabel}
+                </Typography>
+              ) : null}
+            </Box>
           </Box>
           <Box display={'flex'} alignItems={'center'} gap={1.5}>
             {/* <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
