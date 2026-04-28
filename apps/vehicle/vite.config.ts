@@ -11,7 +11,10 @@ export default defineConfig(() => ({
     conditions: ['development'],
     dedupe: ['react', 'react-dom', '@emotion/react', '@emotion/styled'],
     alias: {
-      '@tms/shared': path.resolve(__dirname, '../../packages/shared/src/index.ts'),
+      '@tms/shared': path.resolve(
+        __dirname,
+        '../../packages/shared/src/index.ts'
+      ),
     },
   },
   server: {
@@ -32,6 +35,8 @@ export default defineConfig(() => ({
           './src/components/FonterraType/Vehicle/VehiclePageV2.jsx', // Replace with your actual component path
         './VehiclePageV2':
           './src/components/CaravanFreshType/Vehicle/VehiclePageV2.jsx',
+        './ClearVehicleAllocation':
+          './src/components/CaravanFreshType/Vehicle/ClearVehicleAllocation.jsx',
       },
       remotes: {
         // Example: 'hostApp': 'http://localhost:5173/remoteEntry.js'

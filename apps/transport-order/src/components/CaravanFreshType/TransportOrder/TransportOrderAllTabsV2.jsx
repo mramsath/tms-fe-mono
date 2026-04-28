@@ -3065,7 +3065,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
         ? await updateBulkTransportOrders(jsonData)
         : await createBulkTransportOrders(jsonData);
 
-      if (res && !res.error) {
+      if (res && res.status >= 200 && res.status < 300 && (!res.data || !res.data.error)) {
         setSnackbar({
           open: true,
           message: hasUpdates
@@ -3311,7 +3311,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
         ? await updateBulkTransportOrders(jsonData)
         : await createBulkTransportOrdersERP(jsonData);
 
-      if (res && !res.error) {
+      if (res && res.status >= 200 && res.status < 300 && (!res.data || !res.data.error)) {
         setSnackbar({
           open: true,
           message: hasUpdates
@@ -3381,7 +3381,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
         routeScheduleTime: erpMeta?.shiftName || '',
       }));
       const res = await createBulkTransportOrdersERP(enrichedOrdersPayload);
-      if (res && !res.error) {
+      if (res && res.status >= 200 && res.status < 300 && (!res.data || !res.data.error)) {
         setSnackbar({
           open: true,
           message:
