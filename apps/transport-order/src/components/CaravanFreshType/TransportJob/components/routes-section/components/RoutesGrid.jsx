@@ -29,6 +29,8 @@ const RoutesGrid = ({
   isSavingRoute,
   savingOrderId,
   handleFetchRoutesByDateForDriverAssignment,
+  drivers = [], // Add drivers prop to pass to RouteScheduleCard
+  driversLoading = false, // Add drivers loading state
 }) => {
   const [expandedRouteKey, setExpandedRouteKey] = useState(null);
 
@@ -152,6 +154,8 @@ const RoutesGrid = ({
               handleFetchRoutesByDateForDriverAssignment={
                 handleFetchRoutesByDateForDriverAssignment
               }
+              drivers={drivers}
+              driversLoading={driversLoading}
             />
           </Box>
         );

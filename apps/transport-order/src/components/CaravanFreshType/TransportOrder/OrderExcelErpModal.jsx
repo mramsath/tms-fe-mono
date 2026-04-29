@@ -62,7 +62,7 @@ const OrderExcelErpModal = ({
       )}
 
       {hasTable && (
-        <Box mt={2}>
+        <Box>
           {uploadStatus && (
             <Alert
               severity={uploadStatus === 'success' ? 'success' : 'error'}

@@ -28,6 +28,7 @@ const ALL_ROUTES = [
   'transport orders',
   'delivery update',
   'factory exit update',
+  'clear vehicle allocation',
   'job tracking/load',
   'job tracking/new-load',
   'job tracking',

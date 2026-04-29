@@ -684,7 +684,10 @@ export const updateAndExecuteRoutes = async (routeSchedules) => {
   try {
     const response = await coreApiClient.post(
       '/route-schedules/update-and-execute-routes',
-      routeSchedules
+      routeSchedules,
+      {
+        timeout: 120000, // Set timeout to 2 minutes for this potentially long-running operation
+      }
     );
     // console.log('updateAndExecuteRoutes - Response:', response.data);
     return response.data;

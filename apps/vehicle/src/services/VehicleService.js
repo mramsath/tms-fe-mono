@@ -150,6 +150,18 @@ export const searchVehicles = async (query) => {
   }
 };
 
+export const deleteClearVehicleLog = async () => {
+  try {
+    const response = await adminApiClient.delete(
+      `/vehicles/allocation-logs/clear`
+    );
+    return response.data;
+  } catch (error) {
+    console.error('Error deleting clear vehicle log:', error);
+    throw error;
+  }
+};
+
 // export const bulkCreateVehicles = async (vehiclesData) => {
 //   try {
 //     const response = await adminApiClient.post(

@@ -3065,7 +3065,7 @@ const TransportOrderAllTabs = ({ userEmail }) => {
         ? await updateBulkTransportOrders(jsonData)
         : await createBulkTransportOrders(jsonData);
 
-      if (res && !res.error) {
+      if (res && res.status >= 200 && res.status < 300 && (!res.data || !res.data.error)) {
         setSnackbar({
           open: true,
           message: hasUpdates
@@ -3311,14 +3311,23 @@ const TransportOrderAllTabs = ({ userEmail }) => {
         ? await updateBulkTransportOrders(jsonData)
         : await createBulkTransportOrdersERP(jsonData);
 
-      if (res && !res.error) {
+      if (res && res.status >= 200 && res.status < 300 && (!res.data || !res.data.error)) {
         setSnackbar({
           open: true,
           message: hasUpdates
             ? 'Transport orders updated successfully!'
-            : 'Transport orders created successfully. Please navigate to the Transport Job screen',
+            : 'Transport order created successfully',
           severity: 'success',
         });
+        if (!hasUpdates) {
+          setTimeout(() => {
+            setSnackbar({
+              open: true,
+              message: 'Please navigate to Transport Job Page for Planning',
+              severity: 'info',
+            });
+          }, 3000);
+        }
         fetchTransportOrders();
         handleModalClose();
       } else {
@@ -3381,13 +3390,19 @@ const TransportOrderAllTabs = ({ userEmail }) => {
         routeScheduleTime: erpMeta?.shiftName || '',
       }));
       const res = await createBulkTransportOrdersERP(enrichedOrdersPayload);
-      if (res && !res.error) {
+      if (res && res.status >= 200 && res.status < 300 && (!res.data || !res.data.error)) {
         setSnackbar({
           open: true,
-          message:
-            'Transport orders created successfully. Please navigate to the Transport Job screen',
+          message: 'Transport order created successfully',
           severity: 'success',
         });
+        setTimeout(() => {
+          setSnackbar({
+            open: true,
+            message: 'Please navigate to Transport Job Page for Planning',
+            severity: 'info',
+          });
+        }, 3000);
         fetchTransportOrders();
         handleModalCloseERP();
       } else {

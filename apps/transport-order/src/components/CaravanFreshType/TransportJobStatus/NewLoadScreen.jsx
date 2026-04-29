@@ -8,12 +8,14 @@ import {
   Chip,
   Snackbar,
   Alert,
+  Collapse,
 } from '@mui/material';
 import LocalShippingIcon from '@mui/icons-material/LocalShipping';
 import DirectionsIcon from '@mui/icons-material/Directions';
 import ArrowBackIosNewIcon from '@mui/icons-material/ArrowBackIosNew';
 import ArrowForwardIosIcon from '@mui/icons-material/ArrowForwardIos';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import { getOrderDistancesTimes } from '../../../services/TransportOrderService';
 import {
   confirmTransportJob,
@@ -283,6 +285,7 @@ const NewLoadScreen = () => {
     severity: 'success',
   });
   const [packageDefinitions, setPackageDefinitions] = useState([]);
+  const [expandedPackages, setExpandedPackages] = useState(new Set());
 
   // Fetch package definitions for color mapping
   useEffect(() => {
@@ -914,18 +917,22 @@ const NewLoadScreen = () => {
                     display: 'flex',
                     flexDirection: 'column',
                     gap: 2,
+                    border: '2px solid #1976D2',
+                    borderRadius: '8px',
                   }}
                 >
                   {/* Common Header for the Job (once per job) - Always show vehicle name */}
                   <Box
                     sx={{
                       backgroundColor: '#1976D2',
-                      borderRadius:
-                        branchGroups.length > 0 ? '8px 8px 0 0' : '8px',
+                      borderRadius: 0,
                       p: 1.5,
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'space-between',
+                      position: 'sticky',
+                      top: 0,
+                      zIndex: 10,
                     }}
                   >
                     {/* Vehicle Icon & Name */}
@@ -991,13 +998,10 @@ const NewLoadScreen = () => {
                           variant="outlined"
                           sx={{
                             p: 2,
-                            borderRadius: branchIdx === 0 ? '0 0 8px 8px' : 2,
-                            borderTop:
-                              branchIdx === 0 ? 'none' : '1px solid #E6EEF6',
-                            borderColor: '#E6EEF6',
+                            borderRadius: 0,
+                            border: 'none',
                             display: 'flex',
                             flexDirection: 'column',
-                            height: '350px', // Fixed height
                           }}
                         >
                           {/* Branch Name & Status Row */}
@@ -1091,95 +1095,125 @@ const NewLoadScreen = () => {
                                   minHeight: 0, // Important for flex scrolling
                                 }}
                               >
-                                {packages.map((pkg, pIdx) => (
-                                  <Box
-                                    key={pIdx}
-                                    sx={{
-                                      mb: 2,
-                                      mx: 1,
-                                      mt: pIdx === 0 ? 1 : 0,
-                                      border: `2px solid ${pkg.colorCode}`,
-                                      borderRadius: 2,
-                                      backgroundColor: `${pkg.colorCode}08`,
-                                      overflow: 'hidden',
-                                    }}
-                                  >
-                                    {/* Package Header - Matching LoadScreen exactly */}
+                                {packages.map((pkg, pIdx) => {
+                                  const packageKey = `${job.id}-${branchIdx}-${pIdx}`;
+                                  const isExpanded = expandedPackages.has(packageKey);
+                                  return (
                                     <Box
+                                      key={pIdx}
                                       sx={{
-                                        p: 1.5,
-                                        display: 'flex',
-                                        justifyContent: 'space-between',
-                                        alignItems: 'center',
+                                        mb: 2,
+                                        mx: 1,
+                                        mt: pIdx === 0 ? 1 : 0,
+                                        border: `2px solid ${pkg.colorCode}`,
+                                        borderRadius: 2,
+                                        backgroundColor: `${pkg.colorCode}08`,
+                                        overflow: 'hidden',
                                       }}
                                     >
-                                      <Typography
-                                        variant="subtitle2"
+                                      {/* Package Header - Matching LoadScreen exactly */}
+                                      <Box
                                         sx={{
-                                          color: pkg.colorCode,
-                                          fontSize: '16px',
-                                          fontWeight: 600,
+                                          p: 1.5,
+                                          display: 'flex',
+                                          justifyContent: 'space-between',
+                                          alignItems: 'center',
                                         }}
                                       >
-                                        {pkg.displayName}
-                                      </Typography>
-                                      <Typography
-                                        sx={{
-                                          fontSize: '1rem',
-                                          fontWeight: 700,
-                                          color: pkg.colorCode,
-                                        }}
-                                      >
-                                        {pkg.packageQty}
-                                      </Typography>
-                                    </Box>
-
-                                    {/* Package Items */}
-                                    <Box
-                                      sx={{
-                                        px: 1.5,
-                                        pb: 1,
-                                        borderTop: 1,
-                                        borderColor: `${pkg.colorCode}40`,
-                                      }}
-                                    >
-                                      {pkg.items.map((it, iIdx) => (
-                                        <Box
-                                          key={iIdx}
+                                        <Typography
+                                          variant="subtitle2"
                                           sx={{
-                                            display: 'flex',
-                                            justifyContent: 'space-between',
-                                            alignItems: 'center',
-                                            gap: 1,
-                                            px: 1,
-                                            py: 0.5,
-                                            mt: 0.5,
-                                            bgcolor: `${pkg.colorCode}15`,
-                                            borderRadius: 1,
+                                            color: pkg.colorCode,
+                                            fontSize: '16px',
+                                            fontWeight: 600,
                                           }}
                                         >
+                                          {pkg.displayName}
+                                        </Typography>
+                                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                                           <Typography
-                                            variant="body2"
                                             sx={{
-                                              whiteSpace: 'nowrap',
-                                              overflow: 'hidden',
-                                              textOverflow: 'ellipsis',
-                                              minWidth: 0,
-                                              flex: 1,
+                                              fontSize: '1rem',
+                                              fontWeight: 700,
+                                              color: pkg.colorCode,
                                             }}
                                           >
-                                            {it.name}:{' '}
-                                            <strong>
-                                              {it.itemQty != null
-                                                ? it.itemQty
-                                                : pkg.packageQty || 0}
-                                            </strong>
+                                            {pkg.packageQty}
                                           </Typography>
+                                          <IconButton
+                                            size="small"
+                                            onClick={() => {
+                                              setExpandedPackages(prev => {
+                                                const newSet = new Set(prev);
+                                                if (newSet.has(packageKey)) {
+                                                  newSet.delete(packageKey);
+                                                } else {
+                                                  newSet.add(packageKey);
+                                                }
+                                                return newSet;
+                                              });
+                                            }}
+                                            aria-label={isExpanded ? 'Collapse product details' : 'Expand product details'}
+                                            sx={{
+                                              color: pkg.colorCode,
+                                              transform: isExpanded ? 'rotate(180deg)' : 'rotate(0deg)',
+                                              transition: 'transform 180ms ease',
+                                            }}
+                                          >
+                                            <ExpandMoreIcon fontSize="small" />
+                                          </IconButton>
                                         </Box>
-                                      ))}
+                                      </Box>
+
+                                      {/* Package Items */}
+                                      <Collapse in={isExpanded} timeout="auto" unmountOnExit>
+                                        <Box
+                                          sx={{
+                                            px: 1.5,
+                                            pb: 1,
+                                            borderTop: 1,
+                                            borderColor: `${pkg.colorCode}40`,
+                                          }}
+                                        >
+                                          {pkg.items.map((it, iIdx) => (
+                                            <Box
+                                              key={iIdx}
+                                              sx={{
+                                                display: 'flex',
+                                                justifyContent: 'space-between',
+                                                alignItems: 'center',
+                                                gap: 1,
+                                                px: 1,
+                                                py: 0.5,
+                                                mt: 0.5,
+                                                bgcolor: `${pkg.colorCode}15`,
+                                                borderRadius: 1,
+                                              }}
+                                            >
+                                              <Typography
+                                                variant="body2"
+                                                sx={{
+                                                  whiteSpace: 'nowrap',
+                                                  overflow: 'hidden',
+                                                  textOverflow: 'ellipsis',
+                                                  minWidth: 0,
+                                                  flex: 1,
+                                                }}
+                                              >
+                                                {it.name}:{' '}
+                                                <strong>
+                                                  {it.itemQty != null
+                                                    ? it.itemQty
+                                                    : pkg.packageQty || 0}
+                                                </strong>
+                                              </Typography>
+                                            </Box>
+                                          ))}
+                                        </Box>
+                                      </Collapse>
                                     </Box>
-                                  </Box>
-                                ))}
+                                  );
+                                })}
                                 {packages.length === 0 && (
                                   <Box sx={{ px: 2, py: 1 }}>
                                     <Typography
@@ -1275,11 +1309,10 @@ const NewLoadScreen = () => {
                       variant="outlined"
                       sx={{
                         p: 2,
-                        borderRadius: '0 0 8px 8px',
-                        borderColor: '#E6EEF6',
+                        borderRadius: 0,
+                        border: 'none',
                         display: 'flex',
                         flexDirection: 'column',
-                        height: '350px', // Fixed height to match branch cards
                       }}
                     >
                       <Box

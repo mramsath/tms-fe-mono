@@ -360,7 +360,7 @@ export const createBulkTransportOrders = async (transportOrderData) => {
       '/transport-orders/bulk-creation',
       transportOrderData
     );
-    return response.data;
+    return { status: response.status, data: response.data };
   } catch (error) {
     console.error('Error creating bulk transport orders:', error);
     throw error;
@@ -370,10 +370,13 @@ export const createBulkTransportOrders = async (transportOrderData) => {
 export const createBulkTransportOrdersERP = async (transportOrderData) => {
   try {
     const response = await coreApiClient.post(
-      '/transport-orders/erp-order-bulk-insertion',
-      transportOrderData
+      '/transport-orders/erp-order-bulk-insertion?returnResponse=false',
+      transportOrderData,
+      {
+        timeout: 120000, // ⏱️ 120 seconds (change as needed)
+      }
     );
-    return response.data;
+    return { status: response.status, data: response.data };
   } catch (error) {
     console.error('Error creating bulk transport orders:', error);
     throw error;
@@ -399,7 +402,7 @@ export const updateBulkTransportOrders = async (transportOrderData) => {
       '/transport-orders/bulk',
       transportOrderData
     );
-    return response.data;
+    return { status: response.status, data: response.data };
   } catch (error) {
     console.error('Error updating bulk transport orders:', error);
     throw error;

@@ -1,4 +1,4 @@
-import React, { useRef, useState, useCallback } from 'react';
+import React, { useRef, useState, useCallback, useEffect } from 'react';
 import { Paper, Box, Backdrop } from '@mui/material';
 import {
   PaginationComponent,
@@ -87,6 +87,7 @@ import {
   updateAllRoutes as updateAllRoutesService,
 } from './routes-section/services';
 import { set } from 'date-fns';
+import { filterDrivers } from '../../../../services/TransportOrderService';
 
 const RoutesSection = ({
   routes,
@@ -118,6 +119,7 @@ const RoutesSection = ({
   isSavingRoute,
   savingOrderId,
   handleFetchRoutesByDateForDriverAssignment,
+  // drivers = [], // Add drivers list for driver assignment functionality
 }) => {
   const { t } = useTranslation('transportOrder');
   const containerRef = useRef(null);
@@ -211,6 +213,49 @@ const RoutesSection = ({
 
   // Loading state for running scheduler
   const [isRunningScheduler, setIsRunningScheduler] = useState(false);
+
+  // Driver loading state - fetch drivers once at parent level to avoid duplicate calls
+  const [driversLoading, setDriversLoading] = useState(false);
+  const [drivers, setDrivers] = useState([]);
+  // Fetch drivers once on mount (if not provided via props)
+  useEffect(() => {
+    const fetchDrivers = async () => {
+      // Skip if drivers are already provided via props
+      if (drivers && drivers.length > 0) {
+        return;
+      }
+
+      try {
+        setDriversLoading(true);
+        const response = await filterDrivers(
+          { page: 0, size: 1000 },
+          {
+            value: '',
+            allTrue: true,
+            deleted: false,
+          }
+        );
+        if (response && Array.isArray(response.content)) {
+          // Drivers will be set via the prop from parent
+          console.log(
+            'Drivers fetched in RoutesSection:',
+            response.content.length
+          );
+          setDrivers(response.content);
+        } else if (Array.isArray(response)) {
+          console.log('Drivers fetched in RoutesSection:', response.length);
+          setDrivers(response);
+        }
+      } catch (error) {
+        console.error('Error fetching drivers in RoutesSection:', error);
+      } finally {
+        setDriversLoading(false);
+      }
+    };
+
+    fetchDrivers();
+  }, []);
+
   // Wrapper functions for route selection that include snackbar notifications
   const handleToggleRouteSelection = (scheduleId) => {
     baseHandleToggleRouteSelection(
@@ -1310,6 +1355,8 @@ const RoutesSection = ({
                 handleFetchRoutesByDateForDriverAssignment={
                   handleFetchRoutesByDateForDriverAssignment
                 }
+                drivers={drivers}
+                driversLoading={driversLoading}
               />
             ) : (
               <RoutesTable
@@ -1335,6 +1382,8 @@ const RoutesSection = ({
                 isFutureDate={isFutureDate(selectedDate)}
                 isSavingRoute={isSavingRoute}
                 savingOrderId={savingOrderId}
+                drivers={drivers}
+                driversLoading={driversLoading}
               />
             )}
           </Box>
