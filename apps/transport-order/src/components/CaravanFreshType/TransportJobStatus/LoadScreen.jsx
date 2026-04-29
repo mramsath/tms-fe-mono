@@ -441,7 +441,7 @@ const LoadCard = ({
               sx={{
                 flex: '1 1 200px',
                 minWidth: 200,
-                maxWidth: 320,
+                // maxWidth: 320,
                 border: `2px solid ${group.colorCode}`,
                 borderRadius: 2,
                 bgcolor: `${group.colorCode}08`,
@@ -449,19 +449,21 @@ const LoadCard = ({
                 flexDirection: 'column',
               }}
             >
-              <CardContent sx={{ p: '12px !important', flexGrow: 1 }}>
+              <CardContent
+                sx={{ p: '16px 2px 16px 8px!important', flexGrow: 1 }}
+              >
                 <Box
                   display="flex"
                   justifyContent="space-between"
                   alignItems="center"
-                  flexWrap="wrap"
-                  gap={0.5}
+                  // flexWrap="wrap"
+                  // gap={0.5}
                 >
                   <Box
                     display="flex"
                     alignItems="baseline"
                     gap={1}
-                    flexWrap="wrap"
+                    // flexWrap="wrap"
                   >
                     <Typography
                       variant="subtitle2"
@@ -473,7 +475,7 @@ const LoadCard = ({
                     <Typography
                       component="span"
                       sx={{
-                        fontSize: '1rem',
+                        fontSize: '18px',
                         fontWeight: 700,
                         color: group.colorCode,
                         lineHeight: 1.2,
@@ -565,23 +567,23 @@ const LoadCard = ({
           border: '1px solid #276CB9',
         }}
       >
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 1 }}>
+        <Box sx={{ display: 'flex', gap: 1 }}>
           <Typography
             variant="caption"
-            fontSize={'18px'}
+            fontSize="18px"
             fontWeight={600}
             color="#0E4E97"
           >
-            Total
+            Total -
           </Typography>
 
           <Typography
             variant="caption"
-            fontSize={'18px'}
+            fontSize="18px"
             fontWeight={600}
             color="#0E4E97"
           >
-            {/* {itemsTotal ?? 0} */}({itemsCount ?? 0} Crates)
+            {itemsCount ?? 0} Crates
           </Typography>
         </Box>
       </Box>
@@ -1311,7 +1313,7 @@ const LoadScreen = () => {
                 <Typography
                   variant="caption"
                   color="text.secondary"
-                  sx={{ display: 'block', mt: 0.5 }}
+                  sx={{ display: 'block', fontSize: '16px' }}
                 >
                   {branchCountLabel}
                 </Typography>
@@ -1389,34 +1391,9 @@ const LoadScreen = () => {
           pt: 1,
         }}
       >
-        {/* <Box sx={{ position: 'relative', flex: 1 ,mb:2, mt:4 }}>
-             <LinearProgress
-               variant="determinate"
-               value={totalProgress}
-               sx={{
-                 height: 8,
-                 borderRadius: 4,
-                 backgroundColor: totalProgress === 0 ? '#E0E0E0' : '#E3F2FD',
-                 '& .MuiLinearProgress-bar': {
-                   backgroundColor: totalProgress === 100 ? '#4CAF50' : '#2979FF',
-                 },
-               }}
-             />
-             <Typography
-               variant="caption"
-               color="text.secondary"
-               sx={{
-                 position: 'absolute',
-                 top: -20,
-                 right: 0,
-                 fontSize: '12px',
-                 fontWeight: 500
-               }}
-             >
-               {totalProgress}%
-             </Typography>
-           </Box> */}
-        <hr style={{ border: '1px solid #8BC1FD80', margin: '20px 0' }} />
+        <hr
+          style={{ border: '1px solid #8BC1FD80', margin: '0px 0px 20px 0px' }}
+        />
 
         {loading ? (
           <PageLoader
@@ -1424,32 +1401,40 @@ const LoadScreen = () => {
             height="400px"
           />
         ) : segments.length > 0 ? (
-          segments.map((seg, idx) => {
-            const distanceData = segmentsDistance[seg.id] || {};
-            return (
-              <LoadCard
-                key={idx}
-                {...seg}
-                packages={buildOrderPackages(seg.rawOrder, packageDefinitions)}
-                distance={distanceData.distance}
-                duration={distanceData.duration}
-                onConfirm={handleConfirmJob}
-                confirming={confirming}
-                confirmingJobs={confirmingJobs}
-                distanceLoading={distanceLoading}
-                googleMapsEnabled={googleMapsEnabled}
-              />
-            );
-          })
+          <Box
+            sx={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(2, 1fr)', // 👈 2 columns
+              gap: 2,
+            }}
+          >
+            {segments.map((seg, idx) => {
+              const distanceData = segmentsDistance[seg.id] || {};
+
+              return (
+                <LoadCard
+                  key={idx}
+                  {...seg}
+                  packages={buildOrderPackages(
+                    seg.rawOrder,
+                    packageDefinitions
+                  )}
+                  distance={distanceData.distance}
+                  duration={distanceData.duration}
+                  onConfirm={handleConfirmJob}
+                  confirming={confirming}
+                  confirmingJobs={confirmingJobs}
+                  distanceLoading={distanceLoading}
+                  googleMapsEnabled={googleMapsEnabled}
+                />
+              );
+            })}
+          </Box>
         ) : (
           <Typography color="text.secondary">
             No load data available for this job.
           </Typography>
         )}
-
-        {/* <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 2 }}>
-        <Button variant="contained">Print</Button>
-      </Box> */}
       </Box>
 
       {/* Snackbar for error messages */}
