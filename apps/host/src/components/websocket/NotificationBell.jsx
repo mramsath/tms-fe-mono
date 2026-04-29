@@ -48,16 +48,19 @@ const NotificationBell = ({ userInfo }) => {
     etaMinutes: null,
     message: '',
   });
+  const [page, setPage] = useState(0);
+  const [pageSize, setPageSize] = useState(5);
+  const [hasMore, setHasMore] = useState(true);
   const wsUrl = 'https://api.core.dev.tms.kainglobe.com/ws';
 
-  const fetchNotifications = async () => {
+  const fetchNotifications = async (pageNumber = 0, append = false) => {
     try {
       setLoading(true);
       setError(null);
 
       const res = await getAllNotifications({
-        page: 0,
-        size: 10,
+        page: pageNumber,
+        size: pageSize,
         sort: 'createdAt,desc',
       });
 
@@ -67,13 +70,19 @@ const NotificationBell = ({ userInfo }) => {
         id: n.id,
         title: n.title,
         message: n.message,
-        distance: '',
         createdAt: new Date(n.createdAt),
         isRead: n.read,
       }));
 
-      setNotifications(formatted);
-      setNotificationCount(formatted.filter((n) => !n.isRead).length);
+      setNotifications((prev) => {
+        const updated = append ? [...prev, ...formatted] : formatted;
+
+        setNotificationCount(updated.filter((n) => !n.isRead).length);
+
+        return updated;
+      });
+
+      setHasMore(data.length === pageSize); // if less than size → no more data
     } catch (err) {
       console.error(err);
       setError('Failed to load notifications');
@@ -93,8 +102,8 @@ const NotificationBell = ({ userInfo }) => {
 
   useEffect(() => {
     if (userInfo?.email) {
-      fetchNotifications();
-      // fetchUnreadCount();
+      setPage(0);
+      fetchNotifications(0, false);
     }
   }, [userInfo?.email]);
 
@@ -219,11 +228,45 @@ const NotificationBell = ({ userInfo }) => {
 
   const handleOpen = (event) => {
     setAnchorEl(event.currentTarget);
-    fetchNotifications();
+    setPage(0);
+    fetchNotifications(0, false);
+  };
+
+  const handleLoadMore = () => {
+    const nextPage = page + 1;
+    setPage(nextPage);
+    fetchNotifications(nextPage, true);
   };
 
   const handleClose = () => setAnchorEl(null);
 
+  const formatDateLabel = (date) => {
+    const today = new Date();
+    const yesterday = new Date();
+    yesterday.setDate(today.getDate() - 1);
+
+    const isSameDay = (d1, d2) => d1.toDateString() === d2.toDateString();
+
+    if (isSameDay(date, today)) return 'Today';
+    if (isSameDay(date, yesterday)) return 'Yesterday';
+
+    return date.toLocaleDateString();
+  };
+
+  const formatTime = (date) =>
+    date.toLocaleTimeString([], {
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+
+  const groupedNotifications = notifications.reduce((acc, n) => {
+    const key = formatDateLabel(n.createdAt);
+
+    if (!acc[key]) acc[key] = [];
+    acc[key].push(n);
+
+    return acc;
+  }, {});
   return (
     <>
       <Tooltip title="Notifications">
@@ -289,38 +332,52 @@ const NotificationBell = ({ userInfo }) => {
               </Typography>
             </ListItem>
           ) : (
-            notifications.map((n) => (
-              <ListItem
-                key={n.id}
-                disablePadding
-                sx={{ borderBottom: '1px solid #eee' }}
-              >
-                <ListItemButton
-                  onClick={() => handleNotificationSelect(n.id)}
+            Object.entries(groupedNotifications).map(([date, items]) => (
+              <Box key={date}>
+                {/* Date Header */}
+                <Typography
+                  variant="caption"
                   sx={{
-                    width: '100%',
-                    backgroundColor: n.isRead ? 'inherit' : '#f0f8ff',
-                    textAlign: 'left',
+                    px: 2,
+                    py: 1,
+                    display: 'block',
+                    background: '#f5f5f5',
+                    fontWeight: 600,
                   }}
                 >
-                  <ListItemText
-                    primary={`${n.title}${
-                      n.distance ? ` — ${n.distance}` : ''
-                    }`}
-                    secondary={n.message}
-                    primaryTypographyProps={{
-                      fontWeight: n.isRead ? 'normal' : 'bold',
-                    }}
-                  />
-                  <Typography
-                    variant="caption"
-                    sx={{ ml: 1, color: 'text.secondary' }}
-                  >
-                    {n.createdAt.toLocaleTimeString()}
-                  </Typography>
-                </ListItemButton>
-              </ListItem>
+                  {date}
+                </Typography>
+
+                {items.map((n) => (
+                  <ListItem key={n.id} disablePadding>
+                    <ListItemButton
+                      onClick={() => handleNotificationSelect(n.id)}
+                      sx={{
+                        backgroundColor: n.isRead ? 'inherit' : '#f0f8ff',
+                      }}
+                    >
+                      <ListItemText
+                        primary={n.title}
+                        secondary={n.message}
+                        primaryTypographyProps={{
+                          fontWeight: n.isRead ? 'normal' : 'bold',
+                        }}
+                      />
+                      <Typography variant="caption" sx={{ ml: 1 }}>
+                        {formatTime(n.createdAt)}
+                      </Typography>
+                    </ListItemButton>
+                  </ListItem>
+                ))}
+              </Box>
             ))
+          )}
+          {hasMore && !loading && (
+            <Box textAlign="center" p={1}>
+              <Button size="small" onClick={handleLoadMore}>
+                Load More
+              </Button>
+            </Box>
           )}
         </List>
       </Menu>
