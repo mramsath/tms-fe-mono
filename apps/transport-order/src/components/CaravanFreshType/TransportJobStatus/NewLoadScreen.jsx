@@ -1124,7 +1124,7 @@ const NewLoadScreen = () => {
                                           variant="subtitle2"
                                           sx={{
                                             color: pkg.colorCode,
-                                            fontSize: '16px',
+                                            fontSize: '18px',
                                             fontWeight: 600,
                                           }}
                                         >
@@ -1133,7 +1133,7 @@ const NewLoadScreen = () => {
                                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                                           <Typography
                                             sx={{
-                                              fontSize: '1rem',
+                                              fontSize: '1.2rem',
                                               fontWeight: 700,
                                               color: pkg.colorCode,
                                             }}
