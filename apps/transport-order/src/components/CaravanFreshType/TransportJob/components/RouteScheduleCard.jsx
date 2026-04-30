@@ -885,7 +885,7 @@ const RouteScheduleCard = ({
                 maxHeight: 'min(72vh, 640px)',
               }
             : {
-                height: { xs: 280, sm: 300, md: 320 },
+                height: { xs: 360, sm: 380, md: 400 },
               }),
           maxWidth: '100%',
           borderRadius: 3,
@@ -917,7 +917,7 @@ const RouteScheduleCard = ({
         {/* Route header — short label + name */}
         <Box
           sx={{
-            mb: 1,
+            mb: 0.5,
             display: 'flex',
             alignItems: 'flex-start',
             justifyContent: 'space-between',
@@ -1099,201 +1099,13 @@ const RouteScheduleCard = ({
           </Box>
         </Box>
 
-        {/* Branches Section */}
-        <Box
-          sx={{
-            flex: 1,
-            display: 'flex',
-            flexDirection: 'column',
-            minHeight: 0,
-            mb: 1,
-            ...(inlineExpanded && { minHeight: 140 }),
-          }}
-        >
-          <Typography
-            variant="caption"
-            fontWeight="bold"
-            gutterBottom
-            sx={{
-              fontSize: { xs: '0.65rem', sm: '0.68rem', md: '0.7rem' },
-              lineHeight: 1.2,
-            }}
-          >
-            {transportOrders.length > 0
-              ? t('jobPlanner.branches')
-              : 'Associated Branches'}{' '}
-            ({assignedBranchesCount}):
-          </Typography>
-
-          {/* Show branch information only for routes with orders */}
-          {transportOrders.length === 0 ? (
-            <Typography
-              variant="caption"
-              color="text.secondary"
-              sx={{ fontStyle: 'italic', fontSize: '0.65rem' }}
-            >
-              {t('jobPlanner.dropBranchesHere')}
-            </Typography>
-          ) : (
-            <Box
-              sx={{
-                flex: 1,
-                overflow: 'hidden',
-                position: 'relative',
-                ...(inlineExpanded
-                  ? {
-                      minHeight: { xs: 160, sm: 180, md: 200 },
-                      maxHeight: 'min(48vh, 420px)',
-                    }
-                  : {
-                      maxHeight: { xs: 100, sm: 110, md: 120 },
-                      minHeight: { xs: 100, sm: 110, md: 120 },
-                    }),
-              }}
-            >
-              <Box
-                sx={{
-                  overflowY:
-                    inlineExpanded || transportOrders.length > 3
-                      ? 'auto'
-                      : 'visible',
-                  maxHeight: '100%',
-                  height: '100%',
-                  '&::-webkit-scrollbar': {
-                    width: '4px',
-                  },
-                  '&::-webkit-scrollbar-track': {
-                    background: '#f1f1f1',
-                    borderRadius: '2px',
-                  },
-                  '&::-webkit-scrollbar-thumb': {
-                    background: '#c1c1c1',
-                    borderRadius: '2px',
-                  },
-                  '&::-webkit-scrollbar-thumb:hover': {
-                    background: '#a8a8a8',
-                  },
-                }}
-              >
-                {transportOrders.map((transportOrder, index) => (
-                  <Box
-                    key={transportOrder.id}
-                    sx={{
-                      display: 'flex',
-                      alignItems: inlineExpanded ? 'flex-start' : 'center',
-                      gap: 0.5,
-                      position: 'relative',
-                      mb: 0.25,
-                      minHeight: { xs: 32, sm: 36, md: 40 },
-                      ...(!inlineExpanded && {
-                        maxHeight: { xs: 32, sm: 36, md: 40 },
-                      }),
-                    }}
-                  >
-                    {/* Sequence Number */}
-                    <Typography
-                      sx={{
-                        minWidth: { xs: 14, sm: 15, md: 16 },
-                        height: { xs: 14, sm: 15, md: 16 },
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        fontSize: {
-                          xs: '0.55rem',
-                          sm: '0.58rem',
-                          md: '0.6rem',
-                        },
-                        fontWeight: 'bold',
-                        flexShrink: 0,
-                        color: '#4A4A4A',
-                      }}
-                    >
-                      {index + 1}
-                    </Typography>
-                    <Box sx={{ flex: 1 }}>
-                      <TransportOrderItem
-                        transportOrder={transportOrder}
-                        selectedDate={selectedDate}
-                        isSavingRoute={savingOrderId == transportOrder.id}
-                        packageSummaryByBranch={packageSummaryByBranch}
-                      />
-                    </Box>
-                    {/* Only show remove button for editable routes */}
-                    {isRouteEditable() && (
-                      <IconButton
-                        size="small"
-                        color="error"
-                        onClick={() =>
-                          onRemoveTransportOrder(routeId, transportOrder.id)
-                        }
-                        sx={{
-                          ml: 'auto',
-                          bgcolor: 'background.paper',
-                          boxShadow: 1,
-                          width: { xs: 18, sm: 19, md: 20 },
-                          height: { xs: 18, sm: 19, md: 20 },
-                          '&:hover': {
-                            bgcolor: 'error.light',
-                            color: 'error.contrastText',
-                          },
-                        }}
-                      >
-                        <Close sx={{ fontSize: { xs: 10, sm: 11, md: 12 } }} />
-                      </IconButton>
-                    )}
-                  </Box>
-                ))}
-              </Box>
-              {/* Scroll hint when compact list is clipped */}
-              {!inlineExpanded && transportOrders.length > 3 && (
-                <Box
-                  sx={{
-                    position: 'absolute',
-                    bottom: 0,
-                    left: 0,
-                    right: 0,
-                    height: '20px',
-                    background:
-                      'linear-gradient(transparent, rgba(255,255,255,0.8))',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    pointerEvents: 'none',
-                  }}
-                >
-                  <Typography
-                    variant="caption"
-                    sx={{
-                      fontSize: '0.6rem',
-                      color: 'text.secondary',
-                      fontWeight: 'bold',
-                    }}
-                  >
-                    +{transportOrders.length - 3} more
-                  </Typography>
-                </Box>
-              )}
-            </Box>
-          )}
-        </Box>
-
-        {/* Dashed Divider */}
-        <Box
-          sx={{
-            mb: 1,
-            height: '1px',
-            borderTop: '1px dashed',
-            borderColor: 'grey.400',
-          }}
-        />
-
         {/* Vehicle Info Header - Updated to handle both data structures */}
         <Box
           sx={{
             display: 'flex',
             alignItems: 'center',
             gap: 0.5,
-            mb: 1,
+            mb: 0.5,
             flexWrap: 'wrap',
           }}
         >
@@ -1427,6 +1239,204 @@ const RouteScheduleCard = ({
             </>
           )}
         </Box>
+
+        <Box
+          sx={{
+            mb: 1,
+            height: '1px',
+            borderTop: '1px dashed',
+            borderColor: 'grey.400',
+            opacity: 0.6,
+          }}
+        />
+
+        {/* Branches Section */}
+        <Box
+          sx={{
+            flex: 1,
+            display: 'flex',
+            flexDirection: 'column',
+            minHeight: 0,
+            mb: 1,
+            ...(inlineExpanded && { minHeight: 140 }),
+          }}
+        >
+          <Typography
+            variant="caption"
+            fontWeight="bold"
+            gutterBottom
+            sx={{
+              fontSize: { xs: '0.65rem', sm: '0.68rem', md: '0.7rem' },
+              lineHeight: 1.2,
+            }}
+          >
+            {transportOrders.length > 0
+              ? t('jobPlanner.branches')
+              : 'Associated Branches'}{' '}
+            ({assignedBranchesCount}):
+          </Typography>
+
+          {/* Show branch information only for routes with orders */}
+          {transportOrders.length === 0 ? (
+            <Typography
+              variant="caption"
+              color="text.secondary"
+              sx={{ fontStyle: 'italic', fontSize: '0.65rem' }}
+            >
+              {t('jobPlanner.dropBranchesHere')}
+            </Typography>
+          ) : (
+            <Box
+              sx={{
+                flex: 1,
+                overflow: 'hidden',
+                position: 'relative',
+                ...(inlineExpanded
+                  ? {
+                      minHeight: { xs: 160, sm: 180, md: 200 },
+                      maxHeight: 'min(48vh, 420px)',
+                    }
+                  : {
+                      maxHeight: { xs: 180, sm: 190, md: 200 },
+                      minHeight: { xs: 180, sm: 190, md: 200 },
+                    }),
+              }}
+            >
+              <Box
+                sx={{
+                  overflowY:
+                    inlineExpanded || transportOrders.length > 5
+                      ? 'auto'
+                      : 'visible',
+                  maxHeight: '100%',
+                  height: '100%',
+                  '&::-webkit-scrollbar': {
+                    width: '4px',
+                  },
+                  '&::-webkit-scrollbar-track': {
+                    background: '#f1f1f1',
+                    borderRadius: '2px',
+                  },
+                  '&::-webkit-scrollbar-thumb': {
+                    background: '#c1c1c1',
+                    borderRadius: '2px',
+                  },
+                  '&::-webkit-scrollbar-thumb:hover': {
+                    background: '#a8a8a8',
+                  },
+                }}
+              >
+                {transportOrders.map((transportOrder, index) => (
+                  <Box
+                    key={transportOrder.id}
+                    sx={{
+                      display: 'flex',
+                      alignItems: inlineExpanded ? 'flex-start' : 'center',
+                      gap: 0.5,
+                      position: 'relative',
+                      mb: 0.25,
+                      minHeight: { xs: 32, sm: 36, md: 40 },
+                      ...(!inlineExpanded && {
+                        maxHeight: { xs: 32, sm: 36, md: 40 },
+                      }),
+                    }}
+                  >
+                    {/* Sequence Number */}
+                    <Typography
+                      sx={{
+                        minWidth: { xs: 14, sm: 15, md: 16 },
+                        height: { xs: 14, sm: 15, md: 16 },
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        fontSize: {
+                          xs: '0.55rem',
+                          sm: '0.58rem',
+                          md: '0.6rem',
+                        },
+                        fontWeight: 'bold',
+                        flexShrink: 0,
+                        color: '#4A4A4A',
+                      }}
+                    >
+                      {index + 1}
+                    </Typography>
+                    <Box sx={{ flex: 1 }}>
+                      <TransportOrderItem
+                        transportOrder={transportOrder}
+                        selectedDate={selectedDate}
+                        isSavingRoute={savingOrderId == transportOrder.id}
+                        packageSummaryByBranch={packageSummaryByBranch}
+                      />
+                    </Box>
+                    {/* Only show remove button for editable routes */}
+                    {isRouteEditable() && (
+                      <IconButton
+                        size="small"
+                        color="error"
+                        onClick={() =>
+                          onRemoveTransportOrder(routeId, transportOrder.id)
+                        }
+                        sx={{
+                          ml: 'auto',
+                          bgcolor: 'background.paper',
+                          boxShadow: 1,
+                          width: { xs: 18, sm: 19, md: 20 },
+                          height: { xs: 18, sm: 19, md: 20 },
+                          '&:hover': {
+                            bgcolor: 'error.light',
+                            color: 'error.contrastText',
+                          },
+                        }}
+                      >
+                        <Close sx={{ fontSize: { xs: 10, sm: 11, md: 12 } }} />
+                      </IconButton>
+                    )}
+                  </Box>
+                ))}
+              </Box>
+              {/* Scroll hint when compact list is clipped */}
+              {!inlineExpanded && transportOrders.length > 5 && (
+                <Box
+                  sx={{
+                    position: 'absolute',
+                    bottom: 0,
+                    left: 0,
+                    right: 0,
+                    height: '20px',
+                    background:
+                      'linear-gradient(transparent, rgba(255,255,255,0.8))',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    pointerEvents: 'none',
+                  }}
+                >
+                  <Typography
+                    variant="caption"
+                    sx={{
+                      fontSize: '0.6rem',
+                      color: 'text.secondary',
+                      fontWeight: 'bold',
+                    }}
+                  >
+                    +{transportOrders.length - 5} more
+                  </Typography>
+                </Box>
+              )}
+            </Box>
+          )}
+        </Box>
+
+        {/* Dashed Divider */}
+        <Box
+          sx={{
+            mb: 1,
+            height: '1px',
+            borderTop: '1px dashed',
+            borderColor: 'grey.400',
+          }}
+        />
 
         {/* Capacity Section */}
         <Box sx={{ mb: 1 }}>
