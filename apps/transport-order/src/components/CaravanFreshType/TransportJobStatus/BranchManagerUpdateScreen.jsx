@@ -27,6 +27,7 @@ import {
   LocalShipping as LocalShippingIcon,
   LocationOn as LocationOnIcon,
   Person,
+  Refresh as RefreshIcon,
 } from '@mui/icons-material';
 import { Popover } from '@mui/material';
 import { getOrderItemQty } from '../../../utils/transportOrderUtils';
@@ -79,11 +80,13 @@ const BranchManagerUpdateScreen = ({ onBack, userEmail, branchName }) => {
   });
 
   const themeColors = getTenantColors(userEmail);
-
+  const [refreshing, setRefreshing] = useState(false);
   // Fetch Jobs (for the logged in user's branch)
   const fetchJobs = useCallback(async () => {
     if (!branchName) return;
     setLoading(true);
+    setSelectedJob(null);
+    setSelectedOrder(null);
     try {
       const body = {
         allSearchValue: '',
@@ -138,6 +141,30 @@ const BranchManagerUpdateScreen = ({ onBack, userEmail, branchName }) => {
   useEffect(() => {
     fetchJobs();
   }, [fetchJobs]);
+
+  const handleRefresh = async () => {
+    // console.log('Refresh button clicked');
+    setRefreshing(true);
+    try {
+      // console.log('Calling fetchTransportJobs with isRefresh=true');
+      await fetchJobs(); // Pass true to indicate it's a refresh
+      // console.log('Refresh successful');
+      setSnackbar({
+        open: true,
+        message: 'Transport jobs data refreshed successfully',
+        severity: 'success',
+      });
+    } catch (error) {
+      console.error('Refresh failed:', error);
+      setSnackbar({
+        open: true,
+        message: 'Failed to refresh transport jobs data',
+        severity: 'error',
+      });
+    } finally {
+      setRefreshing(false);
+    }
+  };
 
   // Handlers
   const handleDateChange = (newDate) => {
@@ -459,22 +486,6 @@ const BranchManagerUpdateScreen = ({ onBack, userEmail, branchName }) => {
           }}
         >
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-            {/* {onBack && (
-              <IconButton
-                onClick={onBack}
-                size="small"
-                sx={{
-                  backgroundColor:
-                    themeColors?.backgroundSecondary || '#f5f5f5',
-                  '&:hover': {
-                    backgroundColor:
-                      themeColors?.backgroundPrimary || '#e0e0e0',
-                  },
-                }}
-              >
-                <ArrowBackIcon fontSize="small" />
-              </IconButton>
-            )} */}
             <Box>
               <Typography
                 variant="h6"
@@ -495,62 +506,110 @@ const BranchManagerUpdateScreen = ({ onBack, userEmail, branchName }) => {
               </Typography>
             </Box>
           </Box>
-
-          {/* Date Navigation */}
-          <Box
-            sx={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 0.5,
-              backgroundColor: '#F3F4F6',
-              borderRadius: '8px',
-              p: 0.5,
-              border: '1px solid #E5E7EB',
-            }}
-          >
-            <IconButton
+          <Box display={'flex'} gap={1}>
+            <Button
+              variant="outlined"
               size="small"
-              onClick={() => navigateDate('left')}
-              sx={{ color: '#4B5563' }}
+              startIcon={
+                refreshing ? (
+                  <LoadingSpinner
+                    variant="dotted-circle"
+                    size={16}
+                    color={themeColors.primary}
+                    showMessage={false}
+                  />
+                ) : (
+                  <RefreshIcon />
+                )
+              }
+              onClick={handleRefresh}
+              disabled={refreshing}
+              sx={{
+                minWidth: '100px',
+                height: '40px',
+                textTransform: 'none',
+                borderColor: themeColors.primary,
+                color: themeColors.primary,
+                '&:hover': {
+                  borderColor: themeColors.primary,
+                  backgroundColor: `${themeColors.primary}0a`, // very light version of primary for hover
+                },
+              }}
             >
-              <ChevronLeftIcon fontSize="small" />
-            </IconButton>
-
+              {refreshing ? 'Refreshing' : 'Refresh'}
+            </Button>
+            {/* Date Navigation */}
             <Box
-              onClick={handleCalendarClick}
               sx={{
                 display: 'flex',
                 alignItems: 'center',
-                gap: 1,
-                px: 1.5,
-                py: 0.5,
-                cursor: 'pointer',
+                gap: 0.5,
+                backgroundColor: '#F3F4F6',
                 borderRadius: '4px',
-                '&:hover': { backgroundColor: '#E5E7EB' },
+                p: 0.5,
+                border: '1px solid #E5E7EB',
               }}
             >
-              <CalendarTodayIcon
-                sx={{ fontSize: 16, color: themeColors?.primary || '#2563EB' }}
-              />
-              <Typography
-                variant="body2"
-                sx={{ fontWeight: 600, color: '#1F2937' }}
+              <IconButton
+                size="small"
+                onClick={() => navigateDate('left')}
+                sx={{ color: '#4B5563' }}
               >
-                {new Date(selectedDate).toLocaleDateString('en-US', {
-                  month: 'short',
-                  day: 'numeric',
-                  year: 'numeric',
-                })}
-              </Typography>
-            </Box>
+                <ChevronLeftIcon
+                  fontSize="small"
+                  sx={{
+                    color: themeColors?.primary || '#2563EB',
+                  }}
+                />
+              </IconButton>
 
-            <IconButton
-              size="small"
-              onClick={() => navigateDate('right')}
-              sx={{ color: '#4B5563' }}
-            >
-              <ChevronRightIcon fontSize="small" />
-            </IconButton>
+              <Box
+                onClick={handleCalendarClick}
+                sx={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 1,
+                  px: 1.5,
+                  py: 0.5,
+                  cursor: 'pointer',
+                  borderRadius: '4px',
+                  '&:hover': { backgroundColor: '#E5E7EB' },
+                }}
+              >
+                <CalendarTodayIcon
+                  sx={{
+                    fontSize: 16,
+                    color: themeColors?.primary || '#2563EB',
+                  }}
+                />
+                <Typography
+                  variant="body2"
+                  sx={{
+                    fontWeight: 600,
+                    color: themeColors?.primary || '#2563EB',
+                  }}
+                >
+                  {new Date(selectedDate).toLocaleDateString('en-US', {
+                    month: 'short',
+                    day: 'numeric',
+                    year: 'numeric',
+                  })}
+                </Typography>
+              </Box>
+
+              <IconButton
+                size="small"
+                onClick={() => navigateDate('right')}
+                sx={{ color: '#4B5563' }}
+              >
+                <ChevronRightIcon
+                  fontSize="small"
+                  sx={{
+                    color: themeColors?.primary || '#2563EB',
+                  }}
+                />
+              </IconButton>
+            </Box>
           </Box>
         </Box>
 
@@ -731,17 +790,6 @@ const BranchManagerUpdateScreen = ({ onBack, userEmail, branchName }) => {
                         {job.transportOrders?.length || 0} Orders
                       </Typography>
                     </Box>
-                    {job.status && (
-                      <Chip
-                        label={job.status}
-                        size="small"
-                        color={
-                          job.status === 'COMPLETED' ? 'success' : 'primary'
-                        }
-                        variant="outlined"
-                        sx={{ height: '20px', fontSize: '10px' }}
-                      />
-                    )}
                   </Box>
                 </Box>
               ))}
