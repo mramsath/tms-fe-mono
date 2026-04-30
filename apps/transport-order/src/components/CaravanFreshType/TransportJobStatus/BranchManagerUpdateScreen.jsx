@@ -459,22 +459,6 @@ const BranchManagerUpdateScreen = ({ onBack, userEmail, branchName }) => {
           }}
         >
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-            {/* {onBack && (
-              <IconButton
-                onClick={onBack}
-                size="small"
-                sx={{
-                  backgroundColor:
-                    themeColors?.backgroundSecondary || '#f5f5f5',
-                  '&:hover': {
-                    backgroundColor:
-                      themeColors?.backgroundPrimary || '#e0e0e0',
-                  },
-                }}
-              >
-                <ArrowBackIcon fontSize="small" />
-              </IconButton>
-            )} */}
             <Box>
               <Typography
                 variant="h6"
@@ -731,17 +715,6 @@ const BranchManagerUpdateScreen = ({ onBack, userEmail, branchName }) => {
                         {job.transportOrders?.length || 0} Orders
                       </Typography>
                     </Box>
-                    {job.status && (
-                      <Chip
-                        label={job.status}
-                        size="small"
-                        color={
-                          job.status === 'COMPLETED' ? 'success' : 'primary'
-                        }
-                        variant="outlined"
-                        sx={{ height: '20px', fontSize: '10px' }}
-                      />
-                    )}
                   </Box>
                 </Box>
               ))}
