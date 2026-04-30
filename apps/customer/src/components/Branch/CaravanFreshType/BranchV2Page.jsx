@@ -6,6 +6,7 @@ import DeleteForeverIcon from '@mui/icons-material/DeleteForever';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import BranchCard from '../BranchCard';
 import { getTenantColors, LoadingSpinner, PageLoader } from '@tms/shared';
+import WarningAmberIcon from '@mui/icons-material/WarningAmber';
 // Remove BranchSearch import
 // import BranchSearch from './BranchSearch';
 import { useTranslation } from 'react-i18next';
@@ -144,7 +145,7 @@ const Branches = ({
   const [selectedBranches, setSelectedBranches] = useState([]);
   const [isSelectionMode, setIsSelectionMode] = useState(false);
   const [viewMode, setViewMode] = useState('grid');
-
+  const [geofenceWarning, setGeofenceWarning] = useState(false);
   // Pagination states
   const [totalItems, setTotalItems] = useState(0);
   const [currentPage, setCurrentPage] = useState(1);
@@ -241,7 +242,17 @@ const Branches = ({
         const response = await getBranchesByCustomerId(customerId, params);
         setAllBranches(response.content || []);
         setFilteredBranches(response.content || []);
+        const hasMissingGeofence = (response.content || []).some(
+          (branch) => !branch.geofenceId
+        );
 
+        if (hasMissingGeofence) {
+          // show message (choose your method)
+          console.warn("Some branches don't have geofence assigned");
+
+          // Example: if you have a snackbar / alert state
+          setGeofenceWarning(true);
+        }
         // Clear selection when data changes (pagination, search, filter)
         setSelectedBranches([]);
 
@@ -703,8 +714,6 @@ const Branches = ({
     }
   }, [searchQuery, selectedCustomerId, fetchBranches, initialLoadComplete]);
 
-
-
   // Pagination handlers
   const handlePageChange = (newPage) => {
     const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
@@ -859,8 +868,9 @@ const Branches = ({
 
       setSnackbar({
         open: true,
-        message: `${allBranchesForExport.length
-          } branches exported successfully to ${format.toUpperCase()}!`,
+        message: `${
+          allBranchesForExport.length
+        } branches exported successfully to ${format.toUpperCase()}!`,
         severity: 'success',
       });
     } catch (error) {
@@ -991,7 +1001,8 @@ const Branches = ({
       const buffer = await workbook.xlsx.writeBuffer();
       saveAs(
         new Blob([buffer]),
-        `Branch_Upload_Template_Filled_${new Date().toISOString().split('T')[0]
+        `Branch_Upload_Template_Filled_${
+          new Date().toISOString().split('T')[0]
         }.xlsx`
       );
     } catch (error) {
@@ -1079,8 +1090,8 @@ const Branches = ({
       setUploadStatus('error');
       setUploadMessage(
         error.response?.data?.message ||
-        error.message ||
-        'Error saving branches. Please try again.'
+          error.message ||
+          'Error saving branches. Please try again.'
       );
     } finally {
       setUploading(false);
@@ -1242,8 +1253,8 @@ const Branches = ({
       // Always include the field in validation, even if empty
       rowObj[key] =
         idx !== -1 &&
-          editRowData[idx] !== undefined &&
-          editRowData[idx] !== null
+        editRowData[idx] !== undefined &&
+        editRowData[idx] !== null
           ? editRowData[idx]
           : '';
     });
@@ -1415,8 +1426,8 @@ const Branches = ({
       setUploadStatus('error');
       setUploadMessage(
         error.response?.data?.message ||
-        error.message ||
-        'Error saving branches. Please try again.'
+          error.message ||
+          'Error saving branches. Please try again.'
       );
     } finally {
       setUploading(false);
@@ -1529,8 +1540,10 @@ const Branches = ({
           padding: '16px',
           marginTop: '8px',
           borderRadius: '16px',
-          border: `1px solid ${themeColors.borderColor}`, boxShadow: `0 1px 3px ${themeColors.shadowLight || 'rgba(0, 0, 0, 0.1)'
-            }`,
+          border: `1px solid ${themeColors.borderColor}`,
+          boxShadow: `0 1px 3px ${
+            themeColors.shadowLight || 'rgba(0, 0, 0, 0.1)'
+          }`,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
@@ -1589,6 +1602,27 @@ const Branches = ({
               />
             )}
           </Box>
+          {geofenceWarning && (
+            <Box
+              sx={{
+                border: '1px solid #EF5350',
+                backgroundColor: '#FFEBEE',
+                color: '#C62828',
+                px: 2,
+                py: 1,
+                borderRadius: 1,
+                display: 'flex',
+                alignItems: 'center',
+                gap: 1,
+              }}
+            >
+              <WarningAmberIcon sx={{ fontSize: 18 }} />
+
+              <Typography variant="body2" fontWeight={500}>
+                Some branches do not have a geofence assigned.
+              </Typography>
+            </Box>
+          )}
         </Box>
 
         <Box
@@ -1599,18 +1633,18 @@ const Branches = ({
             minWidth: 'fit-content',
           }}
         >
-        <Box
-          sx={{
-            position: 'relative',
-            '& .MuiOutlinedInput-root': {
-              height: {
-                xs: 36,
-                '@media (min-width: 820px) and (max-width: 1180px)': 37,
-                sm: 38,
+          <Box
+            sx={{
+              position: 'relative',
+              '& .MuiOutlinedInput-root': {
+                height: {
+                  xs: 36,
+                  '@media (min-width: 820px) and (max-width: 1180px)': 37,
+                  sm: 38,
+                },
               },
-            },
-          }}
-        >
+            }}
+          >
             <GenericSearch
               onSearch={handleSearchResults}
               placeholder="Search branches..."
@@ -1783,8 +1817,9 @@ const Branches = ({
             themeColors.cardBackground ||
             '#fff',
           borderRadius: '12px',
-          boxShadow: `0 1px 3px ${themeColors.shadowLight || 'rgba(0, 0, 0, 0.1)'
-            }`,
+          boxShadow: `0 1px 3px ${
+            themeColors.shadowLight || 'rgba(0, 0, 0, 0.1)'
+          }`,
           // padding: '16px',
           minHeight: 0, // Important for flex child to shrink
         }}
@@ -1796,8 +1831,9 @@ const Branches = ({
             backgroundColor={themeColors.cardBackground || '#fff'}
             sx={{
               borderRadius: '12px',
-              boxShadow: `0 1px 3px ${themeColors.shadowLight || 'rgba(0, 0, 0, 0.1)'
-                }`,
+              boxShadow: `0 1px 3px ${
+                themeColors.shadowLight || 'rgba(0, 0, 0, 0.1)'
+              }`,
               marginRight: '10px',
             }}
           />
