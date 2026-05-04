@@ -310,7 +310,7 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
     try {
       setVehiclesLoading(true);
 
-      const response = await getAllVehicles({ size: 1000 }); // Load all vehicles
+      const response = await getAllVehicles({ page: 0, size: 1000 }); // Load all vehicles
       // console.log('Vehicles API response (initial load):', response);
 
       if (response && Array.isArray(response.content)) {
