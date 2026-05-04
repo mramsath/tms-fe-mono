@@ -7,18 +7,18 @@
  * @returns {Object} Query parameters object
  */
 export const createPaginationParams = (params = {}) => {
-    const { page = 0, size, sort } = params;
-    const queryParams = { page };
-    
-    if (size !== undefined) {
-        queryParams.size = size;
-    }
-    
-    if (sort) {
-        queryParams.sort = sort;
-    }
+  const { page, size, sort } = params;
+  const queryParams = { page };
 
-    return queryParams;
+  if (size !== undefined) {
+    queryParams.size = size;
+  }
+
+  if (sort) {
+    queryParams.sort = sort;
+  }
+
+  return queryParams;
 };
 
 /**
@@ -27,13 +27,13 @@ export const createPaginationParams = (params = {}) => {
  * @returns {Object} Formatted paginated response data
  */
 export const getPaginatedContent = (response) => {
-    const data = response?.data || {};
-    return {
-        content: data.content || [],
-        totalElements: data.totalElements || 0,
-        currentPage: data.number || 0,
-        totalPages: data.totalPages || 0,
-        first: data.first || false,
-        last: data.last || false
-    };
-}; 
+  const data = response?.data || {};
+  return {
+    content: data.content || [],
+    totalElements: data.totalElements || 0,
+    currentPage: data.number || 0,
+    totalPages: data.totalPages || 0,
+    first: data.first || false,
+    last: data.last || false,
+  };
+};
