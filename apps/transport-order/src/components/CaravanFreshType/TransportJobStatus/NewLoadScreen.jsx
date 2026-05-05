@@ -1124,7 +1124,7 @@ const NewLoadScreen = () => {
                                           variant="subtitle2"
                                           sx={{
                                             color: pkg.colorCode,
-                                            fontSize: '18px',
+                                            fontSize: '15px',
                                             fontWeight: 600,
                                           }}
                                         >
@@ -1133,7 +1133,7 @@ const NewLoadScreen = () => {
                                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                                           <Typography
                                             sx={{
-                                              fontSize: '1.2rem',
+                                              fontSize: '1rem',
                                               fontWeight: 700,
                                               color: pkg.colorCode,
                                             }}
@@ -1412,7 +1412,7 @@ const NewLoadScreen = () => {
         open={snackbar.open}
         autoHideDuration={6000}
         onClose={handleCloseSnackbar}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+        anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
       >
         <Alert
           onClose={handleCloseSnackbar}

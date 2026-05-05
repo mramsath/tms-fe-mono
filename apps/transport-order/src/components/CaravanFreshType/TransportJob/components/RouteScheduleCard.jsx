@@ -936,7 +936,7 @@ const RouteScheduleCard = ({
             <Typography
               variant="caption"
               sx={{
-                fontSize: { xs: '0.6rem', sm: '0.62rem', md: '0.65rem' },
+                fontSize: { xs: '0.7rem', sm: '0.7.2rem', md: '0.75rem' },
                 fontWeight: 700,
                 letterSpacing: '0.06em',
                 textTransform: 'uppercase',
@@ -1120,15 +1120,15 @@ const RouteScheduleCard = ({
               <Typography
                 variant="caption"
                 fontWeight="bold"
-                color="primary"
                 className="vehicle-link"
                 onClick={handleVehicleClick}
                 sx={{
-                  fontSize: { xs: '0.65rem', sm: '0.68rem', md: '0.7rem' },
+                  color: 'info.main',
+                  fontSize: { xs: '0.75rem', sm: '0.8rem', md: '0.85rem' },
                   cursor: 'pointer',
                   textDecoration: 'underline',
                   '&:hover': {
-                    color: 'primary.dark',
+                    color: 'info.dark',
                   },
                 }}
               >
@@ -1167,11 +1167,6 @@ const RouteScheduleCard = ({
             <Typography
               variant="caption"
               fontWeight="bold"
-              color={
-                getDriver() !== 'Unassigned' && getDriver() !== 'N/A'
-                  ? 'primary'
-                  : 'text.primary'
-              }
               className={
                 getDriver() !== 'Unassigned' && getDriver() !== 'N/A'
                   ? 'driver-link'
@@ -1183,7 +1178,11 @@ const RouteScheduleCard = ({
                   : undefined
               }
               sx={{
-                fontSize: '0.7rem',
+                color:
+                  getDriver() !== 'Unassigned' && getDriver() !== 'N/A'
+                    ? 'info.main'
+                    : 'text.primary',
+                fontSize: { xs: '0.75rem', sm: '0.8rem', md: '0.85rem' },
                 cursor:
                   getDriver() !== 'Unassigned' && getDriver() !== 'N/A'
                     ? 'pointer'
@@ -1195,7 +1194,7 @@ const RouteScheduleCard = ({
                 '&:hover':
                   getDriver() !== 'Unassigned' && getDriver() !== 'N/A'
                     ? {
-                        color: 'primary.dark',
+                        color: 'info.dark',
                       }
                     : {},
               }}
