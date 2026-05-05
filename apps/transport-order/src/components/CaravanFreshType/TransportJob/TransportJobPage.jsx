@@ -116,6 +116,7 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
     outlets: false,
   });
   const [activeId, setActiveId] = useState(null);
+  const [refreshing, setRefreshing] = useState(false);
   const [snackbar, setSnackbar] = useState({
     open: false,
     message: '',
@@ -381,7 +382,11 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
   );
 
   const handleFetchRoutesByDate = useCallback(
-    async (date, scheduleTime = selectedScheduleTime) => {
+    async (
+      date,
+      scheduleTime = selectedScheduleTime,
+      suppressErrorSnackbar = false
+    ) => {
       await fetchRoutes({
         date,
         scheduleTime,
@@ -397,14 +402,17 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
           ];
           setAssignedVehicleIds(assignedVehicleIds);
         },
-        onError: () =>
-          handleShowSnackbar({
-            open: true,
-            message:
-              t('jobPlanner.routesApiError') ||
-              'Failed to load routes by date. Please try again.',
-            severity: 'error',
-          }),
+        onError: () => {
+          if (!suppressErrorSnackbar) {
+            handleShowSnackbar({
+              open: true,
+              message:
+                t('jobPlanner.routesApiError') ||
+                'Failed to load routes by date. Please try again.',
+              severity: 'error',
+            });
+          }
+        },
       });
     },
     [t, handleShowSnackbar, fetchRoutes, selectedScheduleTime]
@@ -416,6 +424,25 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
       await fetchInitialVehicles();
     },
     [handleFetchRoutesByDate, fetchInitialVehicles]
+  );
+
+  // Handle refresh - refetch only transport job routes for current selected date
+  const handleRefresh = useCallback(
+    async () => {
+      try {
+        setRefreshing(true);
+        await handleFetchRoutesByDate(
+          selectedDate,
+          selectedScheduleTime,
+          true
+        );
+      } catch (error) {
+        console.error('Error refreshing transport job routes:', error);
+      } finally {
+        setRefreshing(false);
+      }
+    },
+    [selectedDate, selectedScheduleTime, handleFetchRoutesByDate]
   );
 
   // Date filter navigation functions (for main date filter)
@@ -2245,8 +2272,10 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
                 manuallyModifiedRoutes={manuallyModifiedRoutes}
                 onManuallyModifiedRoutesChange={setManuallyModifiedRoutes}
                 routesLoading={routesDateLoading}
+                refreshing={refreshing}
                 userEmail={userEmail}
                 onFetchRoutesByDate={handleFetchRoutesByDate}
+                onRefresh={handleRefresh}
                 onAutoAssignOrders={handleAutoAssignOrders}
                 onNavigateToJobStatus={onNavigateToJobStatus}
                 showOutletsSection={showOutletsSection}
