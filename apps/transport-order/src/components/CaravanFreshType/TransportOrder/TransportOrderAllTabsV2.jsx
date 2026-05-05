@@ -85,7 +85,7 @@ import { getTenantColors } from '@tms/shared';
 import OrderExcelErpModal from './OrderExcelErpModal';
 import OrderExcelErpTable from './OrderExcelErpTable';
 import PackingPlanningScreen from './PackingPlanningScreen';
-const TransportOrderAllTabs = ({ userEmail }) => {
+const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
   // Transport order export configuration
   const orderExportHeaders = [
     'orderNumber',
@@ -3432,17 +3432,20 @@ const TransportOrderAllTabs = ({ userEmail }) => {
 
       // 👇 Fallback after retries failed
       if ([502, 503, 504].includes(status)) {
-        setSnackbar({
-          open: true,
-          message:
-            'Request is taking longer than expected. Please check Transport Job Page shortly.',
-          severity: 'warning',
-        });
+        // setSnackbar({
+        //   open: true,
+        //   message:
+        //     'Request is taking longer than expected. Please check Transport Job Page shortly.',
+        //   severity: 'warning',
+        // });
 
         // Optional: try to sync UI with backend
-        fetchTransportOrders();
+        // fetchTransportOrders();
 
         handleModalCloseERP();
+        if (onNavigateToJob) {
+          onNavigateToJob();
+        }
         return;
       }
 
