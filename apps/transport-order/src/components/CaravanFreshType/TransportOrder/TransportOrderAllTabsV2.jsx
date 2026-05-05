@@ -3065,7 +3065,12 @@ const TransportOrderAllTabs = ({ userEmail }) => {
         ? await updateBulkTransportOrders(jsonData)
         : await createBulkTransportOrders(jsonData);
 
-      if (res && res.status >= 200 && res.status < 300 && (!res.data || !res.data.error)) {
+      if (
+        res &&
+        res.status >= 200 &&
+        res.status < 300 &&
+        (!res.data || !res.data.error)
+      ) {
         setSnackbar({
           open: true,
           message: hasUpdates
@@ -3311,7 +3316,12 @@ const TransportOrderAllTabs = ({ userEmail }) => {
         ? await updateBulkTransportOrders(jsonData)
         : await createBulkTransportOrdersERP(jsonData);
 
-      if (res && res.status >= 200 && res.status < 300 && (!res.data || !res.data.error)) {
+      if (
+        res &&
+        res.status >= 200 &&
+        res.status < 300 &&
+        (!res.data || !res.data.error)
+      ) {
         setSnackbar({
           open: true,
           message: hasUpdates
@@ -3390,7 +3400,12 @@ const TransportOrderAllTabs = ({ userEmail }) => {
         routeScheduleTime: erpMeta?.shiftName || '',
       }));
       const res = await createBulkTransportOrdersERP(enrichedOrdersPayload);
-      if (res && res.status >= 200 && res.status < 300 && (!res.data || !res.data.error)) {
+      if (
+        res &&
+        res.status >= 200 &&
+        res.status < 300 &&
+        (!res.data || !res.data.error)
+      ) {
         setSnackbar({
           open: true,
           message: 'Transport order created successfully',
@@ -3413,13 +3428,30 @@ const TransportOrderAllTabs = ({ userEmail }) => {
         });
       }
     } catch (error) {
+      const status = error.response?.status;
+
+      // 👇 Fallback after retries failed
+      if ([502, 503, 504].includes(status)) {
+        setSnackbar({
+          open: true,
+          message:
+            'Request is taking longer than expected. Please check Transport Job Page shortly.',
+          severity: 'warning',
+        });
+
+        // Optional: try to sync UI with backend
+        fetchTransportOrders();
+
+        handleModalCloseERP();
+        return;
+      }
+
+      // Normal errors
       const message =
         error.response?.data?.message ||
-        error.message ||
         'Bulk transport order creation failed.';
+
       setSnackbar({ open: true, message, severity: 'error' });
-    } finally {
-      setUploading(false);
     }
   };
 
