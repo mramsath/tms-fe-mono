@@ -102,6 +102,8 @@ const RoutesSection = ({
   availableTransportOrders,
   onDateChange,
   routesLoading, // Add loading state for routes date filtering
+  refreshing,
+  onRefresh,
   onFetchRoutesByDate, // Add callback to fetch routes by date
   onAutoAssignOrders, // Add callback to handle auto-assignment of orders to routes
   userEmail,
@@ -1304,6 +1306,9 @@ const RoutesSection = ({
           onViewModeChange={setViewMode}
           scheduleTime={scheduleTime}
           setScheduleTime={setScheduleTime}
+          onRefresh={onRefresh}
+          refreshing={refreshing}
+          routesLoading={routesLoading}
         />
 
         <Box

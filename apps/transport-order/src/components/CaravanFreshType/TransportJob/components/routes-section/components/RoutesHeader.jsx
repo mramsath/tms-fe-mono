@@ -61,6 +61,9 @@ export default function RoutesHeader({
   executeRoutesLabel,
   onExecuteRoutes,
   isExecutingRoutes,
+  refreshing,
+  routesLoading,
+  onRefresh,
   hasSelectedOverloadedRoutes,
   onCreateRoute,
   // Run scheduler
@@ -219,6 +222,9 @@ export default function RoutesHeader({
           executeRoutesLabel={executeRoutesLabel}
           onExecuteRoutes={onExecuteRoutes}
           isExecutingRoutes={isExecutingRoutes}
+          refreshing={refreshing}
+          routesLoading={routesLoading}
+          onRefresh={onRefresh}
           hasSelectedOverloadedRoutes={hasSelectedOverloadedRoutes}
           onCreateRoute={onCreateRoute}
           showOutletsSection={showOutletsSection}
@@ -478,6 +484,9 @@ export default function RoutesHeader({
           executeRoutesLabel={executeRoutesLabel}
           onExecuteRoutes={onExecuteRoutes}
           isExecutingRoutes={isExecutingRoutes}
+          refreshing={refreshing}
+          routesLoading={routesLoading}
+          onRefresh={onRefresh}
           hasSelectedOverloadedRoutes={hasSelectedOverloadedRoutes}
           onCreateRoute={onCreateRoute}
           showOutletsSection={showOutletsSection}
