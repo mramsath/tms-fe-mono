@@ -276,7 +276,6 @@ const NotificationBell = ({ userInfo }) => {
           </Badge>
         </IconButton>
       </Tooltip>
-
       <Menu
         anchorEl={anchorEl}
         open={Boolean(anchorEl)}
@@ -285,12 +284,25 @@ const NotificationBell = ({ userInfo }) => {
           elevation: 4,
           sx: {
             width: 350,
-            maxHeight: 400,
+            height: 400,
             mt: 1.5,
             borderRadius: 2,
+            display: 'flex',
+            flexDirection: 'column',
+            overflow: 'hidden',
+          },
+        }}
+        MenuListProps={{
+          disablePadding: true,
+          sx: {
+            p: 0,
+            display: 'flex', // ✅ IMPORTANT
+            flexDirection: 'column', // ✅ IMPORTANT
+            height: '100%', // ✅ IMPORTANT
           },
         }}
       >
+        {/* 🔹 HEADER (fixed) */}
         <Box
           sx={{
             p: 2,
@@ -298,7 +310,7 @@ const NotificationBell = ({ userInfo }) => {
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            gap: 1,
+            flexShrink: 0,
           }}
         >
           <Typography variant="subtitle1" fontWeight="bold">
@@ -306,7 +318,6 @@ const NotificationBell = ({ userInfo }) => {
           </Typography>
           <Button
             size="small"
-            color="primary"
             onClick={handleMarkAllAsRead}
             disabled={notificationCount === 0 || loading}
           >
@@ -314,72 +325,85 @@ const NotificationBell = ({ userInfo }) => {
           </Button>
         </Box>
 
-        <List sx={{ p: 0 }}>
-          {loading ? (
-            <ListItem sx={{ justifyContent: 'center', py: 3 }}>
-              <CircularProgress size={24} />
-            </ListItem>
-          ) : error ? (
-            <ListItem sx={{ justifyContent: 'center', py: 3 }}>
-              <Typography variant="body2" color="error">
-                {error}
-              </Typography>
-            </ListItem>
-          ) : notifications.length === 0 ? (
-            <ListItem sx={{ justifyContent: 'center', py: 3 }}>
-              <Typography variant="body2" color="text.secondary">
-                No notifications
-              </Typography>
-            </ListItem>
-          ) : (
-            Object.entries(groupedNotifications).map(([date, items]) => (
-              <Box key={date}>
-                {/* Date Header */}
-                <Typography
-                  variant="caption"
-                  sx={{
-                    px: 2,
-                    py: 1,
-                    display: 'block',
-                    background: '#f5f5f5',
-                    fontWeight: 600,
-                  }}
-                >
-                  {date}
-                </Typography>
+        {/* 🔹 SCROLLABLE CONTENT */}
+        <Box
+          sx={{
+            flex: 1,
+            overflowY: 'auto',
+            minHeight: 0,
+          }}
+        >
+          <List sx={{ p: 0 }}>
+            {loading ? (
+              <ListItem sx={{ justifyContent: 'center', py: 3 }}>
+                <CircularProgress size={24} />
+              </ListItem>
+            ) : error ? (
+              <ListItem sx={{ justifyContent: 'center', py: 3 }}>
+                <Typography color="error">{error}</Typography>
+              </ListItem>
+            ) : notifications.length === 0 ? (
+              <ListItem sx={{ justifyContent: 'center', py: 3 }}>
+                <Typography color="text.secondary">No notifications</Typography>
+              </ListItem>
+            ) : (
+              Object.entries(groupedNotifications).map(([date, items]) => (
+                <Box key={date}>
+                  <Typography
+                    variant="caption"
+                    sx={{
+                      px: 2,
+                      py: 1,
+                      display: 'block',
+                      background: '#f5f5f5',
+                      fontWeight: 600,
+                    }}
+                  >
+                    {date}
+                  </Typography>
 
-                {items.map((n) => (
-                  <ListItem key={n.id} disablePadding>
-                    <ListItemButton
-                      onClick={() => handleNotificationSelect(n.id)}
-                      sx={{
-                        backgroundColor: n.isRead ? 'inherit' : '#f0f8ff',
-                      }}
-                    >
-                      <ListItemText
-                        primary={n.title}
-                        secondary={n.message}
-                        primaryTypographyProps={{
-                          fontWeight: n.isRead ? 'normal' : 'bold',
+                  {items.map((n) => (
+                    <ListItem key={n.id} disablePadding>
+                      <ListItemButton
+                        onClick={() => handleNotificationSelect(n.id)}
+                        sx={{
+                          backgroundColor: n.isRead ? 'inherit' : '#f0f8ff',
                         }}
-                      />
-                      <Typography variant="caption" sx={{ ml: 1 }}>
-                        {formatTime(n.createdAt)}
-                      </Typography>
-                    </ListItemButton>
-                  </ListItem>
-                ))}
-              </Box>
-            ))
-          )}
-          {hasMore && !loading && (
-            <Box textAlign="center" p={1}>
-              <Button size="small" onClick={handleLoadMore}>
-                Load More
-              </Button>
-            </Box>
-          )}
-        </List>
+                      >
+                        <ListItemText
+                          primary={n.title}
+                          secondary={n.message}
+                          primaryTypographyProps={{
+                            fontWeight: n.isRead ? 'normal' : 'bold',
+                          }}
+                        />
+                        <Typography variant="caption" sx={{ ml: 1 }}>
+                          {formatTime(n.createdAt)}
+                        </Typography>
+                      </ListItemButton>
+                    </ListItem>
+                  ))}
+                </Box>
+              ))
+            )}
+          </List>
+        </Box>
+
+        {/* 🔹 FOOTER (fixed) */}
+        {hasMore && (
+          <Box
+            sx={{
+              p: 1,
+              borderTop: '1px solid #ddd',
+              textAlign: 'center',
+              flexShrink: 0,
+            }}
+          >
+            <Button size="small" onClick={handleLoadMore} disabled={loading}>
+              Load More
+            </Button>
+          </Box>
+        )}
       </Menu>
 
       <Dialog
