@@ -1,7 +1,8 @@
 import React from 'react';
 import { Box, Button, Tooltip } from '@mui/material';
-import { GenericSearch, SplitButton } from '@tms/shared';
+import { GenericSearch, SplitButton, LoadingSpinner } from '@tms/shared';
 import { useTranslation } from 'react-i18next';
+import RefreshIcon from '@mui/icons-material/Refresh';
 import DatePickerSection from './DatePickerSection';
 
 export default function RoutesActionButtons({
@@ -10,6 +11,9 @@ export default function RoutesActionButtons({
   selectedDate,
   isPastDate,
   isToday,
+  refreshing,
+  routesLoading,
+  onRefresh,
   // For today/future dates
   hasPendingChanges,
   hasOverloadedRoutes,
@@ -112,6 +116,38 @@ export default function RoutesActionButtons({
           isMobile={false}
         />
       </Box> */}
+
+      <Button
+        variant="outlined"
+        size="small"
+        startIcon={
+          refreshing ? (
+            <LoadingSpinner
+              variant="dotted-circle"
+              size={18}
+              color="primary"
+              showMessage={false}
+            />
+          ) : (
+            <RefreshIcon sx={{ fontSize: 18 }} />
+          )
+        }
+        onClick={onRefresh}
+        disabled={refreshing || isExecutingRoutes || routesLoading}
+        sx={{
+          color: 'primary.main',
+          borderColor: 'primary.main',
+          textTransform: 'none',
+          minWidth: 100,
+          height: 36,
+          '&:disabled': {
+            color: 'rgba(0, 0, 0, 0.26)',
+            borderColor: 'rgba(0, 0, 0, 0.12)',
+          },
+        }}
+      >
+        {'Refresh'}
+      </Button>
 
       {/* Date Picker - always shown directly left of Execute button */}
       <DatePickerSection
