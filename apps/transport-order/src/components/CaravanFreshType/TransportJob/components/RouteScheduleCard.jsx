@@ -1104,139 +1104,167 @@ const RouteScheduleCard = ({
           sx={{
             display: 'flex',
             alignItems: 'center',
+            justifyContent: 'space-between',
             gap: 0.5,
             mb: 0.5,
             flexWrap: 'wrap',
           }}
         >
-          {getVehicleNo() && getVehicleNo() !== 'N/A' ? (
+          <Box
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 0.5,
+              flexWrap: 'wrap',
+            }}
+          >
+            {getVehicleNo() && getVehicleNo() !== 'N/A' ? (
+              <Tooltip
+                title={
+                  t('jobPlanner.clickToViewVehicle') ||
+                  'Click to view vehicle details'
+                }
+                arrow
+              >
+                <Typography
+                  variant="caption"
+                  fontWeight="bold"
+                  className="vehicle-link"
+                  onClick={handleVehicleClick}
+                  sx={{
+                    color: 'info.main',
+                    fontSize: { xs: '0.75rem', sm: '0.8rem', md: '0.85rem' },
+                    cursor: 'pointer',
+                    textDecoration: 'underline',
+                    '&:hover': {
+                      color: 'info.dark',
+                    },
+                  }}
+                >
+                  {getVehicleNo()}
+                </Typography>
+              </Tooltip>
+            ) : (
+              <Typography
+                variant="caption"
+                fontWeight="bold"
+                color="text.secondary"
+                sx={{ fontSize: '0.7rem' }}
+              >
+                {getVehicleNo()}
+              </Typography>
+            )}
+            <Typography
+              variant="caption"
+              color="text.secondary"
+              sx={{ fontSize: '0.7rem' }}
+            >
+              |
+            </Typography>
             <Tooltip
               title={
-                t('jobPlanner.clickToViewVehicle') ||
-                'Click to view vehicle details'
+                getDriver() !== 'Unassigned' && getDriver() !== 'N/A'
+                  ? (t('jobPlanner.clickToViewDriver') ||
+                      'Click to view driver details') +
+                    (getDriver() !== getFormattedDriverName()
+                      ? ` (${getDriver()})`
+                      : '')
+                  : ''
               }
               arrow
             >
               <Typography
                 variant="caption"
                 fontWeight="bold"
-                className="vehicle-link"
-                onClick={handleVehicleClick}
+                className={
+                  getDriver() !== 'Unassigned' && getDriver() !== 'N/A'
+                    ? 'driver-link'
+                    : ''
+                }
+                onClick={
+                  getDriver() !== 'Unassigned' && getDriver() !== 'N/A'
+                    ? handleDriverClick
+                    : undefined
+                }
                 sx={{
-                  color: 'info.main',
+                  color:
+                    getDriver() !== 'Unassigned' && getDriver() !== 'N/A'
+                      ? 'info.main'
+                      : 'text.primary',
                   fontSize: { xs: '0.75rem', sm: '0.8rem', md: '0.85rem' },
-                  cursor: 'pointer',
-                  textDecoration: 'underline',
-                  '&:hover': {
-                    color: 'info.dark',
-                  },
+                  cursor:
+                    getDriver() !== 'Unassigned' && getDriver() !== 'N/A'
+                      ? 'pointer'
+                      : 'default',
+                  textDecoration:
+                    getDriver() !== 'Unassigned' && getDriver() !== 'N/A'
+                      ? 'underline'
+                      : 'none',
+                  '&:hover':
+                    getDriver() !== 'Unassigned' && getDriver() !== 'N/A'
+                      ? {
+                          color: 'info.dark',
+                        }
+                      : {},
                 }}
               >
-                {getVehicleNo()}
+                {getFormattedDriverName()}
               </Typography>
             </Tooltip>
-          ) : (
-            <Typography
-              variant="caption"
-              fontWeight="bold"
-              color="text.secondary"
-              sx={{ fontSize: '0.7rem' }}
-            >
-              {getVehicleNo()}
-            </Typography>
-          )}
+            {/* Show inactive status and past date status */}
+            {!isRouteActive() && (
+              <>
+                <Typography
+                  variant="caption"
+                  color="text.secondary"
+                  sx={{ fontSize: '0.7rem' }}
+                >
+                  |
+                </Typography>
+                <Typography
+                  variant="caption"
+                  color="error"
+                  sx={{ fontSize: '0.7rem', fontWeight: 'bold' }}
+                >
+                  {t('jobPlanner.inactive')}
+                </Typography>
+              </>
+            )}
+            {isRouteFromPastDate() && (
+              <>
+                <Typography
+                  variant="caption"
+                  color="text.secondary"
+                  sx={{ fontSize: '0.7rem' }}
+                ></Typography>
+                <Typography
+                  variant="caption"
+                  color="warning.main"
+                  sx={{ fontSize: '0.7rem', fontWeight: 'bold' }}
+                >
+                  {/* {t('jobPlanner.pastDate') || 'Past Date'} */}
+                </Typography>
+              </>
+            )}
+          </Box>
+
+          {/* Total Count Badge - Right Aligned */}
           <Typography
             variant="caption"
-            color="text.secondary"
-            sx={{ fontSize: '0.7rem' }}
+            fontWeight="bold"
+            sx={{
+              color: 'white',
+              fontSize: { xs: '0.65rem', sm: '0.68rem', md: '0.7rem' },
+              backgroundColor: 'info.light',
+              px: 0.75,
+              py: 0.25,
+              borderRadius: 0.5,
+              flexShrink: 0,
+              lineHeight: 1.2,
+            }}
           >
-            |
+            {totalItems}
           </Typography>
-          <Tooltip
-            title={
-              getDriver() !== 'Unassigned' && getDriver() !== 'N/A'
-                ? (t('jobPlanner.clickToViewDriver') ||
-                    'Click to view driver details') +
-                  (getDriver() !== getFormattedDriverName()
-                    ? ` (${getDriver()})`
-                    : '')
-                : ''
-            }
-            arrow
-          >
-            <Typography
-              variant="caption"
-              fontWeight="bold"
-              className={
-                getDriver() !== 'Unassigned' && getDriver() !== 'N/A'
-                  ? 'driver-link'
-                  : ''
-              }
-              onClick={
-                getDriver() !== 'Unassigned' && getDriver() !== 'N/A'
-                  ? handleDriverClick
-                  : undefined
-              }
-              sx={{
-                color:
-                  getDriver() !== 'Unassigned' && getDriver() !== 'N/A'
-                    ? 'info.main'
-                    : 'text.primary',
-                fontSize: { xs: '0.75rem', sm: '0.8rem', md: '0.85rem' },
-                cursor:
-                  getDriver() !== 'Unassigned' && getDriver() !== 'N/A'
-                    ? 'pointer'
-                    : 'default',
-                textDecoration:
-                  getDriver() !== 'Unassigned' && getDriver() !== 'N/A'
-                    ? 'underline'
-                    : 'none',
-                '&:hover':
-                  getDriver() !== 'Unassigned' && getDriver() !== 'N/A'
-                    ? {
-                        color: 'info.dark',
-                      }
-                    : {},
-              }}
-            >
-              {getFormattedDriverName()}
-            </Typography>
-          </Tooltip>
-          {/* Show inactive status and past date status */}
-          {!isRouteActive() && (
-            <>
-              <Typography
-                variant="caption"
-                color="text.secondary"
-                sx={{ fontSize: '0.7rem' }}
-              >
-                |
-              </Typography>
-              <Typography
-                variant="caption"
-                color="error"
-                sx={{ fontSize: '0.7rem', fontWeight: 'bold' }}
-              >
-                {t('jobPlanner.inactive')}
-              </Typography>
-            </>
-          )}
-          {isRouteFromPastDate() && (
-            <>
-              <Typography
-                variant="caption"
-                color="text.secondary"
-                sx={{ fontSize: '0.7rem' }}
-              ></Typography>
-              <Typography
-                variant="caption"
-                color="warning.main"
-                sx={{ fontSize: '0.7rem', fontWeight: 'bold' }}
-              >
-                {/* {t('jobPlanner.pastDate') || 'Past Date'} */}
-              </Typography>
-            </>
-          )}
         </Box>
 
         <Box
