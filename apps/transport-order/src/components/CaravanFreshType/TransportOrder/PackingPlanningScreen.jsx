@@ -254,8 +254,8 @@ const PackingPlanningScreen = ({
       setLoading(true);
       try {
         const [pkgRes, prodPkgRes] = await Promise.all([
-          getAllPackageTypes({ page: 0, size: 9999 }),
-          getAllProducts({ page: 0, size: 9999 }),
+          getAllPackageTypes(),
+          getAllProducts(),
         ]);
 
         if (!cancelled) {
@@ -296,7 +296,12 @@ const PackingPlanningScreen = ({
 
   const mergedRawData = useMemo(() => {
     return rawData.map((row) => {
-      const shift = (row.shiftName || row.routeScheduleTime || erpMeta?.shiftName || '')
+      const shift = (
+        row.shiftName ||
+        row.routeScheduleTime ||
+        erpMeta?.shiftName ||
+        ''
+      )
         .toString()
         .trim()
         .toUpperCase();
@@ -591,7 +596,8 @@ const PackingPlanningScreen = ({
               {(selectedBranchPlan.byPackageType || []).map((group) => {
                 const typeKey = String(group.packageTypeId ?? group.type);
                 const isExpanded = expandedType === typeKey;
-                const packageCount = group.totalContainers || group.containers?.length || 0;
+                const packageCount =
+                  group.totalContainers || group.containers?.length || 0;
                 const otherPackageTypes = (
                   selectedBranchPlan.byPackageType || []
                 ).filter((g) => String(g.packageTypeId ?? g.type) !== typeKey);
@@ -719,7 +725,8 @@ const PackingPlanningScreen = ({
           <Grid container spacing={2}>
             {byBranch.map((branch) => {
               const totalPackages = (branch.byPackageType || []).reduce(
-                (sum, g) => sum + (g.totalContainers || g.containers?.length || 0),
+                (sum, g) =>
+                  sum + (g.totalContainers || g.containers?.length || 0),
                 0
               );
 

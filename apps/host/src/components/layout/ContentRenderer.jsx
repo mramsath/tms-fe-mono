@@ -470,12 +470,22 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
                 token={token}
                 keycloak={keycloak}
                 userEmail={userInfo.email}
+                onNavigateToJob={() => {
+                  if (window.setActiveTab) {
+                    window.setActiveTab('Transport Jobs');
+                  }
+                }}
               />
             ) : (
               <RemoteTransportOrderPage
                 token={token}
                 keycloak={keycloak}
                 userEmail={userInfo.email}
+                onNavigateToJob={() => {
+                  if (window.setActiveTab) {
+                    window.setActiveTab('Transport Jobs');
+                  }
+                }}
               />
             )}
           </Suspense>
