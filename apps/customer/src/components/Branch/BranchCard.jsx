@@ -95,7 +95,7 @@ const BranchCard = ({
           {branch.branchName}
         </Typography>
         {/* 🔴 Red dot */}
-        {!branch.addressDTO && (
+        {!branch.geofenceId && (
           <Box
             sx={{
               width: 8,
