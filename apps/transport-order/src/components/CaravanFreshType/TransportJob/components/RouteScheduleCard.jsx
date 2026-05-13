@@ -1280,11 +1280,11 @@ const RouteScheduleCard = ({
         {/* Branches Section */}
         <Box
           sx={{
-            flex: 1,
             display: 'flex',
             flexDirection: 'column',
             minHeight: 0,
             mb: 1,
+            maxHeight: inlineExpanded ? 'min(48vh, 420px)' : { xs: 200, sm: 210, md: 220 },
             ...(inlineExpanded && { minHeight: 140 }),
           }}
         >
