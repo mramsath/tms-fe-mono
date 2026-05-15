@@ -33,7 +33,14 @@ export const getAllNotifications = async (params = {}) => {
 export const getUnreadNotificationCount = async () => {
   try {
     const response = await adminApiClient.get('/notifications/count/unread');
-    return response.data.count || 0;
+    const data = response.data;
+    if (typeof data === 'number') {
+      return data;
+    }
+    if (data && typeof data === 'object') {
+      return data.count ?? data.unreadCount ?? 0;
+    }
+    return 0;
   } catch (error) {
     console.error('Error fetching unread notification count:', error);
     throw error;
