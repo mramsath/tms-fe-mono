@@ -76,24 +76,56 @@ export const buildAdminNotificationTopics = (userInfo) => {
 };
 
 /**
- * Core service topics for live arrival / factory-entered events.
+ * Core publishes PRE_ARRIVAL to /topic/arrival/{branchName} using the exact DB branch name.
+ * Subscribe to every common casing variant of the JWT branch_name claim.
  */
 export const buildCoreArrivalTopics = (userInfo) => {
+  const topics = new Set(['/topic/arrival']);
+
   const branchNameRaw = userInfo?.branchName;
   if (branchNameRaw) {
-    const arrivalBranchName = toProperCaseBranchName(branchNameRaw);
-    const slug = slugifyBranchName(branchNameRaw);
-    return [
-      `/topic/arrival/${arrivalBranchName}`,
-      `/topic/${slug}/factory-entered`,
-    ];
+    const trimmed = branchNameRaw.trim();
+    const properCase = toProperCaseBranchName(trimmed);
+    const upper = trimmed.toUpperCase();
+    const lower = trimmed.toLowerCase();
+    const slug = slugifyBranchName(trimmed);
+
+    topics.add(`/topic/arrival/${trimmed}`);
+    if (properCase && properCase !== trimmed) {
+      topics.add(`/topic/arrival/${properCase}`);
+    }
+    if (upper !== trimmed) {
+      topics.add(`/topic/arrival/${upper}`);
+    }
+    if (lower !== trimmed && lower !== upper) {
+      topics.add(`/topic/arrival/${lower}`);
+    }
+    if (slug) {
+      topics.add(`/topic/${slug}/factory-entered`);
+    }
+  } else {
+    topics.add('/topic/admin/factory-entered');
   }
-  return ['/topic/admin/factory-entered'];
+
+  return [...topics];
 };
 
-export const isPersistentNotificationPayload = (payload) =>
-  payload != null &&
-  payload.id != null &&
-  (payload.title != null || payload.message != null) &&
-  payload.jobId == null &&
-  payload.eventType == null;
+/** Admin persistent notification (factory exit, pre-arrival, destination reached, …) */
+export const isPersistentNotificationPayload = (payload) => {
+  if (payload == null) {
+    return false;
+  }
+  if (payload.eventType != null || payload.jobId != null) {
+    return false;
+  }
+  return payload.id != null && (payload.title != null || payload.message != null);
+};
+
+/** Core {@link PreArrivalNotification} from TransportJobMonitor */
+export const isPreArrivalPayload = (payload) =>
+  payload != null && payload.eventType === 'PRE_ARRIVAL';
+
+export const buildPreArrivalTitle = (etaMinutes) => {
+  const mins = etaMinutes ?? '?';
+  return `Vehicle Approaching (${mins} mins)`;
+};

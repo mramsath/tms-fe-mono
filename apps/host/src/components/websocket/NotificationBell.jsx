@@ -31,9 +31,11 @@ import {
 import {
   buildAdminNotificationTopics,
   buildCoreArrivalTopics,
+  buildPreArrivalTitle,
   getAdminWsUrl,
   getCoreWsUrl,
   isPersistentNotificationPayload,
+  isPreArrivalPayload,
 } from '../../utils/notificationWebSocketUtils';
 
 const formatPersistentNotification = (n) => ({
@@ -118,55 +120,69 @@ const NotificationBell = ({ userInfo }) => {
     [fetchUnreadCount]
   );
 
-  const handleCoreArrivalNotification = useCallback((notification) => {
-    let title = '';
-    let message = '';
-    let distance = '';
+  const handleCoreArrivalNotification = useCallback(
+    (notification) => {
+      let title = '';
+      let message = '';
 
-    if (notification.eventType === 'PRE_ARRIVAL') {
-      if (notification.status === 'IN_PROGRESS') {
-        title = `Job ${notification.jobId}`;
-        message =
-          notification.message ||
-          `Arriving in ${notification.etaMinutes} minutes`;
-        distance = notification.etaMinutes
-          ? `${notification.etaMinutes} min`
-          : '';
+      if (isPreArrivalPayload(notification)) {
+        if (notification.status === 'IN_PROGRESS') {
+          title = buildPreArrivalTitle(notification.etaMinutes);
+          message =
+            notification.message ||
+            `Arriving in ${notification.etaMinutes} minutes`;
 
-        if (typeof notification.etaMinutes === 'number') {
-          setEtaInfo({
-            jobId: notification.jobId,
-            routeName: notification.routeName || '',
-            etaMinutes: notification.etaMinutes,
-            message,
-          });
-          setEtaDialogOpen(true);
+          if (typeof notification.etaMinutes === 'number') {
+            setEtaInfo({
+              jobId: notification.jobId,
+              routeName: notification.routeName || '',
+              etaMinutes: notification.etaMinutes,
+              message,
+            });
+            setEtaDialogOpen(true);
+          }
+        } else if (notification.status === 'COMPLETED') {
+          title = `Job ${notification.jobId}`;
+          message = 'Vehicle has arrived at branch';
         }
-      } else if (notification.status === 'COMPLETED') {
-        title = `Job ${notification.jobId}`;
-        message = 'Vehicle has arrived at branch';
+      } else {
+        title = `Job ${notification.jobId}, Order ${notification.orderId}`;
+        message = notification.message;
+        if (notification.distanceInKm) {
+          message = `${message} (${notification.distanceInKm} km)`;
+        }
       }
-    } else {
-      title = `Job ${notification.jobId}, Order ${notification.orderId}`;
-      message = notification.message;
-      distance = notification.distanceInKm
-        ? `${notification.distanceInKm} km`
-        : '';
-    }
 
-    setNotifications((prev) => [
-      {
-        id: `arrival_${notification.jobId}_${Date.now()}`,
-        title,
-        message: distance ? `${message} (${distance})` : message,
-        createdAt: new Date(),
-        isRead: false,
-      },
-      ...prev,
-    ]);
+      const ephemeralId = isPreArrivalPayload(notification)
+        ? `pre_arrival_${notification.jobId}_${notification.etaMinutes}`
+        : `arrival_${notification.jobId}_${notification.orderId ?? 'na'}`;
 
-    setNotificationCount((prev) => prev + 1);
-  }, []);
+      setNotifications((prev) => {
+        if (prev.some((n) => n.id === ephemeralId)) {
+          return prev;
+        }
+        return [
+          {
+            id: ephemeralId,
+            title,
+            message,
+            createdAt: new Date(),
+            isRead: false,
+          },
+          ...prev,
+        ];
+      });
+
+      // Core WS fires before admin feign persists PRE_ARRIVAL — bump immediately, then reconcile
+      setNotificationCount((prev) => prev + 1);
+      getUnreadNotificationCount()
+        .then((count) =>
+          setNotificationCount((prev) => Math.max(prev, count))
+        )
+        .catch(() => {});
+    },
+    []
+  );
 
   const handleIncomingNotification = useCallback(
     (payload) => {
@@ -174,7 +190,13 @@ const NotificationBell = ({ userInfo }) => {
         handlePersistentNotification(payload);
         return;
       }
-      handleCoreArrivalNotification(payload);
+      if (
+        isPreArrivalPayload(payload) ||
+        payload?.jobId != null ||
+        payload?.orderId != null
+      ) {
+        handleCoreArrivalNotification(payload);
+      }
     },
     [handlePersistentNotification, handleCoreArrivalNotification]
   );
