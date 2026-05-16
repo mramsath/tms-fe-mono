@@ -31,20 +31,12 @@ import {
 import {
   buildAdminNotificationTopics,
   buildCoreArrivalTopics,
-  buildPreArrivalTitle,
+  formatPersistentNotification,
   getAdminWsUrl,
   getCoreWsUrl,
   isPersistentNotificationPayload,
-  isPreArrivalPayload,
+  normalizeCoreNotification,
 } from '../../utils/notificationWebSocketUtils';
-
-const formatPersistentNotification = (n) => ({
-  id: n.id,
-  title: n.title,
-  message: n.message,
-  createdAt: n.createdAt ? new Date(n.createdAt) : new Date(),
-  isRead: n.read ?? n.isRead ?? false,
-});
 
 const NotificationBell = ({ userInfo }) => {
   const [notifications, setNotifications] = useState([]);
@@ -120,69 +112,44 @@ const NotificationBell = ({ userInfo }) => {
     [fetchUnreadCount]
   );
 
-  const handleCoreArrivalNotification = useCallback(
-    (notification) => {
-      let title = '';
-      let message = '';
+  const handleCoreArrivalNotification = useCallback((payload) => {
+    const normalized = normalizeCoreNotification(payload);
+    if (!normalized) {
+      return;
+    }
 
-      if (isPreArrivalPayload(notification)) {
-        if (notification.status === 'IN_PROGRESS') {
-          title = buildPreArrivalTitle(notification.etaMinutes);
-          message =
-            notification.message ||
-            `Arriving in ${notification.etaMinutes} minutes`;
-
-          if (typeof notification.etaMinutes === 'number') {
-            setEtaInfo({
-              jobId: notification.jobId,
-              routeName: notification.routeName || '',
-              etaMinutes: notification.etaMinutes,
-              message,
-            });
-            setEtaDialogOpen(true);
-          }
-        } else if (notification.status === 'COMPLETED') {
-          title = `Job ${notification.jobId}`;
-          message = 'Vehicle has arrived at branch';
-        }
-      } else {
-        title = `Job ${notification.jobId}, Order ${notification.orderId}`;
-        message = notification.message;
-        if (notification.distanceInKm) {
-          message = `${message} (${notification.distanceInKm} km)`;
-        }
-      }
-
-      const ephemeralId = isPreArrivalPayload(notification)
-        ? `pre_arrival_${notification.jobId}_${notification.etaMinutes}`
-        : `arrival_${notification.jobId}_${notification.orderId ?? 'na'}`;
-
-      setNotifications((prev) => {
-        if (prev.some((n) => n.id === ephemeralId)) {
-          return prev;
-        }
-        return [
-          {
-            id: ephemeralId,
-            title,
-            message,
-            createdAt: new Date(),
-            isRead: false,
-          },
-          ...prev,
-        ];
+    if (normalized.showEtaDialog) {
+      setEtaInfo({
+        jobId: normalized.jobId,
+        routeName: normalized.routeName || '',
+        etaMinutes: normalized.etaMinutes,
+        message: normalized.message,
       });
+      setEtaDialogOpen(true);
+    }
 
-      // Core WS fires before admin feign persists PRE_ARRIVAL — bump immediately, then reconcile
-      setNotificationCount((prev) => prev + 1);
-      getUnreadNotificationCount()
-        .then((count) =>
-          setNotificationCount((prev) => Math.max(prev, count))
-        )
-        .catch(() => {});
-    },
-    []
-  );
+    setNotifications((prev) => {
+      if (prev.some((n) => n.id === normalized.ephemeralId)) {
+        return prev;
+      }
+      return [
+        {
+          id: normalized.ephemeralId,
+          type: normalized.kind,
+          title: normalized.title,
+          message: normalized.message,
+          createdAt: new Date(),
+          isRead: false,
+        },
+        ...prev,
+      ];
+    });
+
+    setNotificationCount((prev) => prev + 1);
+    getUnreadNotificationCount()
+      .then((count) => setNotificationCount((prev) => Math.max(prev, count)))
+      .catch(() => {});
+  }, []);
 
   const handleIncomingNotification = useCallback(
     (payload) => {
@@ -190,13 +157,7 @@ const NotificationBell = ({ userInfo }) => {
         handlePersistentNotification(payload);
         return;
       }
-      if (
-        isPreArrivalPayload(payload) ||
-        payload?.jobId != null ||
-        payload?.orderId != null
-      ) {
-        handleCoreArrivalNotification(payload);
-      }
+      handleCoreArrivalNotification(payload);
     },
     [handlePersistentNotification, handleCoreArrivalNotification]
   );
@@ -262,7 +223,12 @@ const NotificationBell = ({ userInfo }) => {
   ]);
 
   const handleNotificationSelect = async (notificationId) => {
-    if (typeof notificationId === 'string' && notificationId.startsWith('arrival_')) {
+    if (
+      typeof notificationId === 'string' &&
+      (notificationId.startsWith('arrival_') ||
+        notificationId.startsWith('pre_arrival_') ||
+        notificationId.startsWith('branch_reached_'))
+    ) {
       setNotifications((prev) =>
         prev.map((n) => (n.id === notificationId ? { ...n, isRead: true } : n))
       );

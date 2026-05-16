@@ -322,6 +322,25 @@ export const createRouteSchedule = async (scheduleData) => {
   }
 };
 
+/** Create route schedules + vehicle allocation for existing transport order IDs. */
+export const createRouteSchedulesFromOrders = async (
+  orderIds,
+  scheduleDate,
+  routeScheduleTime
+) => {
+  try {
+    const response = await coreApiClient.post(
+      `/route-schedules/v2/create-from-orders/${scheduleDate}/${routeScheduleTime}`,
+      orderIds,
+      { timeout: 300000 }
+    );
+    return response.data;
+  } catch (error) {
+    console.error('Error creating route schedules from orders:', error);
+    throw error;
+  }
+};
+
 export const getAllRouteSchedules = async (params = {}) => {
   try {
     const queryParams = createPaginationParams(params);
