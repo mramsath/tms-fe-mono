@@ -2932,11 +2932,14 @@ const TransportOrderAllTabs = ({ userEmail }) => {
         : await createBulkTransportOrdersERP(jsonData);
 
       if (res && !res.error) {
+        const routeCount = res.routeSchedules?.length ?? 0;
         setSnackbar({
           open: true,
           message: hasUpdates
             ? 'Transport orders updated successfully! Please navigate to the Transport Job screen for job planning.'
-            : 'Transport orders created successfully! Please navigate to the Transport Job screen for job planning.',
+            : routeCount > 0
+              ? `Transport orders created and ${routeCount} route schedule(s) assigned. Open Transport Job to execute routes.`
+              : 'Transport orders created successfully. Open Transport Job for route planning.',
           severity: 'success',
         });
         fetchTransportOrders();

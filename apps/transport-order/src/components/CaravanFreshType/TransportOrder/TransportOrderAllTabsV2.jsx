@@ -3322,22 +3322,16 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
         res.status < 300 &&
         (!res.data || !res.data.error)
       ) {
+        const routeCount = res.routeSchedules?.length ?? 0;
         setSnackbar({
           open: true,
           message: hasUpdates
             ? 'Transport orders updated successfully!'
-            : 'Transport order created successfully',
+            : routeCount > 0
+              ? `Transport orders created and ${routeCount} route schedule(s) assigned. Open Transport Job to execute routes.`
+              : 'Transport orders created successfully. Open Transport Job for route planning.',
           severity: 'success',
         });
-        if (!hasUpdates) {
-          setTimeout(() => {
-            setSnackbar({
-              open: true,
-              message: 'Please navigate to Transport Job Page for Planning',
-              severity: 'info',
-            });
-          }, 3000);
-        }
         fetchTransportOrders();
         handleModalClose();
       } else {
@@ -3406,18 +3400,15 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
         res.status < 300 &&
         (!res.data || !res.data.error)
       ) {
+        const routeCount = res.routeSchedules?.length ?? 0;
         setSnackbar({
           open: true,
-          message: 'Transport order created successfully',
+          message:
+            routeCount > 0
+              ? `Transport orders created and ${routeCount} route schedule(s) assigned. Open Transport Job to execute routes.`
+              : 'Transport orders created successfully. Open Transport Job for route planning.',
           severity: 'success',
         });
-        setTimeout(() => {
-          setSnackbar({
-            open: true,
-            message: 'Please navigate to Transport Job Page for Planning',
-            severity: 'info',
-          });
-        }, 3000);
         fetchTransportOrders();
         handleModalCloseERP();
       } else {

@@ -6,6 +6,70 @@ import {
   adminApiClient,
   coreApiClient,
 } from '@tms/shared';
+import { createRouteSchedulesFromOrders } from './CaravanFreshType/RouteService';
+import { formatDateForAPI } from '../utils/dateUtils';
+
+const ERP_ROUTE_CREATE_BATCH_SIZE = 25;
+
+const chunkArray = (items, size) => {
+  const chunks = [];
+  for (let i = 0; i < items.length; i += size) {
+    chunks.push(items.slice(i, i + size));
+  }
+  return chunks;
+};
+
+const groupTransportOrdersForRouteCreation = (orders) => {
+  const groups = new Map();
+
+  for (const order of orders) {
+    const orderId = order?.id ?? order?.orderId;
+    if (!orderId) continue;
+
+    const scheduleDate = formatDateForAPI(order.orderDateTime);
+    const routeScheduleTime = (order.routeScheduleTime || '')
+      .toString()
+      .trim()
+      .toUpperCase();
+
+    if (!scheduleDate || !routeScheduleTime) {
+      throw new Error(
+        `Order ${orderId} is missing order date or route schedule time (MORNING/EVENING).`
+      );
+    }
+
+    const key = `${scheduleDate}|${routeScheduleTime}`;
+    if (!groups.has(key)) {
+      groups.set(key, { scheduleDate, routeScheduleTime, orderIds: [] });
+    }
+    groups.get(key).orderIds.push(orderId);
+  }
+
+  return [...groups.values()];
+};
+
+const createRouteSchedulesForOrders = async (orders) => {
+  const groups = groupTransportOrdersForRouteCreation(orders);
+  if (!groups.length) {
+    return [];
+  }
+
+  const routeSchedules = [];
+  for (const group of groups) {
+    const batches = chunkArray(group.orderIds, ERP_ROUTE_CREATE_BATCH_SIZE);
+    for (const batch of batches) {
+      const created = await createRouteSchedulesFromOrders(
+        batch,
+        group.scheduleDate,
+        group.routeScheduleTime
+      );
+      if (Array.isArray(created)) {
+        routeSchedules.push(...created);
+      }
+    }
+  }
+  return routeSchedules;
+};
 
 export const getPaginatedContent = (response) => {
   const data = response.data || {};
@@ -368,17 +432,51 @@ export const createBulkTransportOrders = async (transportOrderData) => {
 };
 
 export const createBulkTransportOrdersERP = async (transportOrderData) => {
+  let createdOrders = [];
+
   try {
     const response = await coreApiClient.post(
-      '/transport-orders/erp-order-bulk-insertion?returnResponse=false',
+      '/transport-orders/erp-order-bulk-insertion?returnResponse=true&skipRouteCreation=true',
       transportOrderData,
       {
-        timeout: 120000, // ⏱️ 120 seconds (change as needed)
+        timeout: 300000,
       }
     );
-    return { status: response.status, data: response.data };
+
+    createdOrders = Array.isArray(response.data) ? response.data : [];
+
+    if (!createdOrders.length) {
+      return { status: response.status, data: createdOrders, routeSchedules: [] };
+    }
+
+    let routeSchedules = [];
+    try {
+      routeSchedules = await createRouteSchedulesForOrders(createdOrders);
+    } catch (routeError) {
+      const message =
+        routeError.response?.data?.message ||
+        routeError.message ||
+        'Route creation failed after orders were saved.';
+      const err = new Error(
+        `${message} Orders were saved; open route planning to retry or contact support.`
+      );
+      err.ordersCreated = true;
+      err.createdOrders = createdOrders;
+      err.response = routeError.response;
+      throw err;
+    }
+
+    return {
+      status: response.status,
+      data: createdOrders,
+      routeSchedules,
+    };
   } catch (error) {
-    console.error('Error creating bulk transport orders:', error);
+    if (!error.ordersCreated) {
+      console.error('Error creating bulk transport orders:', error);
+    } else {
+      console.error('ERP orders saved but route creation failed:', error);
+    }
     throw error;
   }
 };
