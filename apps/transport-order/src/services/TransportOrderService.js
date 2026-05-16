@@ -9,16 +9,6 @@ import {
 import { createRouteSchedulesFromOrders } from './CaravanFreshType/RouteService';
 import { formatDateForAPI } from '../utils/dateUtils';
 
-const ERP_ROUTE_CREATE_BATCH_SIZE = 25;
-
-const chunkArray = (items, size) => {
-  const chunks = [];
-  for (let i = 0; i < items.length; i += size) {
-    chunks.push(items.slice(i, i + size));
-  }
-  return chunks;
-};
-
 const groupTransportOrdersForRouteCreation = (orders) => {
   const groups = new Map();
 
@@ -48,24 +38,37 @@ const groupTransportOrdersForRouteCreation = (orders) => {
   return [...groups.values()];
 };
 
-const createRouteSchedulesForOrders = async (orders) => {
+/** One allocation call per date/shift so vehicles are shared across all orders (batched calls exhaust the fleet). */
+const createRouteSchedulesForOrders = async (orders, onProgress) => {
   const groups = groupTransportOrdersForRouteCreation(orders);
   if (!groups.length) {
     return [];
   }
 
   const routeSchedules = [];
+  const totalGroups = groups.length;
+  let groupIndex = 0;
+
   for (const group of groups) {
-    const batches = chunkArray(group.orderIds, ERP_ROUTE_CREATE_BATCH_SIZE);
-    for (const batch of batches) {
-      const created = await createRouteSchedulesFromOrders(
-        batch,
-        group.scheduleDate,
-        group.routeScheduleTime
-      );
-      if (Array.isArray(created)) {
-        routeSchedules.push(...created);
-      }
+    groupIndex += 1;
+    const orderCount = group.orderIds.length;
+    onProgress?.({
+      phase: 'routes',
+      message:
+        totalGroups > 1
+          ? `Creating route schedules for ${orderCount} orders (${group.routeScheduleTime}, group ${groupIndex} of ${totalGroups})… (step 2 of 2)`
+          : `Creating route schedules for ${orderCount} orders… (step 2 of 2)`,
+      batchIndex: groupIndex,
+      batchTotal: totalGroups,
+    });
+
+    const created = await createRouteSchedulesFromOrders(
+      group.orderIds,
+      group.scheduleDate,
+      group.routeScheduleTime
+    );
+    if (Array.isArray(created)) {
+      routeSchedules.push(...created);
     }
   }
   return routeSchedules;
@@ -431,10 +434,23 @@ export const createBulkTransportOrders = async (transportOrderData) => {
   }
 };
 
-export const createBulkTransportOrdersERP = async (transportOrderData) => {
+/**
+ * ERP bulk insert then route schedule creation (two API steps).
+ * @param {object[]} transportOrderData
+ * @param {{ onProgress?: (event: { phase?: string, message?: string, batchIndex?: number, batchTotal?: number }) => void }} [options]
+ */
+export const createBulkTransportOrdersERP = async (transportOrderData, options = {}) => {
+  const { onProgress } = options;
   let createdOrders = [];
+  const orderCount = transportOrderData?.length ?? 0;
 
   try {
+    onProgress?.({
+      phase: 'orders',
+      message: `Saving ${orderCount} transport order${orderCount === 1 ? '' : 's'}… (step 1 of 2)`,
+      orderCount,
+    });
+
     const response = await coreApiClient.post(
       '/transport-orders/erp-order-bulk-insertion?returnResponse=true&skipRouteCreation=true',
       transportOrderData,
@@ -451,7 +467,11 @@ export const createBulkTransportOrdersERP = async (transportOrderData) => {
 
     let routeSchedules = [];
     try {
-      routeSchedules = await createRouteSchedulesForOrders(createdOrders);
+      routeSchedules = await createRouteSchedulesForOrders(createdOrders, onProgress);
+      onProgress?.({
+        phase: 'done',
+        message: 'Finishing…',
+      });
     } catch (routeError) {
       const message =
         routeError.response?.data?.message ||
@@ -515,6 +535,20 @@ export const deleteBulkTransportOrders = async (orderIds) => {
     return response.data;
   } catch (error) {
     console.error('Error deleting bulk transport orders:', error);
+    throw error;
+  }
+};
+
+/** Hard delete all orders, jobs, and route schedules for a calendar date (YYYY-MM-DD). */
+export const deleteOrdersAndJobsByDate = async (date) => {
+  try {
+    const response = await coreApiClient.delete('/transport-orders/by-date', {
+      params: { date },
+      timeout: 300000,
+    });
+    return response.data;
+  } catch (error) {
+    console.error('Error deleting orders and jobs by date:', error);
     throw error;
   }
 };

@@ -15,8 +15,16 @@ import {
   createBulkTransportOrders,
   updateBulkTransportOrders,
   deleteBulkTransportOrders,
+  deleteOrdersAndJobsByDate,
   createBulkTransportOrdersERP,
 } from '../../../services/TransportOrderService';
+import { formatDateForAPI } from '../../../utils/dateUtils';
+import {
+  beginErpUpload,
+  endErpUpload,
+  createErpUploadOnProgress,
+  EMPTY_ERP_UPLOAD_PROGRESS,
+} from '../../../utils/erpUploadProgress';
 import { getAllRouteswithbranch } from '../../../services/CaravanFreshType/RouteService';
 import {
   deleteTransportJob,
@@ -159,6 +167,8 @@ const TransportOrderAllTabs = ({ userEmail }) => {
     severity: 'success',
   });
   const [showConfirm, setShowConfirm] = useState(false);
+  const [showDeleteTodayConfirm, setShowDeleteTodayConfirm] = useState(false);
+  const [deleteTodayLoading, setDeleteTodayLoading] = useState(false);
   const [selectedId, setSelectedId] = useState(null);
   const [totalItems, setTotalItems] = useState(0);
   const [currentPage, setCurrentPage] = useState(
@@ -320,6 +330,9 @@ const TransportOrderAllTabs = ({ userEmail }) => {
 
   // 🔹 States
   const [uploading, setUploading] = useState(false);
+  const [erpUploadProgress, setErpUploadProgress] = useState(
+    EMPTY_ERP_UPLOAD_PROGRESS
+  );
   const [uploadStatus, setUploadStatus] = useState(null); // success | error
   const [uploadMessage, setUploadMessage] = useState('');
   const [tableData, setTableData] = useState(null);
@@ -2742,9 +2755,6 @@ const TransportOrderAllTabs = ({ userEmail }) => {
   const handleSendERPToBackend = async () => {
     if (!tableData || tableData.length < 2) return;
 
-    // Set uploading state immediately when function is called
-    setUploading(true);
-
     const headers = tableData[0];
 
     // Convert table to raw object list
@@ -2922,14 +2932,22 @@ const TransportOrderAllTabs = ({ userEmail }) => {
       return;
     }
 
-    try {
-      const hasUpdates = jsonData.some(
-        (o) => o.orderId && Number(o.orderId) > 0
-      );
+    const hasUpdates = jsonData.some(
+      (o) => o.orderId && Number(o.orderId) > 0
+    );
 
+    if (hasUpdates) {
+      setUploading(true);
+    } else {
+      beginErpUpload(setUploading, setErpUploadProgress);
+    }
+
+    try {
       const res = hasUpdates
         ? await updateBulkTransportOrders(jsonData)
-        : await createBulkTransportOrdersERP(jsonData);
+        : await createBulkTransportOrdersERP(jsonData, {
+            onProgress: createErpUploadOnProgress(setErpUploadProgress),
+          });
 
       if (res && !res.error) {
         const routeCount = res.routeSchedules?.length ?? 0;
@@ -2964,7 +2982,11 @@ const TransportOrderAllTabs = ({ userEmail }) => {
       }
       setSnackbar({ open: true, message, severity: 'error' });
     } finally {
-      setUploading(false);
+      if (hasUpdates) {
+        setUploading(false);
+      } else {
+        endErpUpload(setUploading, setErpUploadProgress);
+      }
     }
   };
 
@@ -3325,6 +3347,40 @@ const TransportOrderAllTabs = ({ userEmail }) => {
     }
   };
 
+  const handleDeleteTodayOrders = () => {
+    if (selectedTab !== 0) return;
+    setShowDeleteTodayConfirm(true);
+  };
+
+  const handleConfirmDeleteTodayOrders = async () => {
+    const targetDate = formatDateForAPI(dateRange);
+    if (!targetDate) return;
+
+    setDeleteTodayLoading(true);
+    try {
+      const result = await deleteOrdersAndJobsByDate(targetDate);
+      setSnackbar({
+        open: true,
+        message: `Deleted ${result.transportOrdersDeleted ?? 0} order(s), ${result.transportJobsDeleted ?? 0} job(s), and ${result.routeSchedulesDeleted ?? 0} route schedule(s) for ${formatDateDisplay(dateRange)}.`,
+        severity: 'success',
+      });
+      setSelectedOrders([]);
+      setIsSelectionMode(false);
+      await fetchTransportOrders();
+    } catch (error) {
+      setSnackbar({
+        open: true,
+        message:
+          error?.response?.data?.message ||
+          'Failed to delete orders for this date. Please try again.',
+        severity: 'error',
+      });
+    } finally {
+      setDeleteTodayLoading(false);
+      setShowDeleteTodayConfirm(false);
+    }
+  };
+
   const handleUpdate = (item) => {
     setSelectedItem(item);
     if (selectedTab == 0) {
@@ -3595,6 +3651,14 @@ const TransportOrderAllTabs = ({ userEmail }) => {
                 isSelectionMode ? 'Cancel selection' : 'Select to delete'
               }
               executeIcon={<DeleteForeverIcon />}
+              onDeleteToday={
+                selectedTab === 0 ? handleDeleteTodayOrders : undefined
+              }
+              deleteTodayLabel={`Delete orders for ${formatDateDisplay(dateRange)}`}
+              deleteTodayDisabled={deleteTodayLoading || selectedTab !== 0}
+              deleteTodayDisabledTooltip={
+                deleteTodayLoading ? 'Deletion in progress…' : ''
+              }
             />
             <ToggleButtonGroup
               value={viewMode}
@@ -3731,6 +3795,14 @@ const TransportOrderAllTabs = ({ userEmail }) => {
         header="Delete Confirmation"
       />
 
+      <ConfirmationDialog
+        visible={showDeleteTodayConfirm}
+        onAccept={handleConfirmDeleteTodayOrders}
+        onReject={() => setShowDeleteTodayConfirm(false)}
+        message={`Permanently delete all transport orders, jobs, route schedules, packages, and related data for ${formatDateDisplay(dateRange)}? This cannot be undone.`}
+        header="Delete orders for date"
+      />
+
       {/* Field Selection Dialog */}
       <FieldSelectionDialog
         open={showFieldDialog}
@@ -3823,6 +3895,9 @@ const TransportOrderAllTabs = ({ userEmail }) => {
             branchData={branchData}
             packageData={packageData}
             uploading={uploading}
+            uploadProgressMessage={erpUploadProgress.message}
+            uploadBatchIndex={erpUploadProgress.batchIndex}
+            uploadBatchTotal={erpUploadProgress.batchTotal}
           />
         </OrderExcelErpModal>
       </ModalView>
