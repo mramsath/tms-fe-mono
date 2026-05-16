@@ -16,6 +16,7 @@ import {
   createBulkTransportOrders,
   updateBulkTransportOrders,
   deleteBulkTransportOrders,
+  deleteOrdersAndJobsByDate,
   createBulkTransportOrdersERP,
   createBulkTransportOrdersERPV2,
 } from '../../../services/TransportOrderService';
@@ -91,6 +92,8 @@ import { getTenantColors } from '@tms/shared';
 import OrderExcelErpModal from './OrderExcelErpModal';
 import OrderExcelErpTable from './OrderExcelErpTable';
 import PackingPlanningScreen from './PackingPlanningScreen';
+import { formatDateForAPI } from '../../../utils/dateUtils';
+
 const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
   // Transport order export configuration
   const orderExportHeaders = [
@@ -159,6 +162,8 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
     severity: 'success',
   });
   const [showConfirm, setShowConfirm] = useState(false);
+  const [showDeleteTodayConfirm, setShowDeleteTodayConfirm] = useState(false);
+  const [deleteTodayLoading, setDeleteTodayLoading] = useState(false);
   const [selectedId, setSelectedId] = useState(null);
   const [totalItems, setTotalItems] = useState(0);
   const [currentPage, setCurrentPage] = useState(
@@ -3838,6 +3843,40 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
     }
   };
 
+  const handleDeleteTodayOrders = () => {
+    if (selectedTab !== 0) return;
+    setShowDeleteTodayConfirm(true);
+  };
+
+  const handleConfirmDeleteTodayOrders = async () => {
+    const targetDate = formatDateForAPI(dateRange);
+    if (!targetDate) return;
+
+    setDeleteTodayLoading(true);
+    try {
+      const result = await deleteOrdersAndJobsByDate(targetDate);
+      setSnackbar({
+        open: true,
+        message: `Deleted ${result.transportOrdersDeleted ?? 0} order(s), ${result.transportJobsDeleted ?? 0} job(s), and ${result.routeSchedulesDeleted ?? 0} route schedule(s) for ${formatDateDisplay(dateRange)}.`,
+        severity: 'success',
+      });
+      setSelectedOrders([]);
+      setIsSelectionMode(false);
+      await fetchTransportOrders();
+    } catch (error) {
+      setSnackbar({
+        open: true,
+        message:
+          error?.response?.data?.message ||
+          'Failed to delete orders for this date. Please try again.',
+        severity: 'error',
+      });
+    } finally {
+      setDeleteTodayLoading(false);
+      setShowDeleteTodayConfirm(false);
+    }
+  };
+
   const handleUpdate = (item) => {
     setSelectedItem(item);
     if (selectedTab == 0) {
@@ -4126,6 +4165,14 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
                 isSelectionMode ? 'Cancel selection' : 'Select to delete'
               }
               executeIcon={<DeleteForeverIcon />}
+              onDeleteToday={
+                selectedTab === 0 ? handleDeleteTodayOrders : undefined
+              }
+              deleteTodayLabel={`Delete orders for ${formatDateDisplay(dateRange)}`}
+              deleteTodayDisabled={deleteTodayLoading || selectedTab !== 0}
+              deleteTodayDisabledTooltip={
+                deleteTodayLoading ? 'Deletion in progress…' : ''
+              }
               sx={{
                 '& .MuiButtonGroup-grouped': {
                   backgroundColor: `${
@@ -4288,6 +4335,14 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
         onReject={() => setShowConfirm(false)}
         message="Do you really want to delete this item?"
         header="Delete Confirmation"
+      />
+
+      <ConfirmationDialog
+        visible={showDeleteTodayConfirm}
+        onAccept={handleConfirmDeleteTodayOrders}
+        onReject={() => setShowDeleteTodayConfirm(false)}
+        message={`Permanently delete all transport orders, jobs, route schedules, packages, and related data for ${formatDateDisplay(dateRange)}? This cannot be undone.`}
+        header="Delete orders for date"
       />
 
       {/* Field Selection Dialog */}

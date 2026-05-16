@@ -56,6 +56,10 @@ const SplitButton = ({
   // new prop for delete all action
   onDeleteAll,
   deleteAllLabel = 'Delete All',
+  onDeleteToday,
+  deleteTodayLabel = "Delete today's orders",
+  deleteTodayDisabled = false,
+  deleteTodayDisabledTooltip = '',
   // new prop for run scheduler action
   onRunScheduler,
   runSchedulerLabel = 'Run Scheduler',
@@ -335,6 +339,50 @@ const SplitButton = ({
                     fontSize: 14,
                     fontWeight: 500,
                     color: importERPDisabled ? '#999' : 'inherit',
+                  }}
+                />
+              </MenuItem>
+            </Tooltip>
+          )}
+
+          {onDeleteToday && (
+            <Tooltip
+              title={deleteTodayDisabled ? deleteTodayDisabledTooltip : ''}
+              placement="left"
+              arrow
+              disableHoverListener={!deleteTodayDisabled}
+            >
+              <MenuItem
+                onClick={
+                  deleteTodayDisabled
+                    ? undefined
+                    : () => {
+                        handleMenuClose();
+                        onDeleteToday();
+                      }
+                }
+                sx={{
+                  py: 1.5,
+                  opacity: deleteTodayDisabled ? 0.5 : 1,
+                  cursor: deleteTodayDisabled ? 'not-allowed' : 'pointer',
+                  '&:hover': {
+                    backgroundColor: deleteTodayDisabled
+                      ? 'transparent'
+                      : 'rgba(0, 0, 0, 0.04)',
+                  },
+                }}
+              >
+                <ListItemIcon>
+                  <DeleteForeverIcon
+                    sx={{ color: deleteTodayDisabled ? '#999' : '#d32f2f' }}
+                  />
+                </ListItemIcon>
+                <ListItemText
+                  primary={deleteTodayLabel}
+                  primaryTypographyProps={{
+                    fontSize: 14,
+                    fontWeight: 500,
+                    color: deleteTodayDisabled ? '#999' : 'inherit',
                   }}
                 />
               </MenuItem>

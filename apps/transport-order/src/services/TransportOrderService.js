@@ -539,6 +539,20 @@ export const deleteBulkTransportOrders = async (orderIds) => {
   }
 };
 
+/** Hard delete all orders, jobs, and route schedules for a calendar date (YYYY-MM-DD). */
+export const deleteOrdersAndJobsByDate = async (date) => {
+  try {
+    const response = await coreApiClient.delete('/transport-orders/by-date', {
+      params: { date },
+      timeout: 300000,
+    });
+    return response.data;
+  } catch (error) {
+    console.error('Error deleting orders and jobs by date:', error);
+    throw error;
+  }
+};
+
 // Order-level distance and duration
 // Expects API to accept POST /transport-orders/distance-time with body:
 // { vehicleId: number, orders: [{ orderId: number, geofenceId?: number }] }
