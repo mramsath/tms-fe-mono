@@ -9,16 +9,6 @@ import {
 import { createRouteSchedulesFromOrders } from './CaravanFreshType/RouteService';
 import { formatDateForAPI } from '../utils/dateUtils';
 
-const ERP_ROUTE_CREATE_BATCH_SIZE = 25;
-
-const chunkArray = (items, size) => {
-  const chunks = [];
-  for (let i = 0; i < items.length; i += size) {
-    chunks.push(items.slice(i, i + size));
-  }
-  return chunks;
-};
-
 const groupTransportOrdersForRouteCreation = (orders) => {
   const groups = new Map();
 
@@ -48,42 +38,37 @@ const groupTransportOrdersForRouteCreation = (orders) => {
   return [...groups.values()];
 };
 
-const countRouteCreationBatches = (groups) =>
-  groups.reduce(
-    (sum, group) =>
-      sum + chunkArray(group.orderIds, ERP_ROUTE_CREATE_BATCH_SIZE).length,
-    0
-  );
-
+/** One allocation call per date/shift so vehicles are shared across all orders (batched calls exhaust the fleet). */
 const createRouteSchedulesForOrders = async (orders, onProgress) => {
   const groups = groupTransportOrdersForRouteCreation(orders);
   if (!groups.length) {
     return [];
   }
 
-  const totalBatches = countRouteCreationBatches(groups);
-  let batchIndex = 0;
   const routeSchedules = [];
+  const totalGroups = groups.length;
+  let groupIndex = 0;
 
   for (const group of groups) {
-    const batches = chunkArray(group.orderIds, ERP_ROUTE_CREATE_BATCH_SIZE);
-    for (const batch of batches) {
-      batchIndex += 1;
-      onProgress?.({
-        phase: 'routes',
-        message: `Creating route schedules… batch ${batchIndex} of ${totalBatches} (step 2 of 2)`,
-        batchIndex,
-        batchTotal: totalBatches,
-      });
+    groupIndex += 1;
+    const orderCount = group.orderIds.length;
+    onProgress?.({
+      phase: 'routes',
+      message:
+        totalGroups > 1
+          ? `Creating route schedules for ${orderCount} orders (${group.routeScheduleTime}, group ${groupIndex} of ${totalGroups})… (step 2 of 2)`
+          : `Creating route schedules for ${orderCount} orders… (step 2 of 2)`,
+      batchIndex: groupIndex,
+      batchTotal: totalGroups,
+    });
 
-      const created = await createRouteSchedulesFromOrders(
-        batch,
-        group.scheduleDate,
-        group.routeScheduleTime
-      );
-      if (Array.isArray(created)) {
-        routeSchedules.push(...created);
-      }
+    const created = await createRouteSchedulesFromOrders(
+      group.orderIds,
+      group.scheduleDate,
+      group.routeScheduleTime
+    );
+    if (Array.isArray(created)) {
+      routeSchedules.push(...created);
     }
   }
   return routeSchedules;
