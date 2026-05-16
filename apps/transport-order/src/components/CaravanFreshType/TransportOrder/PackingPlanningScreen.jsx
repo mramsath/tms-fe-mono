@@ -22,6 +22,7 @@ import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import DragIndicatorIcon from '@mui/icons-material/DragIndicator';
 import DriveFileMoveIcon from '@mui/icons-material/DriveFileMove';
 import { LoadingButton } from '@tms/shared';
+import ErpUploadProgressBanner from '../../common/ErpUploadProgressBanner';
 import {
   DndContext,
   useDraggable,
@@ -238,6 +239,9 @@ const PackingPlanningScreen = ({
   onSave,
   onBack,
   uploading = false,
+  uploadProgressMessage = '',
+  uploadBatchIndex = 0,
+  uploadBatchTotal = 0,
 }) => {
   const [packageDefinitions, setPackageDefinitions] = useState([]);
   const [productPackageDefinitions, setProductPackageDefinitions] = useState(
@@ -564,7 +568,7 @@ const PackingPlanningScreen = ({
             onClick={() => onSave(effectiveOrdersPayload)}
             disabled={!hasPlan || effectiveOrdersPayload.length === 0}
             loading={uploading}
-            loadingText="Saving..."
+            loadingText={uploadProgressMessage || 'Saving…'}
             sx={{
               backgroundColor: primaryColor,
               '&:hover': {
@@ -576,6 +580,13 @@ const PackingPlanningScreen = ({
           </LoadingButton>
         </Box>
       </Box>
+
+      <ErpUploadProgressBanner
+        uploading={uploading}
+        message={uploadProgressMessage}
+        batchIndex={uploadBatchIndex}
+        batchTotal={uploadBatchTotal}
+      />
 
       {!hasPlan ? (
         <Typography variant="body2" color="text.secondary">
