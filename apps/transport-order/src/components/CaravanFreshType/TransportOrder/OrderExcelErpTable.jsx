@@ -29,6 +29,7 @@ import SaveIcon from '@mui/icons-material/Save';
 import CancelIcon from '@mui/icons-material/Cancel';
 import Tooltip from '@mui/material/Tooltip';
 import { LoadingButton } from '@tms/shared';
+import ErpUploadProgressBanner from '../../common/ErpUploadProgressBanner';
 import { Calendar } from 'primereact/calendar';
 
 const getAllProducts = (masterData = []) => {
@@ -704,6 +705,9 @@ const OrderExcelErpTable = ({
   packageData = [],
   erpMetaErrors = {},
   uploading = false,
+  uploadProgressMessage = '',
+  uploadBatchIndex = 0,
+  uploadBatchTotal = 0,
 }) => {
   // ✅ Memoize field config so it's not rebuilt on every render
   const fieldConfigCache = useMemo(
@@ -881,8 +885,14 @@ const OrderExcelErpTable = ({
           </TableBody>
         </Table>
       </TableContainer>
+      <Box mt={2} display="flex" flexDirection="column" gap={1}>
+        <ErpUploadProgressBanner
+          uploading={uploading}
+          message={uploadProgressMessage}
+          batchIndex={uploadBatchIndex}
+          batchTotal={uploadBatchTotal}
+        />
       <Box
-        mt={2}
         display="flex"
         justifyContent="space-between"
         alignItems="center"
@@ -910,7 +920,13 @@ const OrderExcelErpTable = ({
             previewData.length < 2 || hasValidationErrors || editRowIdx !== null
           }
           loading={uploading}
-          loadingText={showNextInsteadOfSave ? 'Loading...' : 'Saving...'}
+          loadingText={
+            uploading && uploadProgressMessage
+              ? uploadProgressMessage
+              : showNextInsteadOfSave
+              ? 'Loading…'
+              : 'Saving…'
+          }
           sx={{ ml: 'auto' }}
         >
           {editRowIdx !== null
@@ -921,6 +937,7 @@ const OrderExcelErpTable = ({
             ? 'Next'
             : 'Save All'}
         </LoadingButton>
+      </Box>
       </Box>
     </Box>
   );

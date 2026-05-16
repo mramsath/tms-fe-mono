@@ -17,6 +17,12 @@ import {
   deleteBulkTransportOrders,
   createBulkTransportOrdersERP,
 } from '../../../services/TransportOrderService';
+import {
+  beginErpUpload,
+  endErpUpload,
+  createErpUploadOnProgress,
+  EMPTY_ERP_UPLOAD_PROGRESS,
+} from '../../../utils/erpUploadProgress';
 import { getAllRouteswithbranch } from '../../../services/CaravanFreshType/RouteService';
 import {
   deleteTransportJob,
@@ -320,6 +326,9 @@ const TransportOrderAllTabs = ({ userEmail }) => {
 
   // 🔹 States
   const [uploading, setUploading] = useState(false);
+  const [erpUploadProgress, setErpUploadProgress] = useState(
+    EMPTY_ERP_UPLOAD_PROGRESS
+  );
   const [uploadStatus, setUploadStatus] = useState(null); // success | error
   const [uploadMessage, setUploadMessage] = useState('');
   const [tableData, setTableData] = useState(null);
@@ -2742,9 +2751,6 @@ const TransportOrderAllTabs = ({ userEmail }) => {
   const handleSendERPToBackend = async () => {
     if (!tableData || tableData.length < 2) return;
 
-    // Set uploading state immediately when function is called
-    setUploading(true);
-
     const headers = tableData[0];
 
     // Convert table to raw object list
@@ -2922,14 +2928,22 @@ const TransportOrderAllTabs = ({ userEmail }) => {
       return;
     }
 
-    try {
-      const hasUpdates = jsonData.some(
-        (o) => o.orderId && Number(o.orderId) > 0
-      );
+    const hasUpdates = jsonData.some(
+      (o) => o.orderId && Number(o.orderId) > 0
+    );
 
+    if (hasUpdates) {
+      setUploading(true);
+    } else {
+      beginErpUpload(setUploading, setErpUploadProgress);
+    }
+
+    try {
       const res = hasUpdates
         ? await updateBulkTransportOrders(jsonData)
-        : await createBulkTransportOrdersERP(jsonData);
+        : await createBulkTransportOrdersERP(jsonData, {
+            onProgress: createErpUploadOnProgress(setErpUploadProgress),
+          });
 
       if (res && !res.error) {
         const routeCount = res.routeSchedules?.length ?? 0;
@@ -2964,7 +2978,11 @@ const TransportOrderAllTabs = ({ userEmail }) => {
       }
       setSnackbar({ open: true, message, severity: 'error' });
     } finally {
-      setUploading(false);
+      if (hasUpdates) {
+        setUploading(false);
+      } else {
+        endErpUpload(setUploading, setErpUploadProgress);
+      }
     }
   };
 
@@ -3823,6 +3841,9 @@ const TransportOrderAllTabs = ({ userEmail }) => {
             branchData={branchData}
             packageData={packageData}
             uploading={uploading}
+            uploadProgressMessage={erpUploadProgress.message}
+            uploadBatchIndex={erpUploadProgress.batchIndex}
+            uploadBatchTotal={erpUploadProgress.batchTotal}
           />
         </OrderExcelErpModal>
       </ModalView>

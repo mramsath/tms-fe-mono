@@ -19,6 +19,12 @@ import {
   createBulkTransportOrdersERP,
   createBulkTransportOrdersERPV2,
 } from '../../../services/TransportOrderService';
+import {
+  beginErpUpload,
+  endErpUpload,
+  createErpUploadOnProgress,
+  EMPTY_ERP_UPLOAD_PROGRESS,
+} from '../../../utils/erpUploadProgress';
 import { getAllRouteswithbranch } from '../../../services/CaravanFreshType/RouteService';
 import {
   deleteTransportJob,
@@ -199,6 +205,9 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
   const [masterData, setMasterData] = useState([]); // Store the master data from API
   // 🔹 States
   const [uploading, setUploading] = useState(false);
+  const [erpUploadProgress, setErpUploadProgress] = useState(
+    EMPTY_ERP_UPLOAD_PROGRESS
+  );
   const [uploadStatus, setUploadStatus] = useState(null); // success | error
   const [uploadMessage, setUploadMessage] = useState('');
   const [tableData, setTableData] = useState(null);
@@ -3113,9 +3122,6 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
   const handleSendERPToBackend = async () => {
     if (!tableData || tableData.length < 2) return;
 
-    // Set uploading state immediately when function is called
-    setUploading(true);
-
     const headers = tableData[0];
 
     // Convert table to raw object list and apply erpMeta fields
@@ -3307,14 +3313,22 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
       return;
     }
 
-    try {
-      const hasUpdates = jsonData.some(
-        (o) => o.orderId && Number(o.orderId) > 0
-      );
+    const hasUpdates = jsonData.some(
+      (o) => o.orderId && Number(o.orderId) > 0
+    );
 
+    if (hasUpdates) {
+      setUploading(true);
+    } else {
+      beginErpUpload(setUploading, setErpUploadProgress);
+    }
+
+    try {
       const res = hasUpdates
         ? await updateBulkTransportOrders(jsonData)
-        : await createBulkTransportOrdersERP(jsonData);
+        : await createBulkTransportOrdersERP(jsonData, {
+            onProgress: createErpUploadOnProgress(setErpUploadProgress),
+          });
 
       if (
         res &&
@@ -3354,14 +3368,18 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
       }
       setSnackbar({ open: true, message, severity: 'error' });
     } finally {
-      setUploading(false);
+      if (hasUpdates) {
+        setUploading(false);
+      } else {
+        endErpUpload(setUploading, setErpUploadProgress);
+      }
     }
   };
 
   // Save planned orders from packing screen (payload already built by packing planner)
   const handleSavePlannedOrders = async (ordersPayload) => {
     if (!ordersPayload?.length) return;
-    setUploading(true);
+    beginErpUpload(setUploading, setErpUploadProgress);
     const validationErrors = [];
     ordersPayload.forEach((order, index) => {
       if (!order.customerId || order.customerId <= 0) {
@@ -3380,7 +3398,7 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
       }
     });
     if (validationErrors.length > 0) {
-      setUploading(false);
+      endErpUpload(setUploading, setErpUploadProgress);
       setSnackbar({
         open: true,
         message: validationErrors.join('; '),
@@ -3393,7 +3411,9 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
         ...order,
         routeScheduleTime: erpMeta?.shiftName || '',
       }));
-      const res = await createBulkTransportOrdersERP(enrichedOrdersPayload);
+      const res = await createBulkTransportOrdersERP(enrichedOrdersPayload, {
+        onProgress: createErpUploadOnProgress(setErpUploadProgress),
+      });
       if (
         res &&
         res.status >= 200 &&
@@ -3446,6 +3466,8 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
         'Bulk transport order creation failed.';
 
       setSnackbar({ open: true, message, severity: 'error' });
+    } finally {
+      endErpUpload(setUploading, setErpUploadProgress);
     }
   };
 
@@ -4357,6 +4379,9 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
             onSave={handleSavePlannedOrders}
             onBack={() => setErpStep('preview')}
             uploading={uploading}
+            uploadProgressMessage={erpUploadProgress.message}
+            uploadBatchIndex={erpUploadProgress.batchIndex}
+            uploadBatchTotal={erpUploadProgress.batchTotal}
           />
         ) : (
           <OrderExcelErpModal
@@ -4406,6 +4431,9 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
               packageData={packageData}
               erpMetaErrors={erpMetaErrors}
               uploading={uploading}
+              uploadProgressMessage={erpUploadProgress.message}
+              uploadBatchIndex={erpUploadProgress.batchIndex}
+              uploadBatchTotal={erpUploadProgress.batchTotal}
             />
           </OrderExcelErpModal>
         )}

@@ -48,16 +48,34 @@ const groupTransportOrdersForRouteCreation = (orders) => {
   return [...groups.values()];
 };
 
-const createRouteSchedulesForOrders = async (orders) => {
+const countRouteCreationBatches = (groups) =>
+  groups.reduce(
+    (sum, group) =>
+      sum + chunkArray(group.orderIds, ERP_ROUTE_CREATE_BATCH_SIZE).length,
+    0
+  );
+
+const createRouteSchedulesForOrders = async (orders, onProgress) => {
   const groups = groupTransportOrdersForRouteCreation(orders);
   if (!groups.length) {
     return [];
   }
 
+  const totalBatches = countRouteCreationBatches(groups);
+  let batchIndex = 0;
   const routeSchedules = [];
+
   for (const group of groups) {
     const batches = chunkArray(group.orderIds, ERP_ROUTE_CREATE_BATCH_SIZE);
     for (const batch of batches) {
+      batchIndex += 1;
+      onProgress?.({
+        phase: 'routes',
+        message: `Creating route schedules… batch ${batchIndex} of ${totalBatches} (step 2 of 2)`,
+        batchIndex,
+        batchTotal: totalBatches,
+      });
+
       const created = await createRouteSchedulesFromOrders(
         batch,
         group.scheduleDate,
@@ -431,10 +449,23 @@ export const createBulkTransportOrders = async (transportOrderData) => {
   }
 };
 
-export const createBulkTransportOrdersERP = async (transportOrderData) => {
+/**
+ * ERP bulk insert then route schedule creation (two API steps).
+ * @param {object[]} transportOrderData
+ * @param {{ onProgress?: (event: { phase?: string, message?: string, batchIndex?: number, batchTotal?: number }) => void }} [options]
+ */
+export const createBulkTransportOrdersERP = async (transportOrderData, options = {}) => {
+  const { onProgress } = options;
   let createdOrders = [];
+  const orderCount = transportOrderData?.length ?? 0;
 
   try {
+    onProgress?.({
+      phase: 'orders',
+      message: `Saving ${orderCount} transport order${orderCount === 1 ? '' : 's'}… (step 1 of 2)`,
+      orderCount,
+    });
+
     const response = await coreApiClient.post(
       '/transport-orders/erp-order-bulk-insertion?returnResponse=true&skipRouteCreation=true',
       transportOrderData,
@@ -451,7 +482,11 @@ export const createBulkTransportOrdersERP = async (transportOrderData) => {
 
     let routeSchedules = [];
     try {
-      routeSchedules = await createRouteSchedulesForOrders(createdOrders);
+      routeSchedules = await createRouteSchedulesForOrders(createdOrders, onProgress);
+      onProgress?.({
+        phase: 'done',
+        message: 'Finishing…',
+      });
     } catch (routeError) {
       const message =
         routeError.response?.data?.message ||
