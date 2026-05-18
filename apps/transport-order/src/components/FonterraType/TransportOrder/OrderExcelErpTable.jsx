@@ -22,6 +22,7 @@ import SaveIcon from '@mui/icons-material/Save';
 import CancelIcon from '@mui/icons-material/Cancel';
 import Tooltip from '@mui/material/Tooltip';
 import { LoadingButton } from '@tms/shared';
+import ErpUploadProgressBanner from '../../common/ErpUploadProgressBanner';
 
 const getAllProducts = (masterData = []) => {
     return masterData.flatMap((cat) =>
@@ -284,6 +285,9 @@ const OrderExcelErpTable = ({
   branchData = [],
   packageData = [],
   uploading = false,
+  uploadProgressMessage = '',
+  uploadBatchIndex = 0,
+  uploadBatchTotal = 0,
 }) => {
   // Handle cascading dropdown clearing when dependencies change
   useEffect(() => {
@@ -651,6 +655,17 @@ const OrderExcelErpTable = ({
       <Box
         mt={2}
         display="flex"
+        flexDirection="column"
+        gap={1}
+      >
+        <ErpUploadProgressBanner
+          uploading={uploading}
+          message={uploadProgressMessage}
+          batchIndex={uploadBatchIndex}
+          batchTotal={uploadBatchTotal}
+        />
+      <Box
+        display="flex"
         justifyContent="space-between"
         alignItems="center"
       >
@@ -672,7 +687,7 @@ const OrderExcelErpTable = ({
             previewData.length < 2 || hasAnyErrors || editRowIdx !== null
           }
           loading={uploading}
-          loadingText="Saving..."
+          loadingText={uploadProgressMessage || 'Saving…'}
           sx={{ ml: 'auto' }}
         >
           {editRowIdx !== null
@@ -681,6 +696,7 @@ const OrderExcelErpTable = ({
             ? 'Fix Errors First'
             : 'Save All'}
         </LoadingButton>
+      </Box>
       </Box>
     </Box>
   );

@@ -201,6 +201,8 @@ const FactoryExitUpdateScreen = ({ onBack, userEmail, preSelectedJob }) => {
         severity: 'success',
       });
 
+      window.dispatchEvent(new CustomEvent('notifications:refresh'));
+
       // Clear all data after successful update
       setSelectedJob(null);
       // Refresh the job dropdown to get updated list

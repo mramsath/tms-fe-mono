@@ -65,3 +65,6 @@ class WebSocketService {
 }
 
 export const websocketService = new WebSocketService();
+
+/** Separate connection for tms-admin persistent notifications (factory exit, delivery, etc.) */
+export const adminWebsocketService = new WebSocketService();

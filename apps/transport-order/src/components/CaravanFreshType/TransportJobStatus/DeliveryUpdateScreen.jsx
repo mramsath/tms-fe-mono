@@ -222,6 +222,8 @@ const WialonNotificationScreen = ({ onBack, userEmail, preSelectedJob }) => {
       // Call the API with encoded params
       const response = await sendDeliveryUpdate(encodedParams);
 
+      window.dispatchEvent(new CustomEvent('notifications:refresh'));
+
       // Update order status to DELIVERED after successful API call
       const updatedOrder = {
         ...selectedOrder,

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   Badge,
   Button,
@@ -18,22 +18,25 @@ import {
   Tooltip,
 } from '@mui/material';
 import NotificationsIcon from '@mui/icons-material/Notifications';
-import { websocketService } from '../../services/websocketService';
+import {
+  websocketService,
+  adminWebsocketService,
+} from '../../services/websocketService';
 import {
   getAllNotifications,
   getUnreadNotificationCount,
   markNotificationAsRead,
   markAllNotificationsAsRead,
 } from '../../services/NotificationService';
-
-const slugify = (text) => text?.toLowerCase().trim().replace(/\s+/g, '-');
-
-const toProperCase = (text) =>
-  text
-    ?.toLowerCase()
-    .split(' ')
-    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-    .join(' ');
+import {
+  buildAdminNotificationTopics,
+  buildCoreArrivalTopics,
+  formatPersistentNotification,
+  getAdminWsUrl,
+  getCoreWsUrl,
+  isPersistentNotificationPayload,
+  normalizeCoreNotification,
+} from '../../utils/notificationWebSocketUtils';
 
 const NotificationBell = ({ userInfo }) => {
   const [notifications, setNotifications] = useState([]);
@@ -49,92 +52,153 @@ const NotificationBell = ({ userInfo }) => {
     message: '',
   });
   const [page, setPage] = useState(0);
-  const [pageSize, setPageSize] = useState(5);
+  const [pageSize] = useState(10);
   const [hasMore, setHasMore] = useState(true);
-  const wsUrl = 'https://api.core.dev.tms.kainglobe.com/ws';
 
-  const fetchNotifications = async (pageNumber = 0, append = false) => {
-    try {
-      setLoading(true);
-      setError(null);
+  const adminWsUrl = getAdminWsUrl();
+  const coreWsUrl = getCoreWsUrl();
 
-      const res = await getAllNotifications({
-        page: pageNumber,
-        size: pageSize,
-        sort: 'createdAt,desc',
-      });
-
-      const data = res?.content || res?.data || [];
-
-      const formatted = data.map((n) => ({
-        id: n.id,
-        title: n.title,
-        message: n.message,
-        createdAt: new Date(n.createdAt),
-        isRead: n.read,
-      }));
-
-      setNotifications((prev) => {
-        const updated = append ? [...prev, ...formatted] : formatted;
-
-        setNotificationCount(updated.filter((n) => !n.isRead).length);
-
-        return updated;
-      });
-
-      setHasMore(data.length === pageSize); // if less than size → no more data
-    } catch (err) {
-      console.error(err);
-      setError('Failed to load notifications');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const fetchUnreadCount = async () => {
+  const fetchUnreadCount = useCallback(async () => {
     try {
       const count = await getUnreadNotificationCount();
       setNotificationCount(count);
     } catch (err) {
-      console.error(err);
+      console.error('Failed to fetch unread notification count:', err);
     }
-  };
+  }, []);
+
+  const fetchNotifications = useCallback(
+    async (pageNumber = 0, append = false) => {
+      try {
+        setLoading(true);
+        setError(null);
+
+        const res = await getAllNotifications({
+          page: pageNumber,
+          size: pageSize,
+          sort: 'createdAt,desc',
+        });
+
+        const data = res?.content || res?.data || [];
+        const formatted = data.map(formatPersistentNotification);
+
+        setNotifications((prev) =>
+          append ? [...prev, ...formatted] : formatted
+        );
+        setHasMore(data.length === pageSize);
+      } catch (err) {
+        console.error(err);
+        setError('Failed to load notifications');
+      } finally {
+        setLoading(false);
+      }
+    },
+    [pageSize]
+  );
+
+  const handlePersistentNotification = useCallback(
+    (payload) => {
+      const formatted = formatPersistentNotification(payload);
+
+      setNotifications((prev) => {
+        if (prev.some((n) => n.id === formatted.id)) {
+          return prev;
+        }
+        return [formatted, ...prev];
+      });
+
+      fetchUnreadCount();
+    },
+    [fetchUnreadCount]
+  );
+
+  const handleCoreArrivalNotification = useCallback((payload) => {
+    const normalized = normalizeCoreNotification(payload);
+    if (!normalized) {
+      return;
+    }
+
+    if (normalized.showEtaDialog) {
+      setEtaInfo({
+        jobId: normalized.jobId,
+        routeName: normalized.routeName || '',
+        etaMinutes: normalized.etaMinutes,
+        message: normalized.message,
+      });
+      setEtaDialogOpen(true);
+    }
+
+    setNotifications((prev) => {
+      if (prev.some((n) => n.id === normalized.ephemeralId)) {
+        return prev;
+      }
+      return [
+        {
+          id: normalized.ephemeralId,
+          type: normalized.kind,
+          title: normalized.title,
+          message: normalized.message,
+          createdAt: new Date(),
+          isRead: false,
+        },
+        ...prev,
+      ];
+    });
+
+    setNotificationCount((prev) => prev + 1);
+    getUnreadNotificationCount()
+      .then((count) => setNotificationCount((prev) => Math.max(prev, count)))
+      .catch(() => {});
+  }, []);
+
+  const handleIncomingNotification = useCallback(
+    (payload) => {
+      if (isPersistentNotificationPayload(payload)) {
+        handlePersistentNotification(payload);
+        return;
+      }
+      handleCoreArrivalNotification(payload);
+    },
+    [handlePersistentNotification, handleCoreArrivalNotification]
+  );
 
   useEffect(() => {
-    if (userInfo?.email) {
-      setPage(0);
+    if (!userInfo?.email) return;
+
+    setPage(0);
+    fetchNotifications(0, false);
+    fetchUnreadCount();
+  }, [userInfo?.email, fetchNotifications, fetchUnreadCount]);
+
+  useEffect(() => {
+    const onRefresh = () => {
+      fetchUnreadCount();
       fetchNotifications(0, false);
-    }
-  }, [userInfo?.email]);
+    };
+    window.addEventListener('notifications:refresh', onRefresh);
+    return () => window.removeEventListener('notifications:refresh', onRefresh);
+  }, [fetchUnreadCount, fetchNotifications]);
 
   useEffect(() => {
-    if (!userInfo.email) return;
+    if (!userInfo?.email) return;
 
-    let topics = [];
+    const adminTopics = buildAdminNotificationTopics(userInfo);
+    const coreTopics = buildCoreArrivalTopics(userInfo);
 
     try {
-      websocketService.connect(wsUrl, () => {
-        setLoading(false);
+      adminWebsocketService.connect(adminWsUrl, () => {
+        console.log('Admin WS connected, subscribing:', adminTopics);
+        adminTopics.forEach((topic) => {
+          adminWebsocketService.subscribe(topic, handleIncomingNotification);
+        });
+      });
 
-        const branchNameRaw = userInfo?.branchName;
-
-        if (branchNameRaw) {
-          const arrivalBranchName = toProperCase(branchNameRaw); // 👈 Nugegoda
-          const slug = slugify(branchNameRaw); // 👈 nugegoda
-
-          topics = [
-            `/topic/arrival/${arrivalBranchName}`,
-            `/topic/${slug}/factory-entered`,
-          ];
-        } else {
-          topics = ['/topic/admin/factory-entered'];
-        }
-
-        console.log('Subscribing to:', topics);
-
-        topics.forEach((topic) => {
+      websocketService.connect(coreWsUrl, () => {
+        console.log('Core WS connected, subscribing:', coreTopics);
+        coreTopics.forEach((topic) => {
           websocketService.subscribe(topic, handleIncomingNotification);
         });
+        setLoading(false);
       });
     } catch (e) {
       console.error(e);
@@ -143,70 +207,42 @@ const NotificationBell = ({ userInfo }) => {
     }
 
     return () => {
-      topics.forEach((topic) => websocketService.unsubscribe(topic));
+      adminTopics.forEach((topic) =>
+        adminWebsocketService.unsubscribe(topic)
+      );
+      coreTopics.forEach((topic) => websocketService.unsubscribe(topic));
     };
-  }, [wsUrl, userInfo?.branchName, userInfo?.email]);
-
-  const handleIncomingNotification = (notification) => {
-    let title = '';
-    let message = '';
-    let distance = '';
-
-    if (notification.eventType === 'PRE_ARRIVAL') {
-      if (notification.status === 'IN_PROGRESS') {
-        title = `Job ${notification.jobId}`;
-        message =
-          notification.message ||
-          `Arriving in ${notification.etaMinutes} minutes`;
-        distance = notification.etaMinutes
-          ? `${notification.etaMinutes} min`
-          : '';
-
-        if (typeof notification.etaMinutes === 'number') {
-          setEtaInfo({
-            jobId: notification.jobId,
-            routeName: notification.routeName || '',
-            etaMinutes: notification.etaMinutes,
-            message: message,
-          });
-          setEtaDialogOpen(true);
-        }
-      } else if (notification.status === 'COMPLETED') {
-        title = `Job ${notification.jobId}`;
-        message = 'Vehicle has arrived at branch';
-      }
-    } else {
-      // fallback (your old structure)
-      title = `Job ${notification.jobId}, Order ${notification.orderId}`;
-      message = notification.message;
-      distance = notification.distanceInKm
-        ? `${notification.distanceInKm} km`
-        : '';
-    }
-
-    setNotifications((prev) => [
-      {
-        id: `${notification.jobId}_${Date.now()}`,
-        title,
-        message,
-        distance,
-        createdAt: new Date(),
-        isRead: false,
-      },
-      ...prev,
-    ]);
-
-    setNotificationCount((prev) => prev + 1);
-  };
+  }, [
+    adminWsUrl,
+    coreWsUrl,
+    userInfo?.email,
+    userInfo?.branchId,
+    userInfo?.branchName,
+    userInfo?.tenantId,
+    handleIncomingNotification,
+  ]);
 
   const handleNotificationSelect = async (notificationId) => {
+    if (
+      typeof notificationId === 'string' &&
+      (notificationId.startsWith('arrival_') ||
+        notificationId.startsWith('pre_arrival_') ||
+        notificationId.startsWith('branch_reached_'))
+    ) {
+      setNotifications((prev) =>
+        prev.map((n) => (n.id === notificationId ? { ...n, isRead: true } : n))
+      );
+      setNotificationCount((prev) => Math.max(0, prev - 1));
+      return;
+    }
+
     try {
       setNotifications((prev) =>
         prev.map((n) => (n.id === notificationId ? { ...n, isRead: true } : n))
       );
       setNotificationCount((prev) => Math.max(0, prev - 1));
-
       await markNotificationAsRead(notificationId);
+      await fetchUnreadCount();
     } catch (err) {
       console.error('Error marking notification as read:', err);
     }
@@ -230,6 +266,7 @@ const NotificationBell = ({ userInfo }) => {
     setAnchorEl(event.currentTarget);
     setPage(0);
     fetchNotifications(0, false);
+    fetchUnreadCount();
   };
 
   const handleLoadMore = () => {
@@ -261,12 +298,11 @@ const NotificationBell = ({ userInfo }) => {
 
   const groupedNotifications = notifications.reduce((acc, n) => {
     const key = formatDateLabel(n.createdAt);
-
     if (!acc[key]) acc[key] = [];
     acc[key].push(n);
-
     return acc;
   }, {});
+
   return (
     <>
       <Tooltip title="Notifications">
@@ -296,13 +332,12 @@ const NotificationBell = ({ userInfo }) => {
           disablePadding: true,
           sx: {
             p: 0,
-            display: 'flex', // ✅ IMPORTANT
-            flexDirection: 'column', // ✅ IMPORTANT
-            height: '100%', // ✅ IMPORTANT
+            display: 'flex',
+            flexDirection: 'column',
+            height: '100%',
           },
         }}
       >
-        {/* 🔹 HEADER (fixed) */}
         <Box
           sx={{
             p: 2,
@@ -325,7 +360,6 @@ const NotificationBell = ({ userInfo }) => {
           </Button>
         </Box>
 
-        {/* 🔹 SCROLLABLE CONTENT */}
         <Box
           sx={{
             flex: 1,
@@ -334,7 +368,7 @@ const NotificationBell = ({ userInfo }) => {
           }}
         >
           <List sx={{ p: 0 }}>
-            {loading ? (
+            {loading && notifications.length === 0 ? (
               <ListItem sx={{ justifyContent: 'center', py: 3 }}>
                 <CircularProgress size={24} />
               </ListItem>
@@ -389,7 +423,6 @@ const NotificationBell = ({ userInfo }) => {
           </List>
         </Box>
 
-        {/* 🔹 FOOTER (fixed) */}
         {hasMore && (
           <Box
             sx={{
