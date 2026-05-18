@@ -145,7 +145,7 @@ const Branches = ({
   const [selectedBranches, setSelectedBranches] = useState([]);
   const [isSelectionMode, setIsSelectionMode] = useState(false);
   const [viewMode, setViewMode] = useState('grid');
-  const [geofenceWarning, setGeofenceWarning] = useState(false);
+  const [geofenceWarning, setGeofenceWarning] = useState(null);
   // Pagination states
   const [totalItems, setTotalItems] = useState(0);
   const [currentPage, setCurrentPage] = useState(1);
@@ -242,16 +242,22 @@ const Branches = ({
         const response = await getBranchesByCustomerId(customerId, params);
         setAllBranches(response.content || []);
         setFilteredBranches(response.content || []);
-        const hasMissingGeofence = (response.content || []).some(
+        const missingGeofenceCount = (response.content || []).filter(
           (branch) => !branch.geofenceId
-        );
+        ).length;
 
-        if (hasMissingGeofence) {
+        if (missingGeofenceCount) {
           // show message (choose your method)
           console.warn("Some branches don't have geofence assigned");
 
           // Example: if you have a snackbar / alert state
-          setGeofenceWarning(true);
+          setGeofenceWarning(
+            `${missingGeofenceCount} branch${
+              missingGeofenceCount !== 1 ? 'es do' : ' does'
+            } not have a geofence assigned.`
+          );
+        } else {
+          setGeofenceWarning(null);
         }
         // Clear selection when data changes (pagination, search, filter)
         setSelectedBranches([]);
@@ -1619,7 +1625,7 @@ const Branches = ({
               <WarningAmberIcon sx={{ fontSize: 18 }} />
 
               <Typography variant="body2" fontWeight={500}>
-                Some branches do not have a geofence assigned.
+                {geofenceWarning}
               </Typography>
             </Box>
           )}
