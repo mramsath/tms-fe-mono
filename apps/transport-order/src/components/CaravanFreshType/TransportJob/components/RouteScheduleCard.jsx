@@ -685,21 +685,9 @@ const RouteScheduleCard = ({
     if (!driverName || driverName === 'Unassigned' || driverName === 'N/A') {
       return driverName;
     }
-
+    // Return only the first name to avoid wrapping
     const nameParts = driverName.trim().split(/\s+/);
-
-    // If only one name, return it
-    if (nameParts.length === 1) {
-      return nameParts[0];
-    }
-
-    // If second name is very long (> 10 characters), show only first name
-    if (nameParts[1] && nameParts[1].length > 10) {
-      return nameParts[0];
-    }
-
-    // Show first 2 names
-    return nameParts.slice(0, 2).join(' ');
+    return nameParts[0];
   };
 
   // Handler for vehicle number click - navigates to Vehicle page with filtering
@@ -1132,13 +1120,18 @@ const RouteScheduleCard = ({
                   className="vehicle-link"
                   onClick={handleVehicleClick}
                   sx={{
-                    color: 'info.main',
-                    fontSize: { xs: '0.75rem', sm: '0.8rem', md: '0.85rem' },
-                    cursor: 'pointer',
-                    textDecoration: 'underline',
-                    '&:hover': {
-                      color: 'info.dark',
-                    },
+                      color: 'info.main',
+                      fontSize: { xs: '0.75rem', sm: '0.8rem', md: '0.85rem' },
+                      cursor: 'pointer',
+                      textDecoration: 'underline',
+                      display: 'inline-block',
+                      maxWidth: { xs: '70px', sm: '100px', md: '90px' },
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                      whiteSpace: 'nowrap',
+                      '&:hover': {
+                        color: 'info.dark',
+                      },
                   }}
                 >
                   {getVehicleNo()}
@@ -1149,7 +1142,14 @@ const RouteScheduleCard = ({
                 variant="caption"
                 fontWeight="bold"
                 color="text.secondary"
-                sx={{ fontSize: '0.7rem' }}
+                sx={{
+                  fontSize: '0.7rem',
+                  display: 'inline-block',
+                  maxWidth: { xs: '70px', sm: '100px', md: '90px' },
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  whiteSpace: 'nowrap',
+                }}
               >
                 {getVehicleNo()}
               </Typography>
@@ -1200,6 +1200,11 @@ const RouteScheduleCard = ({
                     getDriver() !== 'Unassigned' && getDriver() !== 'N/A'
                       ? 'underline'
                       : 'none',
+                  display: 'inline-block',
+                  maxWidth: { xs: '70px', sm: '100px', md: '100px' },
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  whiteSpace: 'nowrap',
                   '&:hover':
                     getDriver() !== 'Unassigned' && getDriver() !== 'N/A'
                       ? {
