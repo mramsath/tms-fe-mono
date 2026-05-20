@@ -1,4 +1,5 @@
-import MiscellaneousServicesOutlinedIcon from '@mui/icons-material/MiscellaneousServicesOutlined'; import PeopleIcon from '@mui/icons-material/Groups';
+import MiscellaneousServicesOutlinedIcon from '@mui/icons-material/MiscellaneousServicesOutlined';
+import PeopleIcon from '@mui/icons-material/Groups';
 import SpaceDashboardOutlinedIcon from '@mui/icons-material/SpaceDashboardOutlined';
 import Groups3Icon from '@mui/icons-material/Groups3';
 import WarehouseIcon from '@mui/icons-material/Warehouse';
@@ -68,7 +69,8 @@ export const getMenuItems = (t, setActiveMenuItem, userInfo = {}) => {
       icon: <InsertInvitationOutlinedIcon />,
       onClick: () => setActiveMenuItem(t('menu.transportOrders')),
       route: 'transport-orders',
-    }, {
+    },
+    {
       text: t('menu.transportJobPlanning'),
       icon: <EditCalendarOutlined />,
       onClick: () => setActiveMenuItem(t('menu.transportJobPlanning')),
@@ -242,7 +244,8 @@ export const getMenuItems = (t, setActiveMenuItem, userInfo = {}) => {
     const isBranchManagerUpdate = item.route === 'branch manager update';
     const email = userInfo?.email?.toLowerCase() || '';
     const isCaravanAdmin = email === 'caravanadmin@gmail.com';
-    const isCaravanUser = (userInfo?.tenantId === 24) || email.includes('caravan');
+    const isCaravanUser =
+      userInfo?.tenantId === 24 || email.includes('caravan');
 
     let isVisible = true;
     if (isCaravanUser) {
@@ -260,7 +263,9 @@ export const getMenuItems = (t, setActiveMenuItem, userInfo = {}) => {
     }
 
     if (item.route === 'branch manager update') {
-      console.log(`[SIDEBAR DEBUG] Item: ${item.text}, hasAccess: ${hasAccess}, isVisible: ${isVisible}, isCaravanAdmin: ${isCaravanAdmin}`);
+      console.log(
+        `[SIDEBAR DEBUG] Item: ${item.text}, hasAccess: ${hasAccess}, isVisible: ${isVisible}, isCaravanAdmin: ${isCaravanAdmin}`
+      );
     }
 
     if (item.children) {
