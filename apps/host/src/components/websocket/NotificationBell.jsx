@@ -36,6 +36,7 @@ import {
   getCoreWsUrl,
   isPersistentNotificationPayload,
   normalizeCoreNotification,
+  notificationBelongsToUser,
 } from '../../utils/notificationWebSocketUtils';
 
 const NotificationBell = ({ userInfo }) => {
@@ -98,6 +99,9 @@ const NotificationBell = ({ userInfo }) => {
 
   const handlePersistentNotification = useCallback(
     (payload) => {
+      if (!notificationBelongsToUser(payload, userInfo)) {
+        return;
+      }
       const formatted = formatPersistentNotification(payload);
 
       setNotifications((prev) => {
@@ -109,7 +113,7 @@ const NotificationBell = ({ userInfo }) => {
 
       fetchUnreadCount();
     },
-    [fetchUnreadCount]
+    [fetchUnreadCount, userInfo]
   );
 
   const handleCoreArrivalNotification = useCallback((payload) => {
@@ -227,7 +231,8 @@ const NotificationBell = ({ userInfo }) => {
       typeof notificationId === 'string' &&
       (notificationId.startsWith('arrival_') ||
         notificationId.startsWith('pre_arrival_') ||
-        notificationId.startsWith('branch_reached_'))
+        notificationId.startsWith('branch_reached_') ||
+        notificationId.startsWith('factory_exit_'))
     ) {
       setNotifications((prev) =>
         prev.map((n) => (n.id === notificationId ? { ...n, isRead: true } : n))
