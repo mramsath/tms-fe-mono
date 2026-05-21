@@ -69,7 +69,7 @@ export const isBranchManagerUser = (userInfo) =>
   false;
 
 /** Canonical branch STOMP topics: /topic/{slug}/{action} */
-const addBranchActionTopics = (topics, branchNameRaw) => {
+const addBranchActionTopics = (topics, branchNameRaw, { includePreArrival = false } = {}) => {
   if (!branchNameRaw?.trim()) {
     return;
   }
@@ -77,7 +77,9 @@ const addBranchActionTopics = (topics, branchNameRaw) => {
   const slug = slugifyBranchName(branchName);
   if (slug) {
     topics.add(`/topic/${slug}/factory-exit`);
-    topics.add(`/topic/${slug}/pre-arrival`);
+    if (includePreArrival) {
+      topics.add(`/topic/${slug}/pre-arrival`);
+    }
     topics.add(`/topic/${slug}/branch-reached`);
   }
 };
@@ -94,7 +96,8 @@ export const buildAdminNotificationTopics = (userInfo) => {
 
   if (admin) {
     topics.add('/topic/admin/factory-exit');
-    topics.add('/topic/admin/pre-arrival');
+    // Pre-arrival disabled for now — re-enable when PRE_ARRIVAL_NOTIFICATIONS_ENABLED is on in core
+    // topics.add('/topic/admin/pre-arrival');
     topics.add('/topic/admin/branch-reached');
   }
 
@@ -102,7 +105,7 @@ export const buildAdminNotificationTopics = (userInfo) => {
     if (branchId) {
       topics.add(`/topic/notifications/branch/${branchId}`);
     }
-    addBranchActionTopics(topics, branchNameRaw);
+    addBranchActionTopics(topics, branchNameRaw, { includePreArrival: false });
   }
 
   return [...topics];
@@ -117,22 +120,19 @@ export const buildCoreArrivalTopics = (userInfo) => {
   const admin = isAdminUser(userInfo);
   const branchManager = isBranchManagerUser(userInfo);
 
-  if (admin) {
-    topics.add('/topic/admin/pre-arrival');
-    topics.add('/topic/arrival');
-  }
+  // Pre-arrival / legacy arrival topics disabled for now
+  // if (admin) {
+  //   topics.add('/topic/admin/pre-arrival');
+  //   topics.add('/topic/arrival');
+  // }
+  // if (branchManager || (!admin && branchNameRaw?.trim())) {
+  //   const trimmed = branchNameRaw.trim();
+  //   topics.add(`/topic/arrival/${trimmed}`);
+  //   addBranchActionTopics(topics, trimmed, { includePreArrival: true });
+  // }
 
   if (branchManager || (!admin && branchNameRaw?.trim())) {
-    const trimmed = branchNameRaw.trim();
-    const slug = slugifyBranchName(trimmed);
-    topics.add(`/topic/arrival/${trimmed}`);
-    const properCase = toProperCaseBranchName(trimmed);
-    if (properCase && properCase !== trimmed) {
-      topics.add(`/topic/arrival/${properCase}`);
-    }
-    if (slug) {
-      addBranchActionTopics(topics, trimmed);
-    }
+    addBranchActionTopics(topics, branchNameRaw.trim(), { includePreArrival: false });
   }
 
   return [...topics];
@@ -162,7 +162,7 @@ export const isPersistentNotificationPayload = (payload) => {
   return payload.id != null && (payload.title != null || payload.message != null);
 };
 
-/** Live PRE_ARRIVAL from TransportJobMonitor (PreArrivalNotification). */
+/** Live PRE_ARRIVAL from TransportJobMonitor (disabled in core; kept for future use). */
 export const isPreArrivalPayload = (payload) =>
   payload != null && payload.eventType === 'PRE_ARRIVAL';
 
@@ -197,17 +197,14 @@ export const normalizeCoreNotification = (payload) => {
       kind: NOTIFICATION_TYPES.DESTINATION_REACHED,
       ephemeralId: `branch_reached_${payload.jobId}`,
       title: 'Branch Reached',
-      message:
-        payload.message ||
-        (payload.toLocation
-          ? `Vehicle has reached ${payload.toLocation}.`
-          : 'Vehicle has reached the branch.'),
+      message: payload.message || 'Vehicle has reached the branch.',
       jobId: payload.jobId,
       routeName: payload.routeName,
       showEtaDialog: false,
     };
   }
 
+  // Pre-arrival UI handling kept but topics are not subscribed while feature is disabled
   if (isPreArrivalPayload(payload)) {
     const etaMinutes = payload.etaMinutes ?? payload.etaInMinutes;
     return {
