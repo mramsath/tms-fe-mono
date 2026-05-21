@@ -86,10 +86,9 @@ const addBranchActionTopics = (topics, branchNameRaw) => {
  * Admin WebSocket (tms-admin): persistent notifications from NotificationWebSocketPublisher.
  */
 export const buildAdminNotificationTopics = (userInfo) => {
-  const topics = new Set(['/topic/notify-updates']);
+  const topics = new Set();
   const branchId = userInfo?.branchId;
   const branchNameRaw = userInfo?.branchName;
-  const tenantId = userInfo?.tenantId;
   const admin = isAdminUser(userInfo);
   const branchManager = isBranchManagerUser(userInfo);
 
@@ -97,12 +96,9 @@ export const buildAdminNotificationTopics = (userInfo) => {
     topics.add('/topic/admin/factory-exit');
     topics.add('/topic/admin/pre-arrival');
     topics.add('/topic/admin/branch-reached');
-    if (tenantId) {
-      topics.add(`/topic/notifications/tenant/${tenantId}`);
-    }
   }
 
-  if (branchManager || branchId || branchNameRaw) {
+  if (branchManager || (!admin && (branchId || branchNameRaw))) {
     if (branchId) {
       topics.add(`/topic/notifications/branch/${branchId}`);
     }
@@ -116,17 +112,17 @@ export const buildAdminNotificationTopics = (userInfo) => {
  * Core WebSocket (tms-core): live job events (factory exit, pre-arrival, branch reached).
  */
 export const buildCoreArrivalTopics = (userInfo) => {
-  const topics = new Set(['/topic/arrival']);
+  const topics = new Set();
   const branchNameRaw = userInfo?.branchName;
   const admin = isAdminUser(userInfo);
+  const branchManager = isBranchManagerUser(userInfo);
 
   if (admin) {
-    topics.add('/topic/admin/factory-exit');
     topics.add('/topic/admin/pre-arrival');
-    topics.add('/topic/admin/branch-reached');
+    topics.add('/topic/arrival');
   }
 
-  if (branchNameRaw?.trim()) {
+  if (branchManager || (!admin && branchNameRaw?.trim())) {
     const trimmed = branchNameRaw.trim();
     const slug = slugifyBranchName(trimmed);
     topics.add(`/topic/arrival/${trimmed}`);
@@ -255,6 +251,27 @@ export const normalizeCoreNotification = (payload) => {
     };
   }
 
+  return null;
+};
+
+/** Stable key so the same event is not shown twice (e.g. core live + admin saved). */
+export const notificationEventKey = (payload) => {
+  if (payload == null) {
+    return null;
+  }
+  if (payload.id != null) {
+    return `persist:${payload.id}`;
+  }
+  if (payload.eventType != null && payload.jobId != null) {
+    const eta = payload.etaMinutes ?? payload.etaInMinutes;
+    if (payload.eventType === 'PRE_ARRIVAL' && eta != null) {
+      return `live:PRE_ARRIVAL:${payload.jobId}:${eta}`;
+    }
+    return `live:${payload.eventType}:${payload.jobId}`;
+  }
+  if (payload.jobId != null && payload.orderId != null) {
+    return `live:BRANCH_REACHED:${payload.jobId}:${payload.orderId}`;
+  }
   return null;
 };
 
