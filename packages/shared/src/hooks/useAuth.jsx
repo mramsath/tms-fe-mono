@@ -124,6 +124,7 @@ const useAuth = ({ kcUrl, kcRealm, kcClientId }) => {
             lastName: decodedToken.family_name || '',
             userId: decodedToken.sub,
             branchName: decodedToken.branch_name || '',
+            branchId: decodedToken.branch_id || '',
           });
 
           // Schedule token refresh every minute.
@@ -250,6 +251,7 @@ const useAuth = ({ kcUrl, kcRealm, kcClientId }) => {
           lastName: decoded.family_name || '',
           userId: decoded.sub,
           branchName: decoded.branch_name || '',
+          branchId: decoded.branch_id || '',
         }));
       }
 

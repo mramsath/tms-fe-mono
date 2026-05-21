@@ -25,6 +25,7 @@ const ALL_ROUTES = [
   'transport-job-status',
   'transport job',
   'transport jobs',
+  'jobs planning',
   'transport orders',
   'delivery update',
   'factory exit update',

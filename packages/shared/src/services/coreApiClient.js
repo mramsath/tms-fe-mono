@@ -5,6 +5,7 @@ import { createAuthErrorInterceptor } from '../utils/authUtils';
 const coreApiClient = axios.create({
   baseURL: import.meta.env.VITE_CORE_API,
   // baseURL: 'http://localhost:8085/api',
+  timeout: 120000,
   headers: {
     'Content-Type': 'application/json',
     Accept: 'application/json',

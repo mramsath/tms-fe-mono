@@ -558,7 +558,7 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
           </Suspense>
         );
 
-      case 'Transport Jobs':
+      case 'Jobs Planning':
         return (
           <Suspense fallback={loadingFallback}>
             {getComponentType('transport-job') === 'v2' ? (
