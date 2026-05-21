@@ -150,22 +150,48 @@ export function useRouteFilters(
       });
     }
 
-    // Then filter by search term
     const term = (routeSearch || '').toLowerCase().trim();
 
     if (!term) {
       return scheduleFilteredRoutes;
     }
 
-    const filtered = scheduleFilteredRoutes.filter((r) =>
-      getRouteName(r).toLowerCase().includes(term)
-    );
+    const getVehicleLabel = (route) => {
+      return (
+        route.transportJobDTO?.vehicleRegistration ||
+        route.vehicleNumber ||
+        route.vehicle?.registrationPlate ||
+        route.vehicle?.registrationNo ||
+        route.transportJobDTO?.vehicleName ||
+        route.vehicle?.name ||
+        route.vehicle?.vehicleName ||
+        ''
+      );
+    };
+
+    const getDriverLabel = (route) => {
+      return (
+        route.transportJobDTO?.driverName ||
+        route.driverName ||
+        route.driver?.name ||
+        route.driver?.driverName ||
+        ''
+      );
+    };
+
+    const filtered = scheduleFilteredRoutes.filter((r) => {
+      const routeName = getRouteName(r).toLowerCase();
+      const vehicleLabel = getVehicleLabel(r).toLowerCase();
+      const driverLabel = getDriverLabel(r).toLowerCase();
+
+      return (
+        routeName.includes(term) ||
+        vehicleLabel.includes(term) ||
+        driverLabel.includes(term)
+      );
+    });
 
     return filtered;
-    // const filtered = allRoutes.filter((r) =>
-    //   getRouteName(r).toLowerCase().includes(term)
-    // );
-    // return filtered;
   }, [
     routes,
     tempRoutes,
