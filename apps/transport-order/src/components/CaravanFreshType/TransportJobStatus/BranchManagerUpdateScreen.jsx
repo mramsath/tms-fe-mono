@@ -149,18 +149,10 @@ const BranchManagerUpdateScreen = ({ onBack, userEmail, branchName }) => {
       // console.log('Calling fetchTransportJobs with isRefresh=true');
       await fetchJobs(); // Pass true to indicate it's a refresh
       // console.log('Refresh successful');
-      setSnackbar({
-        open: true,
-        message: 'Transport jobs data refreshed successfully',
-        severity: 'success',
-      });
+      showNotification('Transport jobs data refreshed successfully', 'success');
     } catch (error) {
       console.error('Refresh failed:', error);
-      setSnackbar({
-        open: true,
-        message: 'Failed to refresh transport jobs data',
-        severity: 'error',
-      });
+      showNotification('Failed to refresh transport jobs data', 'error');
     } finally {
       setRefreshing(false);
     }

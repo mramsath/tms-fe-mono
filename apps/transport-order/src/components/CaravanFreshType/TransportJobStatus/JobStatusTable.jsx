@@ -288,10 +288,13 @@ const JobStatusTable = ({
                   <Tooltip title="Load">
                     <IconButton
                       size="medium"
+                      disabled={job.status == 'PENDING'}
                       onClick={() => {
                         try {
                           // Persist the current ordered job ids and selected index for Load screen navigation
-                          const ids = filteredJobs.map((j) => j.id);
+                          const ids = filteredJobs
+                            .filter((job) => job.status !== 'PENDING')
+                            .map((j) => j.id);
                           const index = ids.findIndex((id) => id === job.id);
                           sessionStorage.setItem(
                             'tms_job_ids',
@@ -308,6 +311,25 @@ const JobStatusTable = ({
                           // Fallback to tab-based navigation
                           window.location.href = `/?tab=Job Tracking/load/${job.id}`;
                         }
+                      }}
+                      sx={{
+                        color: '#4A4A4A',
+
+                        ...(job.status === 'PLANNED' && {
+                          animation: 'pulseRing 1.5s infinite',
+                        }),
+
+                        '@keyframes pulseRing': {
+                          '0%': {
+                            boxShadow: '0 0 0 0 rgba(0, 255, 102, 0.6)',
+                          },
+                          '70%': {
+                            boxShadow: '0 0 0 12px rgba(0, 255, 102, 0)',
+                          },
+                          '100%': {
+                            boxShadow: '0 0 0 0 rgba(0, 255, 102, 0)',
+                          },
+                        },
                       }}
                     >
                       <svg
