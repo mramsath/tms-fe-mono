@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Badge,
   Button,
@@ -37,6 +37,7 @@ import {
   isPersistentNotificationPayload,
   normalizeCoreNotification,
   notificationBelongsToUser,
+  notificationEventKey,
 } from '../../utils/notificationWebSocketUtils';
 
 const NotificationBell = ({ userInfo }) => {
@@ -55,6 +56,7 @@ const NotificationBell = ({ userInfo }) => {
   const [page, setPage] = useState(0);
   const [pageSize] = useState(10);
   const [hasMore, setHasMore] = useState(true);
+  const seenEventKeysRef = useRef(new Set());
 
   const adminWsUrl = getAdminWsUrl();
   const coreWsUrl = getCoreWsUrl();
@@ -157,6 +159,18 @@ const NotificationBell = ({ userInfo }) => {
 
   const handleIncomingNotification = useCallback(
     (payload) => {
+      const eventKey = notificationEventKey(payload);
+      if (eventKey) {
+        if (seenEventKeysRef.current.has(eventKey)) {
+          return;
+        }
+        seenEventKeysRef.current.add(eventKey);
+        if (seenEventKeysRef.current.size > 500) {
+          seenEventKeysRef.current.clear();
+          seenEventKeysRef.current.add(eventKey);
+        }
+      }
+
       if (isPersistentNotificationPayload(payload)) {
         handlePersistentNotification(payload);
         return;
