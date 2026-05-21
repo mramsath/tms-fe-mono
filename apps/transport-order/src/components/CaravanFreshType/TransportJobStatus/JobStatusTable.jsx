@@ -288,10 +288,13 @@ const JobStatusTable = ({
                   <Tooltip title="Load">
                     <IconButton
                       size="medium"
+                      disabled={job.status !== 'PLANNED'}
                       onClick={() => {
                         try {
                           // Persist the current ordered job ids and selected index for Load screen navigation
-                          const ids = filteredJobs.map((j) => j.id);
+                          const ids = filteredJobs
+                            .filter((job) => job.status === 'PLANNED')
+                            .map((j) => j.id);
                           const index = ids.findIndex((id) => id === job.id);
                           sessionStorage.setItem(
                             'tms_job_ids',
