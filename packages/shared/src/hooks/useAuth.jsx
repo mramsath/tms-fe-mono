@@ -166,8 +166,9 @@ const useAuth = ({ kcUrl, kcRealm, kcClientId }) => {
                     firstName: decoded.given_name || '',
                     lastName: decoded.family_name || '',
                     userId: decoded.sub,
-                    tenantId: decodedToken.tenant_id,
+                    tenantId: decoded.tenant_id ?? decodedToken.tenant_id,
                     branchName: decoded.branch_name || '',
+                    branchId: decoded.branch_id || '',
                   });
                 } else {
                   // console.log("Token is still valid; no refresh needed.");
