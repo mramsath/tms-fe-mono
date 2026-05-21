@@ -312,6 +312,25 @@ const JobStatusTable = ({
                           window.location.href = `/?tab=Job Tracking/load/${job.id}`;
                         }
                       }}
+                      sx={{
+                        color: '#4A4A4A',
+
+                        ...(job.status === 'PLANNED' && {
+                          animation: 'pulseRing 1.5s infinite',
+                        }),
+
+                        '@keyframes pulseRing': {
+                          '0%': {
+                            boxShadow: '0 0 0 0 rgba(0, 255, 102, 0.6)',
+                          },
+                          '70%': {
+                            boxShadow: '0 0 0 12px rgba(0, 255, 102, 0)',
+                          },
+                          '100%': {
+                            boxShadow: '0 0 0 0 rgba(0, 255, 102, 0)',
+                          },
+                        },
+                      }}
                     >
                       <svg
                         width="20"
