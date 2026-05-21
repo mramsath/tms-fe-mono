@@ -16,7 +16,6 @@ export default function RoutesActionButtons({
   onRefresh,
   // For today/future dates
   hasPendingChanges,
-  hasOverloadedRoutes,
   selectedTempRouteIds,
   onClearTemporaryRoutes,
   selectedScheduleIds,
@@ -63,41 +62,27 @@ export default function RoutesActionButtons({
     >
       {/* Route search */}
       <Box
-        sx={{
-          width: { xs: '100%', sm: 220, md: 280 },
-          minWidth: { xs: '150px', sm: '180px', md: '240px' },
-          maxWidth: { xs: '100%', sm: 280, md: 320 },
-          '& > div': {
-            height: { xs: '40px', sm: '38px', md: '36px' },
-          },
-          '& .MuiTextField-root': {
-            height: { xs: '40px', sm: '38px', md: '36px' },
-            width: '100% !important',
-          },
-          '& .MuiInputBase-root': {
-            height: { xs: '40px', sm: '38px', md: '36px' },
-            minHeight: { xs: '40px', sm: '38px', md: '36px' },
-          },
-          '& .MuiOutlinedInput-input': {
-            padding: {
-              xs: '8px 12px',
-              sm: '7px 12px',
-              md: '6px 12px',
-            },
-            fontSize: { xs: '0.75rem', sm: '0.8rem', md: '0.875rem' },
-          },
-          '& .MuiOutlinedInput-root': {
-            height: { xs: '40px', sm: '38px', md: '36px' },
-            borderRadius: '8px',
-            '& fieldset': {
-              borderRadius: '8px',
-            },
-          },
-        }}
-      >
+  sx={{
+    position: 'relative',
+    width: { xs: '100%', sm: 220 },
+    '& .MuiOutlinedInput-root': {
+      height: 36,
+      '& fieldset': {
+        borderColor: 'primary.main',
+      },
+      '&:hover fieldset': {
+        borderColor: 'primary.main',
+      },
+      '&.Mui-focused fieldset': {
+        borderColor: 'primary.main',
+      },
+    },
+  }}
+>
         <GenericSearch
           placeholder={
-            'Search vehicle, route or driver'
+        
+            'Search all fields'
           }
           value={routeSearch}
           onSearch={setRouteSearch}

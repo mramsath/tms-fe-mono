@@ -1,6 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
 import { formatDateForAPI } from '../../../../../../utils/dateUtils';
-import { set } from 'date-fns';
 
 /**
  * Custom hook for route filtering and pagination
