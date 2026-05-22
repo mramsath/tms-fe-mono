@@ -16,7 +16,6 @@ export default function RoutesActionButtons({
   onRefresh,
   // For today/future dates
   hasPendingChanges,
-  hasOverloadedRoutes,
   selectedTempRouteIds,
   onClearTemporaryRoutes,
   selectedScheduleIds,
@@ -62,60 +61,34 @@ export default function RoutesActionButtons({
       }}
     >
       {/* Route search */}
-      {/* <Box
-        sx={{
-          width: showOutletsSection
-            ? { xs: 140, sm: 120, md: 150 }
-            : { xs: 160, sm: 150, md: 180 },
-          height: { xs: '36px', sm: '36px', md: '36px' },
-          // Target the GenericSearch container
-          '& > div': {
-            height: { xs: '40px', sm: '38px', md: '36px' },
-          },
-          '& .MuiTextField-root': {
-            height: { xs: '40px', sm: '38px', md: '36px' },
-            width: '100% !important',
-          },
-          '& .MuiInputBase-root': {
-            height: { xs: '40px', sm: '38px', md: '36px' },
-            minHeight: { xs: '40px', sm: '38px', md: '36px' },
-          },
-          '& .MuiOutlinedInput-input': {
-            padding: {
-              xs: '8px 12px',
-              sm: '7px 12px',
-              md: '6px 12px',
-            },
-            fontSize: { xs: '0.75rem', sm: '0.8rem', md: '0.875rem' },
-          },
-          '& > div > div:last-child': {
-            display: 'none',
-          },
-          '& > div > div:first-of-type': {
-            width: '100% !important',
-            height: { xs: '40px', sm: '38px', md: '36px' },
-          },
-          '& .MuiOutlinedInput-root': {
-            height: { xs: '40px', sm: '38px', md: '36px' },
-            borderTopRightRadius: '4px !important',
-            borderBottomRightRadius: '4px !important',
-            '& fieldset': {
-              borderTopRightRadius: '4px !important',
-              borderBottomRightRadius: '4px !important',
-            },
-            '&.Mui-focused fieldset': {
-              borderRight: '2px solid #1976d2 !important',
-            },
-          },
-        }}
-      >
+      <Box
+  sx={{
+    position: 'relative',
+    width: { xs: '100%', sm: 220 },
+    '& .MuiOutlinedInput-root': {
+      height: 36,
+      '& fieldset': {
+        borderColor: 'primary.main',
+      },
+      '&:hover fieldset': {
+        borderColor: 'primary.main',
+      },
+      '&.Mui-focused fieldset': {
+        borderColor: 'primary.main',
+      },
+    },
+  }}
+>
         <GenericSearch
-          placeholder={t('jobPlanner.searchRoutes') || 'Search...'}
+          placeholder={
+        
+            'Search all fields'
+          }
           value={routeSearch}
           onSearch={setRouteSearch}
           isMobile={false}
         />
-      </Box> */}
+      </Box>
 
       <Button
         variant="outlined"
