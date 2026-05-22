@@ -1001,37 +1001,45 @@ const LoadScreen = () => {
     }
   };
 
-  // Handle confirming all transport jobs
+  // Check if all orders in the current job are confirmed
+  const areAllOrdersConfirmed = () => {
+    if (!job || !job.transportOrders || !Array.isArray(job.transportOrders)) {
+      return false;
+    }
+
+    // Treat these statuses as "already confirmed"
+    const confirmedStates = new Set([
+      ORDER_STATUSES.DISPATCHED,
+      ORDER_STATUSES.DELIVERED,
+      ORDER_STATUSES.COMPLETED,
+      ORDER_STATUSES.CONFIRMED,
+      ORDER_STATUSES.LOADED,
+    ]);
+
+    return job.transportOrders.every((order) => {
+      const status = String(order.orderStatus || 'PENDING').toUpperCase();
+      return confirmedStates.has(status);
+    });
+  };
+
+  // Handle confirming all transport jobs for the current job only
   const handleConfirmAll = async () => {
     try {
       setConfirming(true);
 
-      // Collect only unconfirmed order IDs from all allowed jobs
+      // Collect only unconfirmed order IDs from the CURRENT job
       const unconfirmedOrderIds = [];
 
-      if (Array.isArray(allowedIds) && allowedIds.length > 0) {
-        // Fetch all jobs and collect their unconfirmed order IDs
-        const jobPromises = allowedIds.map((jobId) => getTransportJob(jobId));
-        const allJobs = await Promise.all(jobPromises);
-
-        // Extract only unconfirmed order IDs from all jobs
-        allJobs.forEach((jobData) => {
-          if (
-            jobData &&
-            jobData.transportOrders &&
-            Array.isArray(jobData.transportOrders)
-          ) {
-            jobData.transportOrders.forEach((order) => {
-              if (order.id) {
-                const status = String(
-                  order.orderStatus || 'PENDING'
-                ).toUpperCase();
-                // Only include orders that are not DISPATCHED
-                if (!['DISPATCHED'].includes(status)) {
-                  unconfirmedOrderIds.push(order.id);
-                }
-              }
-            });
+      if (job && job.transportOrders && Array.isArray(job.transportOrders)) {
+        job.transportOrders.forEach((order) => {
+          if (order.id) {
+            const status = String(
+              order.orderStatus || 'PENDING'
+            ).toUpperCase();
+            // Only include orders that are not DISPATCHED
+            if (!['DISPATCHED'].includes(status)) {
+              unconfirmedOrderIds.push(order.id);
+            }
           }
         });
       }
@@ -1040,13 +1048,13 @@ const LoadScreen = () => {
       if (unconfirmedOrderIds.length === 0) {
         setSnackbar({
           open: true,
-          message: 'All transport jobs are already confirmed',
-          severity: 'error',
+          message: 'All transport orders are already confirmed',
+          severity: 'info',
         });
         return;
       }
 
-      // Confirm only the unconfirmed jobs
+      // Confirm only the unconfirmed jobs from the current job
       await confirmTransportJob(unconfirmedOrderIds);
 
       // Refetch the current job data to update the UI
@@ -1133,7 +1141,7 @@ const LoadScreen = () => {
         // Show success message
         setSnackbar({
           open: true,
-          message: 'All unconfirmed transport jobs confirmed successfully',
+          message: 'All transport orders confirmed successfully',
           severity: 'success',
         });
       }
@@ -1141,7 +1149,7 @@ const LoadScreen = () => {
       console.error('Error confirming all transport jobs:', error);
 
       // Extract error message from API response
-      let errorMessage = 'Failed to confirm all transport jobs';
+      let errorMessage = 'Failed to confirm all transport orders';
       if (
         error.response &&
         error.response.data &&
@@ -1331,8 +1339,14 @@ const LoadScreen = () => {
 
             {getStatusChip(job?.transportJobStatus)}
           </Box> */}
-            {/* Confirm All Button - Only show on last job */}
-            {currentIndex >= 0 && allowedIds.length > 0 && (
+            {/* Confirm All Button - Only show if the current job has orders and not all are confirmed */}
+            {currentIndex >= 0 &&
+              allowedIds.length > 0 &&
+              job &&
+              job.transportOrders &&
+              Array.isArray(job.transportOrders) &&
+              job.transportOrders.length > 0 &&
+              !areAllOrdersConfirmed() && (
               <Button
                 variant="contained"
                 sx={{
