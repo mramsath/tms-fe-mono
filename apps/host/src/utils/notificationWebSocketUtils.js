@@ -59,93 +59,96 @@ export const titleForNotificationType = (type, etaMinutes) => {
   }
 };
 
+const normalizeRole = (role) => role?.toLowerCase?.().replace(/_/g, '-') ?? '';
+
+export const isAdminUser = (userInfo) =>
+  userInfo?.roles?.some((role) => normalizeRole(role) === 'admin') ?? false;
+
+export const isBranchManagerUser = (userInfo) =>
+  userInfo?.roles?.some((role) => normalizeRole(role) === 'branch-manager') ??
+  false;
+
+/** Canonical branch STOMP topics: /topic/{slug}/{action} */
+const addBranchActionTopics = (topics, branchNameRaw, { includePreArrival = false } = {}) => {
+  if (!branchNameRaw?.trim()) {
+    return;
+  }
+  const branchName = branchNameRaw.trim();
+  const slug = slugifyBranchName(branchName);
+  if (slug) {
+    topics.add(`/topic/${slug}/factory-exit`);
+    if (includePreArrival) {
+      topics.add(`/topic/${slug}/pre-arrival`);
+    }
+    topics.add(`/topic/${slug}/branch-reached`);
+  }
+};
+
 /**
- * STOMP topics published by tms-admin NotificationWebSocketPublisher.
+ * Admin WebSocket (tms-admin): persistent notifications from NotificationWebSocketPublisher.
  */
 export const buildAdminNotificationTopics = (userInfo) => {
-  const topics = new Set([
-    '/topic/notify-updates',
-    '/topic/admin/factory-exit',
-    '/topic/admin/pre-arrival',
-    '/topic/admin/branch-reached',
-  ]);
-
+  const topics = new Set();
   const branchId = userInfo?.branchId;
   const branchNameRaw = userInfo?.branchName;
-  const tenantId = userInfo?.tenantId;
+  const admin = isAdminUser(userInfo);
+  const branchManager = isBranchManagerUser(userInfo);
 
-  if (branchId) {
-    topics.add(`/topic/notifications/branch/${branchId}`);
+  if (admin) {
+    topics.add('/topic/admin/factory-exit');
+    // Pre-arrival disabled for now — re-enable when PRE_ARRIVAL_NOTIFICATIONS_ENABLED is on in core
+    // topics.add('/topic/admin/pre-arrival');
+    topics.add('/topic/admin/branch-reached');
   }
 
-  if (tenantId) {
-    topics.add(`/topic/notifications/tenant/${tenantId}`);
-  }
-
-  if (branchNameRaw) {
-    const branchName = branchNameRaw.trim();
-    const properCase = toProperCaseBranchName(branchName);
-    const slug = slugifyBranchName(branchName);
-
-    topics.add(`/topic/notifications/${branchName}`);
-    if (properCase && properCase !== branchName) {
-      topics.add(`/topic/notifications/${properCase}`);
+  if (branchManager || (!admin && (branchId || branchNameRaw))) {
+    if (branchId) {
+      topics.add(`/topic/notifications/branch/${branchId}`);
     }
-
-    topics.add(`/topic/factory-exit/${branchName}`);
-    topics.add(`/topic/pre-arrival/${branchName}`);
-    topics.add(`/topic/branch-reached/${branchName}`);
-
-    if (properCase && properCase !== branchName) {
-      topics.add(`/topic/factory-exit/${properCase}`);
-      topics.add(`/topic/pre-arrival/${properCase}`);
-      topics.add(`/topic/branch-reached/${properCase}`);
-    }
-
-    if (slug) {
-      topics.add(`/topic/${slug}/factory-exit`);
-      topics.add(`/topic/${slug}/pre-arrival`);
-      topics.add(`/topic/${slug}/branch-reached`);
-    }
+    addBranchActionTopics(topics, branchNameRaw, { includePreArrival: false });
   }
 
   return [...topics];
 };
 
 /**
- * Core publishes PRE_ARRIVAL to /topic/arrival/{branchName} and /topic/arrival.
+ * Core WebSocket (tms-core): live job events (factory exit, pre-arrival, branch reached).
  */
 export const buildCoreArrivalTopics = (userInfo) => {
-  const topics = new Set(['/topic/arrival']);
-
+  const topics = new Set();
   const branchNameRaw = userInfo?.branchName;
-  if (branchNameRaw) {
-    const trimmed = branchNameRaw.trim();
-    const properCase = toProperCaseBranchName(trimmed);
-    const upper = trimmed.toUpperCase();
-    const lower = trimmed.toLowerCase();
-    const slug = slugifyBranchName(trimmed);
+  const admin = isAdminUser(userInfo);
+  const branchManager = isBranchManagerUser(userInfo);
 
-    topics.add(`/topic/arrival/${trimmed}`);
-    if (properCase && properCase !== trimmed) {
-      topics.add(`/topic/arrival/${properCase}`);
-    }
-    if (upper !== trimmed) {
-      topics.add(`/topic/arrival/${upper}`);
-    }
-    if (lower !== trimmed && lower !== upper) {
-      topics.add(`/topic/arrival/${lower}`);
-    }
-    if (slug) {
-      topics.add(`/topic/${slug}/factory-entered`);
-      topics.add(`/topic/${slug}/pre-arrival`);
-      topics.add(`/topic/${slug}/branch-reached`);
-    }
-  } else {
-    topics.add('/topic/admin/factory-entered');
+  // Pre-arrival / legacy arrival topics disabled for now
+  // if (admin) {
+  //   topics.add('/topic/admin/pre-arrival');
+  //   topics.add('/topic/arrival');
+  // }
+  // if (branchManager || (!admin && branchNameRaw?.trim())) {
+  //   const trimmed = branchNameRaw.trim();
+  //   topics.add(`/topic/arrival/${trimmed}`);
+  //   addBranchActionTopics(topics, trimmed, { includePreArrival: true });
+  // }
+
+  if (branchManager || (!admin && branchNameRaw?.trim())) {
+    addBranchActionTopics(topics, branchNameRaw.trim(), { includePreArrival: false });
   }
 
   return [...topics];
+};
+
+/** Whether a saved notification belongs to the signed-in branch manager. */
+export const notificationBelongsToUser = (payload, userInfo) => {
+  if (!payload || isAdminUser(userInfo) || !isBranchManagerUser(userInfo)) {
+    return true;
+  }
+  const userBranchId = userInfo?.branchId?.toString?.();
+  if (!userBranchId) {
+    return true;
+  }
+  const payloadBranchId = payload?.branchId?.toString?.();
+  return !payloadBranchId || payloadBranchId === userBranchId;
 };
 
 /** Saved notification from tms-admin (all three types). */
@@ -159,9 +162,15 @@ export const isPersistentNotificationPayload = (payload) => {
   return payload.id != null && (payload.title != null || payload.message != null);
 };
 
-/** Live PRE_ARRIVAL from TransportJobMonitor (PreArrivalNotification). */
+/** Live PRE_ARRIVAL from TransportJobMonitor (disabled in core; kept for future use). */
 export const isPreArrivalPayload = (payload) =>
   payload != null && payload.eventType === 'PRE_ARRIVAL';
+
+export const isFactoryExitPayload = (payload) =>
+  payload != null && payload.eventType === 'FACTORY_EXIT';
+
+export const isBranchReachedPayload = (payload) =>
+  payload != null && payload.eventType === 'BRANCH_REACHED';
 
 /**
  * Normalize core WebSocket payloads into a common shape for the bell UI.
@@ -171,6 +180,31 @@ export const normalizeCoreNotification = (payload) => {
     return null;
   }
 
+  if (isFactoryExitPayload(payload)) {
+    return {
+      kind: NOTIFICATION_TYPES.FACTORY_EXIT,
+      ephemeralId: `factory_exit_${payload.jobId}`,
+      title: 'Factory Exit',
+      message: payload.message || 'Vehicle has exited the factory.',
+      jobId: payload.jobId,
+      routeName: payload.routeName,
+      showEtaDialog: false,
+    };
+  }
+
+  if (isBranchReachedPayload(payload)) {
+    return {
+      kind: NOTIFICATION_TYPES.DESTINATION_REACHED,
+      ephemeralId: `branch_reached_${payload.jobId}`,
+      title: 'Branch Reached',
+      message: payload.message || 'Vehicle has reached the branch.',
+      jobId: payload.jobId,
+      routeName: payload.routeName,
+      showEtaDialog: false,
+    };
+  }
+
+  // Pre-arrival UI handling kept but topics are not subscribed while feature is disabled
   if (isPreArrivalPayload(payload)) {
     const etaMinutes = payload.etaMinutes ?? payload.etaInMinutes;
     return {
@@ -214,6 +248,27 @@ export const normalizeCoreNotification = (payload) => {
     };
   }
 
+  return null;
+};
+
+/** Stable key so the same event is not shown twice (e.g. core live + admin saved). */
+export const notificationEventKey = (payload) => {
+  if (payload == null) {
+    return null;
+  }
+  if (payload.id != null) {
+    return `persist:${payload.id}`;
+  }
+  if (payload.eventType != null && payload.jobId != null) {
+    const eta = payload.etaMinutes ?? payload.etaInMinutes;
+    if (payload.eventType === 'PRE_ARRIVAL' && eta != null) {
+      return `live:PRE_ARRIVAL:${payload.jobId}:${eta}`;
+    }
+    return `live:${payload.eventType}:${payload.jobId}`;
+  }
+  if (payload.jobId != null && payload.orderId != null) {
+    return `live:BRANCH_REACHED:${payload.jobId}:${payload.orderId}`;
+  }
   return null;
 };
 
