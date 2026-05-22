@@ -24,7 +24,7 @@ import {
 } from '../../../services/TransportJobServicesV2';
 import { getOrderDistancesTimes } from '../../../services/TransportOrderService';
 import { getSetupParameter } from '@services/SetupParameterService';
-import { PageLoader } from '@tms/shared';
+import { PageLoader, SnackbarComponentMUI } from '@tms/shared';
 import {
   ORDER_STATUSES,
   ORDER_STATUS_DISPLAY_NAMES,
@@ -260,8 +260,8 @@ const LoadCard = ({
           <Box
             sx={{
               backgroundColor: statusMeta.colors.backgroundColor,
-              width: 36,
-              height: 36,
+              width: 40,
+              height: 40,
               borderRadius: 1,
               display: 'flex',
               alignItems: 'center',
@@ -271,12 +271,18 @@ const LoadCard = ({
             <LocalShippingIcon sx={{ color: '#FFFFFF' }} />
           </Box>
           <Box sx={{ minWidth: 0 }}>
-            <Typography
-              variant="body2"
-              sx={{ fontWeight: 600, lineHeight: 1.2, fontSize: '18px' }}
-            >
-              {title}
-            </Typography>
+            <Box display="flex">
+              <Typography
+                variant="body2"
+                sx={{
+                  fontWeight: 600,
+                  lineHeight: 1.2,
+                  fontSize: '18px',
+                }}
+              >
+                {title} - {itemsCount ?? 0} Crates
+              </Typography>
+            </Box>
             <Typography
               variant="caption"
               color="text.secondary"
@@ -378,7 +384,7 @@ const LoadCard = ({
                 </Box>
               </Box>
             )}
-          {status && !['LOADED'].includes(status.toUpperCase()) && (
+          {status && ['PLANNED'].includes(status.toUpperCase()) && (
             <Button
               size="small"
               variant="contained"
@@ -558,7 +564,7 @@ const LoadCard = ({
           </Typography>
         )}
       </Box>
-      <Box
+      {/* <Box
         sx={{
           p: 1.5,
           mt: 2,
@@ -586,7 +592,7 @@ const LoadCard = ({
             {itemsCount ?? 0} Crates
           </Typography>
         </Box>
-      </Box>
+      </Box> */}
     </Paper>
   );
 };
@@ -1326,25 +1332,23 @@ const LoadScreen = () => {
             {getStatusChip(job?.transportJobStatus)}
           </Box> */}
             {/* Confirm All Button - Only show on last job */}
-            {currentIndex >= 0 &&
-              allowedIds.length > 0 &&
-              currentIndex === allowedIds.length - 1 && (
-                <Button
-                  variant="contained"
-                  sx={{
-                    backgroundColor: '#4CAF50',
-                    '&:hover': { backgroundColor: '#45a049' },
-                    minWidth: '120px',
-                    height: '36px',
-                    fontSize: '14px',
-                    fontWeight: 500,
-                  }}
-                  onClick={handleConfirmAll}
-                  disabled={confirming || confirmingJobs.size > 0}
-                >
-                  {confirming ? 'Confirming...' : 'Confirm All'}
-                </Button>
-              )}
+            {currentIndex >= 0 && allowedIds.length > 0 && (
+              <Button
+                variant="contained"
+                sx={{
+                  backgroundColor: '#4CAF50',
+                  '&:hover': { backgroundColor: '#45a049' },
+                  minWidth: '120px',
+                  height: '36px',
+                  fontSize: '14px',
+                  fontWeight: 500,
+                }}
+                onClick={handleConfirmAll}
+                disabled={confirming || confirmingJobs.size > 0}
+              >
+                {confirming ? 'Confirming...' : 'Confirm All'}
+              </Button>
+            )}
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
               <IconButton
                 size="small"
@@ -1438,21 +1442,12 @@ const LoadScreen = () => {
       </Box>
 
       {/* Snackbar for error messages */}
-      <Snackbar
+      <SnackbarComponentMUI
         open={snackbar.open}
-        autoHideDuration={6000}
-        onClose={handleCloseSnackbar}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-      >
-        <Alert
-          onClose={handleCloseSnackbar}
-          severity={snackbar.severity}
-          variant="filled"
-          sx={{ width: '100%' }}
-        >
-          {snackbar.message}
-        </Alert>
-      </Snackbar>
+        handleClose={handleCloseSnackbar}
+        message={snackbar.message}
+        severity={snackbar.severity}
+      />
     </Box>
   );
 };
