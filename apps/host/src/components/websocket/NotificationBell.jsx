@@ -426,6 +426,7 @@ const NotificationBell = ({ userInfo }) => {
                           // secondary={n.message}
                           primaryTypographyProps={{
                             fontWeight: n.isRead ? 'normal' : 'bold',
+                            fontSize: '13px',
                           }}
                         />
                         <Typography variant="caption" sx={{ ml: 1 }}>
