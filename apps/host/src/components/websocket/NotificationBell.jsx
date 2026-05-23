@@ -225,9 +225,7 @@ const NotificationBell = ({ userInfo }) => {
     }
 
     return () => {
-      adminTopics.forEach((topic) =>
-        adminWebsocketService.unsubscribe(topic)
-      );
+      adminTopics.forEach((topic) => adminWebsocketService.unsubscribe(topic));
       coreTopics.forEach((topic) => websocketService.unsubscribe(topic));
     };
   }, [
@@ -424,10 +422,11 @@ const NotificationBell = ({ userInfo }) => {
                         }}
                       >
                         <ListItemText
-                          primary={n.title}
-                          secondary={n.message}
+                          primary={n.message}
+                          // secondary={n.message}
                           primaryTypographyProps={{
                             fontWeight: n.isRead ? 'normal' : 'bold',
+                            fontSize: '13px',
                           }}
                         />
                         <Typography variant="caption" sx={{ ml: 1 }}>
