@@ -12,6 +12,7 @@ const InputField = ({
   required = false,
   allowPhoneOnly = false,
   allowOnlyNumbers = false, // NEW PROP
+  type,
   disabled = false,
   placeholder,
 }) => {
@@ -45,6 +46,7 @@ const InputField = ({
         {label} {required && <span style={{ color: 'red' }}>(Required)</span>}
       </Typography>
       <TextField
+        type={type}
         name={name}
         value={value}
         onChange={onChange}
