@@ -120,7 +120,9 @@ export const buildCoreArrivalTopics = (userInfo) => {
   const branchManager = isBranchManagerUser(userInfo);
 
   if (admin) {
+    topics.add('/topic/admin/factory-exit');
     topics.add('/topic/admin/pre-arrival');
+    topics.add('/topic/admin/branch-reached');
   }
   if (branchManager || (!admin && branchNameRaw?.trim())) {
     addBranchActionTopics(topics, branchNameRaw.trim(), { includePreArrival: true });
