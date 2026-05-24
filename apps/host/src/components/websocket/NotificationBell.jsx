@@ -232,6 +232,7 @@ const NotificationBell = ({ userInfo }) => {
     adminWsUrl,
     coreWsUrl,
     userInfo?.email,
+    userInfo?.roles,
     userInfo?.branchId,
     userInfo?.branchName,
     userInfo?.tenantId,
