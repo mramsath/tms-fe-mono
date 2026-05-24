@@ -232,6 +232,7 @@ const NotificationBell = ({ userInfo }) => {
     adminWsUrl,
     coreWsUrl,
     userInfo?.email,
+    userInfo?.roles,
     userInfo?.branchId,
     userInfo?.branchName,
     userInfo?.tenantId,
@@ -426,6 +427,7 @@ const NotificationBell = ({ userInfo }) => {
                           // secondary={n.message}
                           primaryTypographyProps={{
                             fontWeight: n.isRead ? 'normal' : 'bold',
+                            fontSize: '13px',
                           }}
                         />
                         <Typography variant="caption" sx={{ ml: 1 }}>

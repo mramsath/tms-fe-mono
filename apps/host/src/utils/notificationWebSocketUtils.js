@@ -96,8 +96,7 @@ export const buildAdminNotificationTopics = (userInfo) => {
 
   if (admin) {
     topics.add('/topic/admin/factory-exit');
-    // Pre-arrival disabled for now — re-enable when PRE_ARRIVAL_NOTIFICATIONS_ENABLED is on in core
-    // topics.add('/topic/admin/pre-arrival');
+    topics.add('/topic/admin/pre-arrival');
     topics.add('/topic/admin/branch-reached');
   }
 
@@ -105,7 +104,7 @@ export const buildAdminNotificationTopics = (userInfo) => {
     if (branchId) {
       topics.add(`/topic/notifications/branch/${branchId}`);
     }
-    addBranchActionTopics(topics, branchNameRaw, { includePreArrival: false });
+    addBranchActionTopics(topics, branchNameRaw, { includePreArrival: true });
   }
 
   return [...topics];
@@ -120,19 +119,13 @@ export const buildCoreArrivalTopics = (userInfo) => {
   const admin = isAdminUser(userInfo);
   const branchManager = isBranchManagerUser(userInfo);
 
-  // Pre-arrival / legacy arrival topics disabled for now
-  // if (admin) {
-  //   topics.add('/topic/admin/pre-arrival');
-  //   topics.add('/topic/arrival');
-  // }
-  // if (branchManager || (!admin && branchNameRaw?.trim())) {
-  //   const trimmed = branchNameRaw.trim();
-  //   topics.add(`/topic/arrival/${trimmed}`);
-  //   addBranchActionTopics(topics, trimmed, { includePreArrival: true });
-  // }
-
+  if (admin) {
+    topics.add('/topic/admin/factory-exit');
+    topics.add('/topic/admin/pre-arrival');
+    topics.add('/topic/admin/branch-reached');
+  }
   if (branchManager || (!admin && branchNameRaw?.trim())) {
-    addBranchActionTopics(topics, branchNameRaw.trim(), { includePreArrival: false });
+    addBranchActionTopics(topics, branchNameRaw.trim(), { includePreArrival: true });
   }
 
   return [...topics];
@@ -204,7 +197,7 @@ export const normalizeCoreNotification = (payload) => {
     };
   }
 
-  // Pre-arrival UI handling kept but topics are not subscribed while feature is disabled
+  // Pre-arrival live updates from core TransportJobMonitor / geofence trigger
   if (isPreArrivalPayload(payload)) {
     const etaMinutes = payload.etaMinutes ?? payload.etaInMinutes;
     return {
