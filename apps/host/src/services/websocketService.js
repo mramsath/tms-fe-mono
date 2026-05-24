@@ -33,7 +33,12 @@ class WebSocketService {
   }
 
   subscribe(topic, callback) {
-    if (!this.client || this.subscriptions[topic]) return;
+    if (!this.client) return;
+
+    if (this.subscriptions[topic]) {
+      this.subscriptions[topic].unsubscribe();
+      delete this.subscriptions[topic];
+    }
 
     this.subscriptions[topic] = this.client.subscribe(topic, (msg) => {
       try {
