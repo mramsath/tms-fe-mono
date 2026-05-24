@@ -115,6 +115,7 @@ export const buildAdminNotificationTopics = (userInfo) => {
  */
 export const buildCoreArrivalTopics = (userInfo) => {
   const topics = new Set();
+  const branchId = userInfo?.branchId;
   const branchNameRaw = userInfo?.branchName;
   const admin = isAdminUser(userInfo);
   const branchManager = isBranchManagerUser(userInfo);
@@ -124,8 +125,10 @@ export const buildCoreArrivalTopics = (userInfo) => {
     topics.add('/topic/admin/pre-arrival');
     topics.add('/topic/admin/branch-reached');
   }
-  if (branchManager || (!admin && branchNameRaw?.trim())) {
-    addBranchActionTopics(topics, branchNameRaw.trim(), { includePreArrival: true });
+  if (branchManager || (!admin && (branchId || branchNameRaw?.trim()))) {
+    if (branchNameRaw?.trim()) {
+      addBranchActionTopics(topics, branchNameRaw.trim(), { includePreArrival: true });
+    }
   }
 
   return [...topics];
@@ -248,6 +251,13 @@ export const normalizeCoreNotification = (payload) => {
 export const notificationEventKey = (payload) => {
   if (payload == null) {
     return null;
+  }
+  const notificationType = payload.type || payload.eventType;
+  if (notificationType === NOTIFICATION_TYPES.FACTORY_EXIT || notificationType === 'FACTORY_EXIT') {
+    const dedupeKey = payload.vehicleNumber ?? payload.jobId ?? payload.id;
+    if (dedupeKey != null) {
+      return `factory_exit:${dedupeKey}`;
+    }
   }
   if (payload.id != null) {
     return `persist:${payload.id}`;
