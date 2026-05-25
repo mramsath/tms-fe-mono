@@ -27,7 +27,9 @@ const useAuth = ({ kcUrl, kcRealm, kcClientId }) => {
     const roles = decodedToken.realm_access?.roles || [];
     // Filter for relevant roles (admin, superadmin, standard) and store them
     const relevantRoles = roles.filter((role) =>
-      ['admin', 'superadmin', 'standard'].includes(role.toLowerCase())
+      ['admin', 'superadmin', 'standard', 'branch-manager'].includes(
+        role.toLowerCase()
+      )
     );
     localStorage.setItem('userRoles', JSON.stringify(relevantRoles));
     return relevantRoles;

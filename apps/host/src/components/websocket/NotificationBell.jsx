@@ -31,6 +31,7 @@ import {
 import {
   buildAdminNotificationTopics,
   buildCoreArrivalTopics,
+  dedupeFactoryExitNotifications,
   formatPersistentNotification,
   getAdminWsUrl,
   getCoreWsUrl,
@@ -57,6 +58,7 @@ const NotificationBell = ({ userInfo }) => {
   const [pageSize] = useState(10);
   const [hasMore, setHasMore] = useState(true);
   const seenEventKeysRef = useRef(new Set());
+  const handleIncomingNotificationRef = useRef(null);
 
   const adminWsUrl = getAdminWsUrl();
   const coreWsUrl = getCoreWsUrl();
@@ -83,10 +85,12 @@ const NotificationBell = ({ userInfo }) => {
         });
 
         const data = res?.content || res?.data || [];
-        const formatted = data.map(formatPersistentNotification);
+        const formatted = dedupeFactoryExitNotifications(
+          data.map(formatPersistentNotification)
+        );
 
         setNotifications((prev) =>
-          append ? [...prev, ...formatted] : formatted
+          append ? [...prev, ...dedupeFactoryExitNotifications([...prev, ...formatted])] : formatted
         );
         setHasMore(data.length === pageSize);
       } catch (err) {
@@ -180,6 +184,10 @@ const NotificationBell = ({ userInfo }) => {
     [handlePersistentNotification, handleCoreArrivalNotification]
   );
 
+  handleIncomingNotificationRef.current = handleIncomingNotification;
+
+  const rolesKey = userInfo?.roles?.join('|') ?? '';
+
   useEffect(() => {
     if (!userInfo?.email) return;
 
@@ -203,18 +211,22 @@ const NotificationBell = ({ userInfo }) => {
     const adminTopics = buildAdminNotificationTopics(userInfo);
     const coreTopics = buildCoreArrivalTopics(userInfo);
 
+    const onNotification = (payload) => {
+      handleIncomingNotificationRef.current?.(payload);
+    };
+
     try {
       adminWebsocketService.connect(adminWsUrl, () => {
         console.log('Admin WS connected, subscribing:', adminTopics);
         adminTopics.forEach((topic) => {
-          adminWebsocketService.subscribe(topic, handleIncomingNotification);
+          adminWebsocketService.subscribe(topic, onNotification);
         });
       });
 
       websocketService.connect(coreWsUrl, () => {
         console.log('Core WS connected, subscribing:', coreTopics);
         coreTopics.forEach((topic) => {
-          websocketService.subscribe(topic, handleIncomingNotification);
+          websocketService.subscribe(topic, onNotification);
         });
         setLoading(false);
       });
@@ -232,10 +244,10 @@ const NotificationBell = ({ userInfo }) => {
     adminWsUrl,
     coreWsUrl,
     userInfo?.email,
+    rolesKey,
     userInfo?.branchId,
     userInfo?.branchName,
     userInfo?.tenantId,
-    handleIncomingNotification,
   ]);
 
   const handleNotificationSelect = async (notificationId) => {
@@ -426,6 +438,7 @@ const NotificationBell = ({ userInfo }) => {
                           // secondary={n.message}
                           primaryTypographyProps={{
                             fontWeight: n.isRead ? 'normal' : 'bold',
+                            fontSize: '13px',
                           }}
                         />
                         <Typography variant="caption" sx={{ ml: 1 }}>
