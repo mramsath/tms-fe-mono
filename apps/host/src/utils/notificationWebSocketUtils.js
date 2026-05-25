@@ -254,9 +254,12 @@ export const notificationEventKey = (payload) => {
   }
   const notificationType = payload.type || payload.eventType;
   if (notificationType === NOTIFICATION_TYPES.FACTORY_EXIT || notificationType === 'FACTORY_EXIT') {
-    const dedupeKey = payload.vehicleNumber ?? payload.jobId ?? payload.id;
-    if (dedupeKey != null) {
-      return `factory_exit:${dedupeKey}`;
+    const vehicle = payload.vehicleNumber;
+    if (vehicle) {
+      return `factory_exit:${vehicle}`;
+    }
+    if (payload.jobId != null) {
+      return `factory_exit:job:${payload.jobId}`;
     }
   }
   if (payload.id != null) {
@@ -273,6 +276,22 @@ export const notificationEventKey = (payload) => {
     return `live:BRANCH_REACHED:${payload.jobId}:${payload.orderId}`;
   }
   return null;
+};
+
+/** Collapse duplicate factory-exit rows (e.g. legacy per-branch copies for the same vehicle). */
+export const dedupeFactoryExitNotifications = (notifications) => {
+  const seenFactoryExit = new Set();
+  return notifications.filter((n) => {
+    if (n.type !== NOTIFICATION_TYPES.FACTORY_EXIT) {
+      return true;
+    }
+    const key = n.message || n.title || String(n.id);
+    if (seenFactoryExit.has(key)) {
+      return false;
+    }
+    seenFactoryExit.add(key);
+    return true;
+  });
 };
 
 export const formatPersistentNotification = (n) => ({
