@@ -565,6 +565,8 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
     return (matchesSearch || orderMatchesSearch) && routeMatches;
   });
 
+  const hasPlannedJobs = transportJobs?.some((job) => job.status === 'PLANNED');
+
   const openNewLoadScreen = () => {
     try {
       const filterParams = {
@@ -757,11 +759,29 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                   borderColor: themeColors.primary,
                   color: themeColors.primary,
                   height: '38px',
+                  textTransform: 'none',
+
+                  ...(hasPlannedJobs && {
+                    animation: 'pulseRing 1.6s infinite',
+                    boxShadow: '0 0 0 0 rgba(0, 255, 102, 0.4)',
+                  }),
+
+                  '@keyframes pulseRing': {
+                    '0%': {
+                      boxShadow: '0 0 0 0 rgba(0, 255, 102, 0.6)',
+                    },
+                    '70%': {
+                      boxShadow: '0 0 0 10px rgba(0, 255, 102, 0)',
+                    },
+                    '100%': {
+                      boxShadow: '0 0 0 0 rgba(0, 255, 102, 0)',
+                    },
+                  },
+
                   '&:hover': {
                     borderColor: themeColors.primary,
                     backgroundColor: `${themeColors.primary}0a`,
                   },
-                  textTransform: 'none',
                 }}
               >
                 {t('jobTrack.load')}

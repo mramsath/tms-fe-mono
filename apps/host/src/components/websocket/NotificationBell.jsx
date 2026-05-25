@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Badge,
   Button,
@@ -36,6 +36,8 @@ import {
   getCoreWsUrl,
   isPersistentNotificationPayload,
   normalizeCoreNotification,
+  notificationBelongsToUser,
+  notificationEventKey,
 } from '../../utils/notificationWebSocketUtils';
 
 const NotificationBell = ({ userInfo }) => {
@@ -54,6 +56,8 @@ const NotificationBell = ({ userInfo }) => {
   const [page, setPage] = useState(0);
   const [pageSize] = useState(10);
   const [hasMore, setHasMore] = useState(true);
+  const seenEventKeysRef = useRef(new Set());
+  const handleIncomingNotificationRef = useRef(null);
 
   const adminWsUrl = getAdminWsUrl();
   const coreWsUrl = getCoreWsUrl();
@@ -98,6 +102,9 @@ const NotificationBell = ({ userInfo }) => {
 
   const handlePersistentNotification = useCallback(
     (payload) => {
+      if (!notificationBelongsToUser(payload, userInfo)) {
+        return;
+      }
       const formatted = formatPersistentNotification(payload);
 
       setNotifications((prev) => {
@@ -109,7 +116,7 @@ const NotificationBell = ({ userInfo }) => {
 
       fetchUnreadCount();
     },
-    [fetchUnreadCount]
+    [fetchUnreadCount, userInfo]
   );
 
   const handleCoreArrivalNotification = useCallback((payload) => {
@@ -153,6 +160,18 @@ const NotificationBell = ({ userInfo }) => {
 
   const handleIncomingNotification = useCallback(
     (payload) => {
+      const eventKey = notificationEventKey(payload);
+      if (eventKey) {
+        if (seenEventKeysRef.current.has(eventKey)) {
+          return;
+        }
+        seenEventKeysRef.current.add(eventKey);
+        if (seenEventKeysRef.current.size > 500) {
+          seenEventKeysRef.current.clear();
+          seenEventKeysRef.current.add(eventKey);
+        }
+      }
+
       if (isPersistentNotificationPayload(payload)) {
         handlePersistentNotification(payload);
         return;
@@ -161,6 +180,10 @@ const NotificationBell = ({ userInfo }) => {
     },
     [handlePersistentNotification, handleCoreArrivalNotification]
   );
+
+  handleIncomingNotificationRef.current = handleIncomingNotification;
+
+  const rolesKey = userInfo?.roles?.join('|') ?? '';
 
   useEffect(() => {
     if (!userInfo?.email) return;
@@ -185,18 +208,22 @@ const NotificationBell = ({ userInfo }) => {
     const adminTopics = buildAdminNotificationTopics(userInfo);
     const coreTopics = buildCoreArrivalTopics(userInfo);
 
+    const onNotification = (payload) => {
+      handleIncomingNotificationRef.current?.(payload);
+    };
+
     try {
       adminWebsocketService.connect(adminWsUrl, () => {
         console.log('Admin WS connected, subscribing:', adminTopics);
         adminTopics.forEach((topic) => {
-          adminWebsocketService.subscribe(topic, handleIncomingNotification);
+          adminWebsocketService.subscribe(topic, onNotification);
         });
       });
 
       websocketService.connect(coreWsUrl, () => {
         console.log('Core WS connected, subscribing:', coreTopics);
         coreTopics.forEach((topic) => {
-          websocketService.subscribe(topic, handleIncomingNotification);
+          websocketService.subscribe(topic, onNotification);
         });
         setLoading(false);
       });
@@ -207,19 +234,17 @@ const NotificationBell = ({ userInfo }) => {
     }
 
     return () => {
-      adminTopics.forEach((topic) =>
-        adminWebsocketService.unsubscribe(topic)
-      );
+      adminTopics.forEach((topic) => adminWebsocketService.unsubscribe(topic));
       coreTopics.forEach((topic) => websocketService.unsubscribe(topic));
     };
   }, [
     adminWsUrl,
     coreWsUrl,
     userInfo?.email,
+    rolesKey,
     userInfo?.branchId,
     userInfo?.branchName,
     userInfo?.tenantId,
-    handleIncomingNotification,
   ]);
 
   const handleNotificationSelect = async (notificationId) => {
@@ -227,7 +252,8 @@ const NotificationBell = ({ userInfo }) => {
       typeof notificationId === 'string' &&
       (notificationId.startsWith('arrival_') ||
         notificationId.startsWith('pre_arrival_') ||
-        notificationId.startsWith('branch_reached_'))
+        notificationId.startsWith('branch_reached_') ||
+        notificationId.startsWith('factory_exit_'))
     ) {
       setNotifications((prev) =>
         prev.map((n) => (n.id === notificationId ? { ...n, isRead: true } : n))
@@ -405,10 +431,11 @@ const NotificationBell = ({ userInfo }) => {
                         }}
                       >
                         <ListItemText
-                          primary={n.title}
-                          secondary={n.message}
+                          primary={n.message}
+                          // secondary={n.message}
                           primaryTypographyProps={{
                             fontWeight: n.isRead ? 'normal' : 'bold',
+                            fontSize: '13px',
                           }}
                         />
                         <Typography variant="caption" sx={{ ml: 1 }}>

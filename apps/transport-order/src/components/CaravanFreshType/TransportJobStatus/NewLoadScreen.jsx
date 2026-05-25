@@ -144,22 +144,26 @@ const NewLoadScreen = () => {
       const response = await getAllTransportJobsByFilter(body, {});
       const content = response.data || [];
       const jobs = Array.isArray(content)
-        ? content.map((job) => ({
-            id: job.id,
-            vehicle:
-              job.vehicleRegistration || job.vehicleName || job.vehicle || '-',
-            transportOrders: job.transportOrders || [],
-            vehicleId: job.vehicleId,
-            vehicleName: job.vehicleName,
-            vehicleRegistration: job.vehicleRegistration,
-            routeName: job.routeName,
-            driverName: job.driverName,
-            status:
-              job.transportJobStatus || job.status || ORDER_STATUSES.PENDING,
-            tenantId: job.tenantId,
-            deliveredAt: job.deliveredAt,
-            dispatchedAt: job.dispatchedAt,
-          }))
+        ? content
+            .map((job) => ({
+              id: job.id,
+              vehicle:
+                job.vehicleRegistration || job.vehicleName || job.vehicle || '-',
+              transportOrders: job.transportOrders || [],
+              vehicleId: job.vehicleId,
+              vehicleName: job.vehicleName,
+              vehicleRegistration: job.vehicleRegistration,
+              routeName: job.routeName,
+              driverName: job.driverName,
+              status:
+                job.transportJobStatus || job.status || ORDER_STATUSES.PENDING,
+              tenantId: job.tenantId,
+              deliveredAt: job.deliveredAt,
+              dispatchedAt: job.dispatchedAt,
+            }))
+            .filter(
+              (job) => normalizeStatus(job.status) !== ORDER_STATUSES.PENDING
+            )
         : [];
       setTransportJobs(jobs);
     } catch (error) {
