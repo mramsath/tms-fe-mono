@@ -31,6 +31,7 @@ import {
 import {
   buildAdminNotificationTopics,
   buildCoreArrivalTopics,
+  dedupeFactoryExitNotifications,
   formatPersistentNotification,
   getAdminWsUrl,
   getCoreWsUrl,
@@ -84,10 +85,12 @@ const NotificationBell = ({ userInfo }) => {
         });
 
         const data = res?.content || res?.data || [];
-        const formatted = data.map(formatPersistentNotification);
+        const formatted = dedupeFactoryExitNotifications(
+          data.map(formatPersistentNotification)
+        );
 
         setNotifications((prev) =>
-          append ? [...prev, ...formatted] : formatted
+          append ? [...prev, ...dedupeFactoryExitNotifications([...prev, ...formatted])] : formatted
         );
         setHasMore(data.length === pageSize);
       } catch (err) {

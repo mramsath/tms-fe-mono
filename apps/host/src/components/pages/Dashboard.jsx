@@ -159,8 +159,10 @@ const Dashboard = ({ userInfo }) => {
     alertIndicators
   } = dashboardData;
 
+  const todaysOrderCount = (timeBasedStats?.ordersCreatedToday ?? summary?.activeOrders) ?? 0;
+
   // Check if backend is down (all data is empty/zero)
-  const isBackendDown = summary?.activeOrders === 0 && 
+  const isBackendDown = todaysOrderCount === 0 && 
     vehicles?.totalVehicles === 0 && 
     drivers?.totalDrivers === 0 &&
     (!orderStatusBreakdown || orderStatusBreakdown.length === 0) &&
@@ -410,13 +412,13 @@ const Dashboard = ({ userInfo }) => {
           width: '100%',
           boxSizing: 'border-box'
         }}>
-          {/* Active Orders Card */}
+          {/* Today's Orders Card */}
           <Card 
             title={t("activeOrders")} 
-            content={summary.activeOrders.toString()} 
+            content={todaysOrderCount.toString()} 
             icon={<AssignmentIcon sx={{ fontSize: 20 }} />}
-            trend={summary.activeOrders > 20 ? 'up' : 'down'}
-            trendValue={`${Math.abs(summary.activeOrders - 20)}%`}
+            trend={todaysOrderCount > 20 ? 'up' : 'down'}
+            trendValue={`${Math.abs(todaysOrderCount - 20)}%`}
             userEmail={userInfo?.email}
             onClick={() => {
               window.setActiveTab?.('Transport Order');
