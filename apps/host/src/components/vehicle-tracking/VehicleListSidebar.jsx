@@ -12,10 +12,12 @@ import {
 } from '@mui/material';
 import SearchIcon from '@mui/icons-material/Search';
 import { getTenantColors } from '@tms/shared';
-import { STATUS_COLORS, STATUS_LABELS } from './VehicleTrackingMap';
+import { STATUS_LABELS } from './VehicleTrackingMap';
+import { getTrackingTypography, getStatusColorForTenant } from './vehicleTrackingTheme';
 
 const VehicleListSidebar = ({ vehicles = [], selectedVehicleId, onVehicleSelect, userEmail }) => {
   const tenantColors = getTenantColors(userEmail);
+  const text = getTrackingTypography(tenantColors);
   const [search, setSearch] = useState('');
 
   const filtered = useMemo(() => {
@@ -43,8 +45,15 @@ const VehicleListSidebar = ({ vehicles = [], selectedVehicleId, onVehicleSelect,
         overflow: 'hidden',
       }}
     >
-      <Box sx={{ p: 1.5, borderBottom: `1px solid ${tenantColors.borderLight}`, flexShrink: 0 }}>
-        <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1 }}>
+      <Box
+        sx={{
+          p: 1.5,
+          borderBottom: `1px solid ${tenantColors.borderLight}`,
+          backgroundColor: text.panelHeaderBg,
+          flexShrink: 0,
+        }}
+      >
+        <Typography variant="subtitle2" sx={{ ...text.accent, fontSize: '0.9rem', mb: 1 }}>
           Fleet ({vehicles.length})
         </Typography>
         <TextField
@@ -56,18 +65,25 @@ const VehicleListSidebar = ({ vehicles = [], selectedVehicleId, onVehicleSelect,
           InputProps={{
             startAdornment: (
               <InputAdornment position="start">
-                <SearchIcon sx={{ fontSize: 18, color: tenantColors.textMuted }} />
+                <SearchIcon sx={{ fontSize: 18, color: tenantColors.primary }} />
               </InputAdornment>
             ),
           }}
-          sx={{ '& .MuiInputBase-input': { fontSize: '0.8rem', py: 0.75 } }}
+          sx={{
+            '& .MuiInputBase-input': { fontSize: '0.8rem', py: 0.75, color: '#111111' },
+            '& .MuiOutlinedInput-root': {
+              '& fieldset': { borderColor: tenantColors.borderLight },
+              '&:hover fieldset': { borderColor: tenantColors.primary },
+              '&.Mui-focused fieldset': { borderColor: tenantColors.primary },
+            },
+          }}
         />
       </Box>
 
       <List sx={{ flex: 1, overflowY: 'auto', py: 0 }}>
         {filtered.map((vehicle) => {
           const isSelected = vehicle.id === selectedVehicleId;
-          const color = STATUS_COLORS[vehicle.status] || STATUS_COLORS.OFFLINE;
+          const statusColor = getStatusColorForTenant(vehicle.status, tenantColors);
           const orderCount = vehicle.orders?.length || 0;
 
           return (
@@ -76,23 +92,38 @@ const VehicleListSidebar = ({ vehicles = [], selectedVehicleId, onVehicleSelect,
               selected={isSelected}
               onClick={() => onVehicleSelect?.(vehicle.id)}
               sx={{
-                py: 1,
+                py: 1.25,
                 borderBottom: `1px solid ${tenantColors.borderLight}`,
                 '&.Mui-selected': {
-                  backgroundColor: `${tenantColors.primary}12`,
-                  borderLeft: `3px solid ${tenantColors.primary}`,
+                  backgroundColor: text.selectedBg,
+                  borderLeft: `4px solid ${text.selectedBorder}`,
+                },
+                '&:hover': {
+                  backgroundColor: `${tenantColors.primary}0a`,
                 },
               }}
             >
               <ListItemText
+                disableTypography
                 primary={
-                  <Typography variant="body2" sx={{ fontWeight: 700, fontSize: '0.8rem' }}>
+                  <Typography variant="body2" sx={{ ...text.critical, fontSize: '0.85rem', lineHeight: 1.3 }}>
                     {vehicle.registrationPlate}
                   </Typography>
                 }
                 secondary={
-                  <Box component="span" sx={{ display: 'block' }}>
-                    <Typography component="span" variant="caption" sx={{ display: 'block', color: tenantColors.textMuted }}>
+                  <Box component="span" sx={{ display: 'block', mt: 0.25 }}>
+                    <Typography
+                      component="span"
+                      variant="caption"
+                      sx={{ display: 'block', ...text.accent, fontSize: '0.75rem' }}
+                    >
+                      {vehicle.name}
+                    </Typography>
+                    <Typography
+                      component="span"
+                      variant="caption"
+                      sx={{ display: 'block', ...text.muted, fontSize: '0.7rem', mt: 0.25 }}
+                    >
                       {vehicle.driver?.name || 'No driver'}
                     </Typography>
                     <Box component="span" sx={{ display: 'flex', gap: 0.5, mt: 0.5, flexWrap: 'wrap' }}>
@@ -102,15 +133,23 @@ const VehicleListSidebar = ({ vehicles = [], selectedVehicleId, onVehicleSelect,
                         sx={{
                           height: 18,
                           fontSize: '0.6rem',
-                          backgroundColor: `${color}18`,
-                          color,
+                          fontWeight: 600,
+                          backgroundColor: `${statusColor}18`,
+                          color: statusColor,
+                          border: `1px solid ${statusColor}35`,
                         }}
                       />
                       {orderCount > 0 && (
                         <Chip
                           label={`${orderCount} order${orderCount > 1 ? 's' : ''}`}
                           size="small"
-                          sx={{ height: 18, fontSize: '0.6rem' }}
+                          sx={{
+                            height: 18,
+                            fontSize: '0.6rem',
+                            fontWeight: 600,
+                            backgroundColor: `${tenantColors.primary}14`,
+                            color: tenantColors.primaryDark || tenantColors.primary,
+                          }}
                         />
                       )}
                     </Box>
@@ -122,7 +161,7 @@ const VehicleListSidebar = ({ vehicles = [], selectedVehicleId, onVehicleSelect,
         })}
         {filtered.length === 0 && (
           <Box sx={{ p: 2, textAlign: 'center' }}>
-            <Typography variant="caption" sx={{ color: tenantColors.textMuted }}>
+            <Typography variant="caption" sx={text.muted}>
               No vehicles match your search
             </Typography>
           </Box>

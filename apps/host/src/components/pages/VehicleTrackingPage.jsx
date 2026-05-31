@@ -11,10 +11,11 @@ import {
 import RefreshIcon from '@mui/icons-material/Refresh';
 import MyLocationIcon from '@mui/icons-material/MyLocation';
 import MainContent from '../main_content/MainContent';
-import VehicleTrackingMap, { STATUS_COLORS, STATUS_LABELS } from '../vehicle-tracking/VehicleTrackingMap';
+import VehicleTrackingMap, { STATUS_LABELS } from '../vehicle-tracking/VehicleTrackingMap';
 import VehicleListSidebar from '../vehicle-tracking/VehicleListSidebar';
 import { getVehicleTrackingData } from '../../services/VehicleTrackingService';
 import { getTenantColors, PageLoader } from '@tms/shared';
+import { getStatusColorForTenant, getTrackingTypography } from '../vehicle-tracking/vehicleTrackingTheme';
 
 const VehicleDetailPanel = lazy(() => import('../vehicle-tracking/VehicleDetailPanel'));
 
@@ -23,6 +24,7 @@ const DETAIL_PANEL_WIDTH = 340;
 
 const VehicleTrackingPage = ({ userInfo }) => {
   const tenantColors = getTenantColors(userInfo?.tenantId);
+  const text = getTrackingTypography(tenantColors);
   const [vehicles, setVehicles] = useState([]);
   const [lastUpdated, setLastUpdated] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -118,24 +120,44 @@ const VehicleTrackingPage = ({ userInfo }) => {
         >
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
             <MyLocationIcon sx={{ color: tenantColors.primary }} />
-            <Typography variant="h6" sx={{ fontWeight: 700, fontSize: { xs: '1rem', sm: '1.15rem' } }}>
+            <Typography
+              variant="h6"
+              sx={{
+                ...text.accent,
+                fontSize: { xs: '1rem', sm: '1.15rem' },
+                fontWeight: 800,
+              }}
+            >
               Vehicle Tracking
             </Typography>
-            <Chip label="Simulated GPS" size="small" color="info" variant="outlined" sx={{ fontSize: '0.7rem' }} />
+            <Chip
+              label="Simulated GPS"
+              size="small"
+              variant="outlined"
+              sx={{
+                fontSize: '0.7rem',
+                borderColor: tenantColors.primary,
+                color: tenantColors.primaryDark || tenantColors.primary,
+              }}
+            />
           </Box>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
-            {Object.entries(statusCounts).map(([status, count]) => (
+            {Object.entries(statusCounts).map(([status, count]) => {
+              const statusColor = getStatusColorForTenant(status, tenantColors);
+              return (
               <Chip
                 key={status}
                 label={`${STATUS_LABELS[status] || status}: ${count}`}
                 size="small"
                 sx={{
                   fontSize: '0.7rem',
-                  backgroundColor: `${STATUS_COLORS[status] || '#9e9e9e'}18`,
-                  color: STATUS_COLORS[status] || '#9e9e9e',
+                  fontWeight: 600,
+                  backgroundColor: `${statusColor}18`,
+                  color: statusColor,
                 }}
               />
-            ))}
+              );
+            })}
             <Button
               variant="outlined"
               size="small"
@@ -150,8 +172,11 @@ const VehicleTrackingPage = ({ userInfo }) => {
         </Box>
 
         {lastUpdated && (
-          <Typography variant="caption" sx={{ color: tenantColors.textMuted, mb: 1, flexShrink: 0 }}>
-            Last updated: {new Date(lastUpdated).toLocaleString()}
+          <Typography variant="caption" sx={{ ...text.muted, mb: 1, flexShrink: 0 }}>
+            Last updated:{' '}
+            <Box component="span" sx={{ ...text.body, fontSize: '0.75rem' }}>
+              {new Date(lastUpdated).toLocaleString()}
+            </Box>
           </Typography>
         )}
 
@@ -267,6 +292,7 @@ const VehicleTrackingPage = ({ userInfo }) => {
               selectedVehicleId={selectedVehicleId}
               onVehicleSelect={setSelectedVehicleId}
               layoutKey={isDetailOpen ? `open-${selectedVehicleId}` : 'closed'}
+              userEmail={userInfo?.email}
             />
           </Box>
         </Box>

@@ -3,12 +3,8 @@ import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { Box, Typography, Chip } from '@mui/material';
-
-const STATUS_COLORS = {
-  IN_TRANSIT: '#2e7d32',
-  IDLE: '#ed6c02',
-  OFFLINE: '#9e9e9e',
-};
+import { getTenantColors } from '@tms/shared';
+import { getStatusColorForTenant } from './vehicleTrackingTheme';
 
 const STATUS_LABELS = {
   IN_TRANSIT: 'In Transit',
@@ -16,16 +12,25 @@ const STATUS_LABELS = {
   OFFLINE: 'Offline',
 };
 
-const createVehicleIcon = (status, isSelected) => {
-  const color = STATUS_COLORS[status] || STATUS_COLORS.OFFLINE;
+/** @deprecated use getStatusColorForTenant with tenant colors */
+const STATUS_COLORS = {
+  IN_TRANSIT: '#2e7d32',
+  IDLE: '#ed6c02',
+  OFFLINE: '#9e9e9e',
+};
+
+const createVehicleIcon = (status, isSelected, tenantColors = {}) => {
+  const tenantPrimary = tenantColors.primary || '#2e7d32';
+  const tenantDark = tenantColors.primaryDark || tenantPrimary;
+  const color = getStatusColorForTenant(status, tenantColors);
   const size = isSelected ? 36 : 28;
-  const border = isSelected ? '3px solid #1565c0' : '2px solid #fff';
+  const border = isSelected ? `3px solid ${tenantDark}` : '2px solid #fff';
 
   return L.divIcon({
     className: 'vehicle-tracking-marker',
     html: `<div style="
       width:${size}px;height:${size}px;
-      background:${color};
+      background:${isSelected ? tenantPrimary : color};
       border:${border};
       border-radius:50%;
       box-shadow:0 2px 6px rgba(0,0,0,0.35);
@@ -86,8 +91,11 @@ const VehicleTrackingMap = ({
   selectedVehicleId,
   onVehicleSelect,
   layoutKey,
+  userEmail,
 }) => {
   const defaultCenter = [6.9271, 79.8612];
+  const tenantColors = getTenantColors(userEmail);
+  const primaryDark = tenantColors.primaryDark || tenantColors.primary;
 
   return (
     <Box sx={{ width: '100%', height: '100%', borderRadius: '10px', overflow: 'hidden' }}>
@@ -112,17 +120,20 @@ const VehicleTrackingMap = ({
             <Marker
               key={vehicle.id}
               position={[vehicle.gps.latitude, vehicle.gps.longitude]}
-              icon={createVehicleIcon(vehicle.status, isSelected)}
+              icon={createVehicleIcon(vehicle.status, isSelected, tenantColors)}
               eventHandlers={{
                 click: () => onVehicleSelect?.(vehicle.id),
               }}
             >
               <Popup>
                 <Box sx={{ minWidth: 180 }}>
-                  <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+                  <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#111111' }}>
                     {vehicle.registrationPlate}
                   </Typography>
-                  <Typography variant="caption" sx={{ display: 'block', mb: 0.5 }}>
+                  <Typography
+                    variant="caption"
+                    sx={{ display: 'block', mb: 0.5, color: primaryDark, fontWeight: 600 }}
+                  >
                     {vehicle.name}
                   </Typography>
                   <Chip
@@ -131,12 +142,13 @@ const VehicleTrackingMap = ({
                     sx={{
                       height: 20,
                       fontSize: '0.65rem',
-                      backgroundColor: `${STATUS_COLORS[vehicle.status]}20`,
-                      color: STATUS_COLORS[vehicle.status],
+                      fontWeight: 600,
+                      backgroundColor: `${getStatusColorForTenant(vehicle.status, tenantColors)}18`,
+                      color: getStatusColorForTenant(vehicle.status, tenantColors),
                     }}
                   />
                   {vehicle.gps.speed > 0 && (
-                    <Typography variant="caption" sx={{ display: 'block', mt: 0.5 }}>
+                    <Typography variant="caption" sx={{ display: 'block', mt: 0.5, color: '#111111', fontWeight: 600 }}>
                       Speed: {vehicle.gps.speed} km/h
                     </Typography>
                   )}
