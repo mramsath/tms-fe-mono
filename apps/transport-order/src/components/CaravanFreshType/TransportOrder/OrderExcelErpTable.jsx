@@ -50,6 +50,9 @@ const ERP_META_FIELDS = [
   'shiftName',
 ];
 
+/** Hidden from ERP preview table — branch is derived from matrix column headers */
+const HIDDEN_ERP_TABLE_COLUMNS = ['branchName', 'departmentName'];
+
 // Field configuration for different input types — memoized outside component
 const buildFieldConfig = (masterData, branchData = [], packageData = []) => ({
   branchName: {
@@ -768,7 +771,12 @@ const OrderExcelErpTable = ({
     previewData && previewData.length >= 2 ? previewData.slice(1) : [];
 
   const visibleHeaders = useMemo(
-    () => headers.filter((header) => !ERP_META_FIELDS.includes(header)),
+    () =>
+      headers.filter(
+        (header) =>
+          !ERP_META_FIELDS.includes(header) &&
+          !HIDDEN_ERP_TABLE_COLUMNS.includes(header)
+      ),
     [headers]
   );
 

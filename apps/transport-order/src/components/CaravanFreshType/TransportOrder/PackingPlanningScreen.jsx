@@ -284,6 +284,13 @@ const PackingPlanningScreen = ({
   const rawData = useMemo(() => {
     if (!tableData || tableData.length < 2) return [];
     const headers = tableData[0];
+    const ERP_META_FIELDS = [
+      'orderDate',
+      'deliveryDate',
+      'restaurantName',
+      'departmentName',
+      'shiftName',
+    ];
     return tableData
       .slice(1)
       .map((row) => {
@@ -291,12 +298,18 @@ const PackingPlanningScreen = ({
         headers.forEach((h, i) => {
           obj[h] = row[i];
         });
+        // Apply current erpMeta at plan time (meta is not kept in table rows on edit)
+        ERP_META_FIELDS.forEach((field) => {
+          if (erpMeta?.[field] !== undefined) {
+            obj[field] = erpMeta[field];
+          }
+        });
         return obj;
       })
       .filter((obj) =>
         Object.values(obj).some((v) => v != null && String(v).trim() !== '')
       );
-  }, [tableData]);
+  }, [tableData, erpMeta]);
 
   const mergedRawData = useMemo(() => {
     return rawData.map((row) => {
@@ -334,7 +347,14 @@ const PackingPlanningScreen = ({
       }
       return r;
     });
-  }, [rawData, shiftTimeMap, toLocalUtcIso, erpMeta?.shiftName]);
+  }, [
+    rawData,
+    shiftTimeMap,
+    toLocalUtcIso,
+    erpMeta?.shiftName,
+    erpMeta?.orderDate,
+    erpMeta?.deliveryDate,
+  ]);
 
   const { ordersPayload: initialOrdersPayload, displayPlan } = useMemo(() => {
     if (!mergedRawData.length || !masterData?.length || !branchData?.length) {
@@ -777,34 +797,16 @@ const PackingPlanningScreen = ({
                           />
                         </Box>
                         <Box flex={1} minWidth={0}>
-                          <Box
-                            display="flex"
-                            alignItems="baseline"
-                            gap={1}
-                            flexWrap="wrap"
+                          <Typography
+                            variant="subtitle1"
+                            fontWeight={700}
+                            noWrap
+                            title={formatBranchNameForDisplay(
+                              branch.branchName
+                            )}
                           >
-                            <Typography
-                              variant="subtitle1"
-                              fontWeight={700}
-                              noWrap
-                              title={formatBranchNameForDisplay(
-                                branch.branchName
-                              )}
-                            >
-                              {formatBranchNameForDisplay(branch.branchName)}
-                            </Typography>
-                            <Typography
-                              component="span"
-                              sx={{
-                                fontSize: '1.125rem',
-                                fontWeight: 700,
-                                color: primaryColor,
-                                lineHeight: 1.2,
-                              }}
-                            >
-                              {totalPackages}
-                            </Typography>
-                          </Box>
+                            {formatBranchNameForDisplay(branch.branchName)}
+                          </Typography>
                           <Box
                             display="flex"
                             flexWrap="wrap"
@@ -836,6 +838,38 @@ const PackingPlanningScreen = ({
                                 {g.totalContainers || g.containers?.length || 0}
                               </Box>
                             ))}
+                          </Box>
+                          <Box
+                            sx={{
+                              mt: 1.25,
+                              display: 'flex',
+                              alignItems: 'baseline',
+                              gap: 0.5,
+                              flexWrap: 'wrap',
+                            }}
+                          >
+                            <Typography
+                              component="span"
+                              sx={{
+                                fontSize: '1.125rem',
+                                fontWeight: 700,
+                                color: primaryColor,
+                                lineHeight: 1.2,
+                              }}
+                            >
+                              {totalPackages}
+                            </Typography>
+                            <Typography
+                              component="span"
+                              variant="body2"
+                              sx={{
+                                fontWeight: 600,
+                                color: 'text.secondary',
+                                opacity: 0.85,
+                              }}
+                            >
+                              crates
+                            </Typography>
                           </Box>
                         </Box>
                       </Box>
