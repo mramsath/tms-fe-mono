@@ -20,7 +20,7 @@ import {
 import { getTenantColors } from '@tms/shared';
 import { getRecentTransportOrders } from '../../services/TransportOrderService';
 
-const RecentOrdersTable = ({ userEmail, title = "Recent Orders" }) => {
+const RecentOrdersTable = ({ userEmail, title = "Recent Orders", hideTitle = false }) => {
   const tenantColors = getTenantColors(userEmail);
   const labelColor = tenantColors.primaryDark || tenantColors.primary || tenantColors.textPrimary;
   
@@ -323,6 +323,7 @@ const RecentOrdersTable = ({ userEmail, title = "Recent Orders" }) => {
       }}
     >
       {/* Header */}
+      {!hideTitle && (
       <Box sx={{
         p: 1,
         borderBottom: `1px solid ${tenantColors.borderLight}`,
@@ -361,6 +362,38 @@ const RecentOrdersTable = ({ userEmail, title = "Recent Orders" }) => {
           </IconButton>
         </Tooltip>
       </Box>
+      )}
+      {hideTitle && (
+        <Box sx={{
+          p: 0.5,
+          borderBottom: `1px solid ${tenantColors.borderLight}`,
+          backgroundColor: tenantColors.backgroundTertiary,
+          display: 'flex',
+          justifyContent: 'flex-end',
+          alignItems: 'center'
+        }}>
+          <Tooltip title="Refresh">
+            <IconButton
+              onClick={handleRefresh}
+              disabled={refreshing}
+              size="small"
+              sx={{
+                color: tenantColors.textMuted,
+                '&:hover': {
+                  color: tenantColors.primary,
+                  backgroundColor: tenantColors.primary + '10'
+                }
+              }}
+            >
+              {refreshing ? (
+                <CircularProgress size={18} sx={{ color: tenantColors.primary }} />
+              ) : (
+                <RefreshIcon fontSize="small" />
+              )}
+            </IconButton>
+          </Tooltip>
+        </Box>
+      )}
 
       {/* Table */}
       <Box

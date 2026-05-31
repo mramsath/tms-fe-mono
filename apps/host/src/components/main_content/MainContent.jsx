@@ -11,14 +11,21 @@ const MainContent = ({ children, scrollable = true }) => {
         width: '100%',
         maxWidth: '100%',
         boxSizing: 'border-box',
-        overflowX: 'hidden', // Prevent horizontal scroll
-        overflowY: scrollable ? 'auto' : 'hidden', // Allow vertical scrolling
-        minHeight: 0, // Allow flex shrinking
-        height: '100%', // Take full height of parent
+        overflowX: 'hidden',
+        overflowY: scrollable ? 'auto' : 'hidden',
+        minHeight: 0,
+        height: '100%',
         position: 'relative',
-        '& > *': {
-          flexShrink: 0, // Prevent children from shrinking
-        }
+        '& > *:not(.dashboard-layout)': {
+          flexShrink: 0,
+        },
+        '& > .dashboard-layout': {
+          flex: '1 1 auto',
+          minHeight: 0,
+          height: '100%',
+          display: 'flex',
+          flexDirection: 'column',
+        },
       }}
       className="custom-scrollbar"
     >
