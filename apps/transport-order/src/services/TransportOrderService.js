@@ -16,7 +16,7 @@ const groupTransportOrdersForRouteCreation = (orders) => {
     const orderId = order?.id ?? order?.orderId;
     if (!orderId) continue;
 
-    const scheduleDate = formatDateForAPI(order.orderDateTime);
+    const scheduleDate = formatDateForAPI(order.earliestDeliveryDate);
     const routeScheduleTime = (order.routeScheduleTime || '')
       .toString()
       .trim()
@@ -443,7 +443,7 @@ export const createBulkTransportOrdersERP = async (transportOrderData, options =
   const { onProgress } = options;
   let createdOrders = [];
   const orderCount = transportOrderData?.length ?? 0;
-
+  console.log({ transportOrderData });
   try {
     onProgress?.({
       phase: 'orders',

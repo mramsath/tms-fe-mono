@@ -65,7 +65,7 @@ const ErpMetadataForm = React.memo(
 
           {/* Production Date */}
           <TextField
-            label="Production Date"
+            label="Delivery Date"
             type="date"
             value={localMeta.deliveryDate || ''}
             onChange={(e) => handleChange('deliveryDate', e.target.value)}
@@ -76,8 +76,8 @@ const ErpMetadataForm = React.memo(
             InputLabelProps={{ shrink: true }}
           />
 
-          {/* Restaurant */}
-          <TextField
+          {/* Branch Name (restaurantName) hidden — branch comes from ERP matrix columns */}
+          {/* <TextField
             label="Branch Name"
             value={localMeta.restaurantName || ''}
             onChange={(e) => handleChange('restaurantName', e.target.value)}
@@ -85,10 +85,10 @@ const ErpMetadataForm = React.memo(
             fullWidth
             error={Boolean(erpMetaErrors.restaurantName)}
             helperText={erpMetaErrors.restaurantName || ''}
-          />
+          /> */}
 
           {/* Department */}
-          <TextField
+          {/* <TextField
             label="Department Name"
             value={localMeta.departmentName || ''}
             onChange={(e) => handleChange('departmentName', e.target.value)}
@@ -96,7 +96,7 @@ const ErpMetadataForm = React.memo(
             fullWidth
             error={Boolean(erpMetaErrors.departmentName)}
             helperText={erpMetaErrors.departmentName || ''}
-          />
+          /> */}
 
           {/* Shift */}
           <TextField

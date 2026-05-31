@@ -34,6 +34,8 @@ import {
 import { getCategoryProductMasterData } from '../../../services/CategoryService';
 import { getAllPackageTypes } from '../../../services/packageTypeService';
 import {
+  Alert,
+  Backdrop,
   Box,
   useMediaQuery,
   Popover,
@@ -161,6 +163,7 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
     message: '',
     severity: 'success',
   });
+  const [ordersPageError, setOrdersPageError] = useState('');
   const [showConfirm, setShowConfirm] = useState(false);
   const [showDeleteTodayConfirm, setShowDeleteTodayConfirm] = useState(false);
   const [deleteTodayLoading, setDeleteTodayLoading] = useState(false);
@@ -1833,9 +1836,7 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
       if (!erpMeta.deliveryDate) {
         metaValidationErrors.deliveryDate = 'Production date is required';
       }
-      if (!erpMeta.restaurantName) {
-        metaValidationErrors.restaurantName = 'Restaurant name is required';
-      }
+      // restaurantName (Branch Name UI) hidden — defaulted from ERP file as PRODUCTION
       if (!erpMeta.departmentName) {
         metaValidationErrors.departmentName = 'Department name is required';
       }
@@ -3351,18 +3352,16 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
               : 'Transport orders created successfully. Open Transport Job for route planning.',
           severity: 'success',
         });
+        setOrdersPageError('');
         fetchTransportOrders();
         handleModalClose();
       } else {
-        setSnackbar({
-          open: true,
-          message:
-            res?.message ||
+        await showErpImportFailure(
+          res?.message ||
             (hasUpdates
               ? 'Bulk transport order update failed.'
-              : 'Bulk transport order creation failed.'),
-          severity: 'error',
-        });
+              : 'Bulk transport order creation failed.')
+        );
       }
     } catch (error) {
       let message = 'Bulk transport order creation failed.';
@@ -3371,7 +3370,7 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
       } else if (error.message) {
         message = error.message;
       }
-      setSnackbar({ open: true, message, severity: 'error' });
+      await showErpImportFailure(message);
     } finally {
       if (hasUpdates) {
         setUploading(false);
@@ -3434,30 +3433,19 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
               : 'Transport orders created successfully. Open Transport Job for route planning.',
           severity: 'success',
         });
+        setOrdersPageError('');
         fetchTransportOrders();
         handleModalCloseERP();
       } else {
-        setSnackbar({
-          open: true,
-          message: res?.message || 'Bulk transport order creation failed.',
-          severity: 'error',
-        });
+        await showErpImportFailure(
+          res?.message || 'Bulk transport order creation failed.'
+        );
       }
     } catch (error) {
       const status = error.response?.status;
 
       // 👇 Fallback after retries failed
       if ([502, 503, 504].includes(status)) {
-        // setSnackbar({
-        //   open: true,
-        //   message:
-        //     'Request is taking longer than expected. Please check Transport Job Page shortly.',
-        //   severity: 'warning',
-        // });
-
-        // Optional: try to sync UI with backend
-        // fetchTransportOrders();
-
         handleModalCloseERP();
         if (onNavigateToJob) {
           onNavigateToJob();
@@ -3465,12 +3453,12 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
         return;
       }
 
-      // Normal errors
       const message =
         error.response?.data?.message ||
+        error.message ||
         'Bulk transport order creation failed.';
 
-      setSnackbar({ open: true, message, severity: 'error' });
+      await showErpImportFailure(message);
     } finally {
       endErpUpload(setUploading, setErpUploadProgress);
     }
@@ -3610,6 +3598,21 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
     } finally {
       if (isSearch) setSearchLoading(false);
       else setLoading(false);
+    }
+  };
+
+  const showErpImportFailure = async (message) => {
+    const errorMessage =
+      (typeof message === 'string' && message.trim()) ||
+      'Bulk transport order creation failed.';
+    endErpUpload(setUploading, setErpUploadProgress);
+    handleModalCloseERP();
+    setOrdersPageError(errorMessage);
+    setSnackbar({ open: true, message: errorMessage, severity: 'error' });
+    try {
+      await fetchTransportOrders();
+    } catch (refreshError) {
+      console.error('Error refreshing transport orders after ERP failure:', refreshError);
     }
   };
 
@@ -3852,6 +3855,7 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
     const targetDate = formatDateForAPI(dateRange);
     if (!targetDate) return;
 
+    setShowDeleteTodayConfirm(false);
     setDeleteTodayLoading(true);
     try {
       const result = await deleteOrdersAndJobsByDate(targetDate);
@@ -3873,7 +3877,6 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
       });
     } finally {
       setDeleteTodayLoading(false);
-      setShowDeleteTodayConfirm(false);
     }
   };
 
@@ -4277,6 +4280,16 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
 
       {/* Filters, Search, and Action Buttons */}
 
+      {selectedTab === 0 && ordersPageError && (
+        <Alert
+          severity="error"
+          onClose={() => setOrdersPageError('')}
+          sx={{ mb: 2 }}
+        >
+          {ordersPageError}
+        </Alert>
+      )}
+
       {/* <Box flex={1} overflow="auto"> */}
       <TransportOrderPage
         onSelectedOrdersChange={handleSelectedOrdersChange}
@@ -4340,7 +4353,9 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
       <ConfirmationDialog
         visible={showDeleteTodayConfirm}
         onAccept={handleConfirmDeleteTodayOrders}
-        onReject={() => setShowDeleteTodayConfirm(false)}
+        onReject={() => {
+          if (!deleteTodayLoading) setShowDeleteTodayConfirm(false);
+        }}
         message={`Permanently delete all transport orders, jobs, route schedules, packages, and related data for ${formatDateDisplay(dateRange)}? This cannot be undone.`}
         header="Delete orders for date"
       />
@@ -4565,6 +4580,35 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
           }, {})}
         />
       </Box>
+
+      <Backdrop
+        open={deleteTodayLoading}
+        sx={{
+          zIndex: (theme) => theme.zIndex.modal + 2,
+          color: themeColors?.primary || '#053E7F',
+          backgroundColor: 'rgba(255, 255, 255, 0.72)',
+        }}
+      >
+        <Box
+          display="flex"
+          flexDirection="column"
+          alignItems="center"
+          gap={1.5}
+        >
+          <LoadingSpinner
+            variant="dotted-circle"
+            size={52}
+            color={themeColors?.primary || '#053E7F'}
+            showMessage={false}
+          />
+          <Typography variant="body1" fontWeight={600} color="text.primary">
+            Deleting orders for {formatDateDisplay(dateRange)}…
+          </Typography>
+          <Typography variant="body2" color="text.secondary">
+            Please wait until the process completes
+          </Typography>
+        </Box>
+      </Backdrop>
     </div>
   );
 };
