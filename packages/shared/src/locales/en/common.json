@@ -1,6 +1,8 @@
 {
   "menu": {
     "dashboard": "Dashboard",
+    "dashboardOverview": "Overview",
+    "vehicleTracking": "Vehicle Tracking",
     "entities": "Customers",
     "customers": "Branches",
     "vehicles": "Vehicles",
