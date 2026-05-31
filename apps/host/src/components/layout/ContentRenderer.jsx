@@ -8,6 +8,7 @@ import {
 } from '@tms/shared';
 import Dashboard from '../pages/Dashboard';
 import VehicleTrackingPage from '../pages/VehicleTrackingPage';
+import VehicleMonitoringPage from '../pages/VehicleMonitoringPage';
 import SettingsPage from '../pages/SettingsPage';
 import ProfilePage from '../pages/ProfilePage';
 import SetupPage from '../pages/SetupPage';
@@ -288,6 +289,10 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
     normalizedActive = 'Vehicle Tracking';
   }
 
+  if (lowerActive === 'vehicle monitoring') {
+    normalizedActive = 'Vehicle Monitoring';
+  }
+
   if (lowerActive.startsWith('job tracking/load')) {
     normalizedActive = 'Job Tracking/load';
   }
@@ -375,6 +380,9 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
 
       case 'Vehicle Tracking':
         return <VehicleTrackingPage userInfo={userInfo} />;
+
+      case 'Vehicle Monitoring':
+        return <VehicleMonitoringPage userInfo={userInfo} />;
 
       case 'WebSocket Test':
         return <WebSocketTest userInfo={userInfo} />;

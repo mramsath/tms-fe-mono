@@ -3,6 +3,7 @@
     "dashboard": "Dashboard",
     "dashboardOverview": "Overview",
     "vehicleTracking": "Vehicle Tracking",
+    "vehicleMonitoring": "Vehicle Monitoring",
     "entities": "Customers",
     "customers": "Branches",
     "vehicles": "Vehicles",

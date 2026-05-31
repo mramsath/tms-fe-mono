@@ -10,11 +10,19 @@ export const TENANT_IDS = {
   SUPER_ADMIN: 1000,
 };
 
+/** Tenants with Wialon GPS / sensor monitoring dashboard */
+export const WIALON_MONITORING_TENANT_IDS = [TENANT_IDS.CARAVAN, TENANT_IDS.TMS_ADMIN];
+
+export const isWialonMonitoringTenant = (tenantId) =>
+  WIALON_MONITORING_TENANT_IDS.includes(Number(tenantId));
+
 // All available routes (master list)
 const ALL_ROUTES = [
   'dashboard',
   'vehicle-tracking',
   'vehicle tracking',
+  'vehicle-monitoring',
+  'vehicle monitoring',
   'websocket test',
   'users',
   'create-user',
