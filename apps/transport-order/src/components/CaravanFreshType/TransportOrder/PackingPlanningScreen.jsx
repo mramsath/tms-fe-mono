@@ -777,34 +777,16 @@ const PackingPlanningScreen = ({
                           />
                         </Box>
                         <Box flex={1} minWidth={0}>
-                          <Box
-                            display="flex"
-                            alignItems="baseline"
-                            gap={1}
-                            flexWrap="wrap"
+                          <Typography
+                            variant="subtitle1"
+                            fontWeight={700}
+                            noWrap
+                            title={formatBranchNameForDisplay(
+                              branch.branchName
+                            )}
                           >
-                            <Typography
-                              variant="subtitle1"
-                              fontWeight={700}
-                              noWrap
-                              title={formatBranchNameForDisplay(
-                                branch.branchName
-                              )}
-                            >
-                              {formatBranchNameForDisplay(branch.branchName)}
-                            </Typography>
-                            <Typography
-                              component="span"
-                              sx={{
-                                fontSize: '1.125rem',
-                                fontWeight: 700,
-                                color: primaryColor,
-                                lineHeight: 1.2,
-                              }}
-                            >
-                              {totalPackages}
-                            </Typography>
-                          </Box>
+                            {formatBranchNameForDisplay(branch.branchName)}
+                          </Typography>
                           <Box
                             display="flex"
                             flexWrap="wrap"
@@ -836,6 +818,38 @@ const PackingPlanningScreen = ({
                                 {g.totalContainers || g.containers?.length || 0}
                               </Box>
                             ))}
+                          </Box>
+                          <Box
+                            sx={{
+                              mt: 1.25,
+                              display: 'flex',
+                              alignItems: 'baseline',
+                              gap: 0.5,
+                              flexWrap: 'wrap',
+                            }}
+                          >
+                            <Typography
+                              component="span"
+                              sx={{
+                                fontSize: '1.125rem',
+                                fontWeight: 700,
+                                color: primaryColor,
+                                lineHeight: 1.2,
+                              }}
+                            >
+                              {totalPackages}
+                            </Typography>
+                            <Typography
+                              component="span"
+                              variant="body2"
+                              sx={{
+                                fontWeight: 600,
+                                color: 'text.secondary',
+                                opacity: 0.85,
+                              }}
+                            >
+                              crates
+                            </Typography>
                           </Box>
                         </Box>
                       </Box>
