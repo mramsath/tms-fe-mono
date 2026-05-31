@@ -1,0 +1,283 @@
+{
+  "success": true,
+  "lastUpdated": "2026-05-31T10:30:00Z",
+  "vehicles": [
+    {
+      "id": "VH-001",
+      "registrationPlate": "WP-CAB-1234",
+      "name": "Refrigerated Truck 01",
+      "vehicleType": "REFRIGERATED",
+      "status": "IN_TRANSIT",
+      "gps": {
+        "latitude": 6.9271,
+        "longitude": 79.8612,
+        "speed": 42,
+        "heading": 145,
+        "lastUpdated": "2026-05-31T10:29:45Z"
+      },
+      "driver": {
+        "id": "DRV-001",
+        "name": "Nimal Perera",
+        "phone": "+94 77 123 4567"
+      },
+      "orders": [
+        {
+          "orderId": "TO-2026-1042",
+          "orderNumber": "TO-2026-1042",
+          "status": "IN_PROGRESS",
+          "priority": "HIGH",
+          "customerName": "Fresh Foods Ltd",
+          "branchName": "Colombo Central",
+          "pickupAddress": "Warehouse A, Peliyagoda",
+          "deliveryAddress": "Keells Super, Bambalapitiya",
+          "scheduledDelivery": "2026-05-31T14:00:00Z",
+          "eta": "45 min",
+          "transportItems": [
+            { "itemId": "ITM-001", "name": "Fresh Milk Crates", "quantity": 24, "unit": "crates", "weightKg": 480 },
+            { "itemId": "ITM-002", "name": "Yoghurt Boxes", "quantity": 12, "unit": "boxes", "weightKg": 96 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "VH-002",
+      "registrationPlate": "WP-CAB-5678",
+      "name": "Flatbed Truck 02",
+      "vehicleType": "FLATBED",
+      "status": "IN_TRANSIT",
+      "gps": {
+        "latitude": 6.9012,
+        "longitude": 79.8523,
+        "speed": 38,
+        "heading": 90,
+        "lastUpdated": "2026-05-31T10:28:12Z"
+      },
+      "driver": {
+        "id": "DRV-002",
+        "name": "Sunil Fernando",
+        "phone": "+94 71 987 6543"
+      },
+      "orders": [
+        {
+          "orderId": "TO-2026-1038",
+          "orderNumber": "TO-2026-1038",
+          "status": "IN_PROGRESS",
+          "priority": "MEDIUM",
+          "customerName": "BuildMart Hardware",
+          "branchName": "Dehiwala Branch",
+          "pickupAddress": "Industrial Park, Horana",
+          "deliveryAddress": "BuildMart, Dehiwala",
+          "scheduledDelivery": "2026-05-31T15:30:00Z",
+          "eta": "1 hr 10 min",
+          "transportItems": [
+            { "itemId": "ITM-010", "name": "Cement Bags", "quantity": 200, "unit": "bags", "weightKg": 10000 },
+            { "itemId": "ITM-011", "name": "Steel Rods", "quantity": 50, "unit": "bundles", "weightKg": 2500 }
+          ]
+        },
+        {
+          "orderId": "TO-2026-1040",
+          "orderNumber": "TO-2026-1040",
+          "status": "PENDING",
+          "priority": "LOW",
+          "customerName": "City Construction",
+          "branchName": "Mount Lavinia",
+          "pickupAddress": "Horana Industrial Park",
+          "deliveryAddress": "Site Office, Mount Lavinia",
+          "scheduledDelivery": "2026-05-31T17:00:00Z",
+          "eta": "2 hr 30 min",
+          "transportItems": [
+            { "itemId": "ITM-012", "name": "Sand Loads", "quantity": 4, "unit": "loads", "weightKg": 16000 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "VH-003",
+      "registrationPlate": "WP-CAB-9012",
+      "name": "Van 03",
+      "vehicleType": "VAN",
+      "status": "IDLE",
+      "gps": {
+        "latitude": 6.9345,
+        "longitude": 79.8421,
+        "speed": 0,
+        "heading": 0,
+        "lastUpdated": "2026-05-31T10:15:00Z"
+      },
+      "driver": {
+        "id": "DRV-003",
+        "name": "Kamal Silva",
+        "phone": "+94 76 555 1234"
+      },
+      "orders": []
+    },
+    {
+      "id": "VH-004",
+      "registrationPlate": "WP-CAB-3456",
+      "name": "Container Truck 04",
+      "vehicleType": "CONTAINER",
+      "status": "IN_TRANSIT",
+      "gps": {
+        "latitude": 6.8756,
+        "longitude": 79.8890,
+        "speed": 55,
+        "heading": 320,
+        "lastUpdated": "2026-05-31T10:29:58Z"
+      },
+      "driver": {
+        "id": "DRV-004",
+        "name": "Ravi Jayawardena",
+        "phone": "+94 70 222 8899"
+      },
+      "orders": [
+        {
+          "orderId": "TO-2026-1035",
+          "orderNumber": "TO-2026-1035",
+          "status": "IN_PROGRESS",
+          "priority": "HIGH",
+          "customerName": "Port Logistics Co",
+          "branchName": "Colombo Port",
+          "pickupAddress": "Colombo Port, Terminal 2",
+          "deliveryAddress": "Free Trade Zone, Katunayake",
+          "scheduledDelivery": "2026-05-31T13:00:00Z",
+          "eta": "25 min",
+          "transportItems": [
+            { "itemId": "ITM-020", "name": "Electronics Container", "quantity": 1, "unit": "container", "weightKg": 8500 },
+            { "itemId": "ITM-021", "name": "Spare Parts Pallet", "quantity": 8, "unit": "pallets", "weightKg": 3200 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "VH-005",
+      "registrationPlate": "WP-CAB-7890",
+      "name": "Refrigerated Truck 05",
+      "vehicleType": "REFRIGERATED",
+      "status": "IN_TRANSIT",
+      "gps": {
+        "latitude": 6.9512,
+        "longitude": 79.8756,
+        "speed": 35,
+        "heading": 200,
+        "lastUpdated": "2026-05-31T10:29:30Z"
+      },
+      "driver": {
+        "id": "DRV-005",
+        "name": "Anil Wickramasinghe",
+        "phone": "+94 77 444 5566"
+      },
+      "orders": [
+        {
+          "orderId": "TO-2026-1044",
+          "orderNumber": "TO-2026-1044",
+          "status": "IN_PROGRESS",
+          "priority": "HIGH",
+          "customerName": "Pharma Distribution",
+          "branchName": "Kotte Hub",
+          "pickupAddress": "Pharma Warehouse, Malabe",
+          "deliveryAddress": "National Hospital, Colombo 10",
+          "scheduledDelivery": "2026-05-31T12:00:00Z",
+          "eta": "15 min",
+          "transportItems": [
+            { "itemId": "ITM-030", "name": "Vaccine Cold Box", "quantity": 6, "unit": "boxes", "weightKg": 18 },
+            { "itemId": "ITM-031", "name": "Medical Supplies", "quantity": 20, "unit": "cartons", "weightKg": 240 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "VH-006",
+      "registrationPlate": "WP-CAB-2468",
+      "name": "Tipper Truck 06",
+      "vehicleType": "TIPPER",
+      "status": "OFFLINE",
+      "gps": {
+        "latitude": 6.8123,
+        "longitude": 79.9234,
+        "speed": 0,
+        "heading": 0,
+        "lastUpdated": "2026-05-31T08:45:00Z"
+      },
+      "driver": {
+        "id": "DRV-006",
+        "name": "Unassigned",
+        "phone": null
+      },
+      "orders": []
+    },
+    {
+      "id": "VH-007",
+      "registrationPlate": "WP-CAB-1357",
+      "name": "Van 07",
+      "vehicleType": "VAN",
+      "status": "IN_TRANSIT",
+      "gps": {
+        "latitude": 6.8989,
+        "longitude": 79.9078,
+        "speed": 28,
+        "heading": 45,
+        "lastUpdated": "2026-05-31T10:29:55Z"
+      },
+      "driver": {
+        "id": "DRV-007",
+        "name": "Priya Ratnayake",
+        "phone": "+94 75 333 2211"
+      },
+      "orders": [
+        {
+          "orderId": "TO-2026-1046",
+          "orderNumber": "TO-2026-1046",
+          "status": "IN_PROGRESS",
+          "priority": "MEDIUM",
+          "customerName": "Office Supplies Plus",
+          "branchName": "Nugegoda",
+          "pickupAddress": "Distribution Centre, Maharagama",
+          "deliveryAddress": "Corporate Office, Colombo 03",
+          "scheduledDelivery": "2026-05-31T11:30:00Z",
+          "eta": "20 min",
+          "transportItems": [
+            { "itemId": "ITM-040", "name": "Printer Paper", "quantity": 30, "unit": "reams", "weightKg": 450 },
+            { "itemId": "ITM-041", "name": "Stationery Boxes", "quantity": 15, "unit": "boxes", "weightKg": 180 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "VH-008",
+      "registrationPlate": "WP-CAB-8642",
+      "name": "Flatbed Truck 08",
+      "vehicleType": "FLATBED",
+      "status": "IDLE",
+      "gps": {
+        "latitude": 6.9456,
+        "longitude": 79.9012,
+        "speed": 0,
+        "heading": 0,
+        "lastUpdated": "2026-05-31T09:50:00Z"
+      },
+      "driver": {
+        "id": "DRV-008",
+        "name": "Mahesh Kumara",
+        "phone": "+94 72 888 9900"
+      },
+      "orders": [
+        {
+          "orderId": "TO-2026-1048",
+          "orderNumber": "TO-2026-1048",
+          "status": "PENDING",
+          "priority": "LOW",
+          "customerName": "Green Gardens",
+          "branchName": "Rajagiriya",
+          "pickupAddress": "Nursery, Kaduwela",
+          "deliveryAddress": "Green Gardens, Rajagiriya",
+          "scheduledDelivery": "2026-05-31T16:00:00Z",
+          "eta": "Pending dispatch",
+          "transportItems": [
+            { "itemId": "ITM-050", "name": "Plant Pots", "quantity": 100, "unit": "units", "weightKg": 500 },
+            { "itemId": "ITM-051", "name": "Potting Soil Bags", "quantity": 40, "unit": "bags", "weightKg": 800 }
+          ]
+        }
+      ]
+    }
+  ]
+}
