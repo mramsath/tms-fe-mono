@@ -3353,8 +3353,8 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
           severity: 'success',
         });
         setOrdersPageError('');
-        fetchTransportOrders();
-        handleModalClose();
+        navigateToImportedDeliveryDate(erpMeta?.deliveryDate);
+        handleModalCloseERP();
       } else {
         await showErpImportFailure(
           res?.message ||
@@ -3451,7 +3451,7 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
           severity: 'success',
         });
         setOrdersPageError('');
-        fetchTransportOrders();
+        navigateToImportedDeliveryDate(erpMeta?.deliveryDate);
         handleModalCloseERP();
       } else {
         await showErpImportFailure(
@@ -3615,6 +3615,45 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
     } finally {
       if (isSearch) setSearchLoading(false);
       else setLoading(false);
+    }
+  };
+
+  const parseErpDateToLocal = (dateStr) => {
+    if (!dateStr) return null;
+    const s = String(dateStr).trim();
+    const ymd = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (ymd) {
+      const d = new Date(Number(ymd[1]), Number(ymd[2]) - 1, Number(ymd[3]));
+      return Number.isNaN(d.getTime()) ? null : d;
+    }
+    const d = new Date(s);
+    return Number.isNaN(d.getTime()) ? null : d;
+  };
+
+  /** Move date navigation to imported Production Date and refresh the orders list. */
+  const navigateToImportedDeliveryDate = (deliveryDateStr) => {
+    const target = parseErpDateToLocal(deliveryDateStr);
+    if (!target) {
+      fetchTransportOrders();
+      return;
+    }
+    target.setHours(0, 0, 0, 0);
+
+    const current =
+      dateRange instanceof Date
+        ? new Date(dateRange)
+        : dateRange
+          ? new Date(dateRange)
+          : new Date();
+    current.setHours(0, 0, 0, 0);
+
+    const dateChanged = current.getTime() !== target.getTime();
+    setDateRange(new Date(target.getTime()));
+
+    if (currentPage !== 1) {
+      setCurrentPage(1);
+    } else if (!dateChanged) {
+      fetchTransportOrders();
     }
   };
 
