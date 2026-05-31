@@ -284,6 +284,13 @@ const PackingPlanningScreen = ({
   const rawData = useMemo(() => {
     if (!tableData || tableData.length < 2) return [];
     const headers = tableData[0];
+    const ERP_META_FIELDS = [
+      'orderDate',
+      'deliveryDate',
+      'restaurantName',
+      'departmentName',
+      'shiftName',
+    ];
     return tableData
       .slice(1)
       .map((row) => {
@@ -291,12 +298,18 @@ const PackingPlanningScreen = ({
         headers.forEach((h, i) => {
           obj[h] = row[i];
         });
+        // Apply current erpMeta at plan time (meta is not kept in table rows on edit)
+        ERP_META_FIELDS.forEach((field) => {
+          if (erpMeta?.[field] !== undefined) {
+            obj[field] = erpMeta[field];
+          }
+        });
         return obj;
       })
       .filter((obj) =>
         Object.values(obj).some((v) => v != null && String(v).trim() !== '')
       );
-  }, [tableData]);
+  }, [tableData, erpMeta]);
 
   const mergedRawData = useMemo(() => {
     return rawData.map((row) => {
@@ -334,7 +347,14 @@ const PackingPlanningScreen = ({
       }
       return r;
     });
-  }, [rawData, shiftTimeMap, toLocalUtcIso, erpMeta?.shiftName]);
+  }, [
+    rawData,
+    shiftTimeMap,
+    toLocalUtcIso,
+    erpMeta?.shiftName,
+    erpMeta?.orderDate,
+    erpMeta?.deliveryDate,
+  ]);
 
   const { ordersPayload: initialOrdersPayload, displayPlan } = useMemo(() => {
     if (!mergedRawData.length || !masterData?.length || !branchData?.length) {

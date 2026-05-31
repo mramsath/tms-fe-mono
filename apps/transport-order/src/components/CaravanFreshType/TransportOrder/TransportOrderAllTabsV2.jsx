@@ -3411,10 +3411,27 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
       return;
     }
     try {
-      const enrichedOrdersPayload = ordersPayload.map((order) => ({
-        ...order,
-        routeScheduleTime: erpMeta?.shiftName || '',
-      }));
+      const shift = (erpMeta?.shiftName || '')
+        .toString()
+        .trim()
+        .toUpperCase();
+      const shiftTime = shiftTimeMap[shift] || '00:00';
+      const enrichedOrdersPayload = ordersPayload.map((order) => {
+        const earliestDeliveryDate = erpMeta?.deliveryDate
+          ? toLocalUtcIso(erpMeta.deliveryDate.toString().trim(), shiftTime)
+          : order.earliestDeliveryDate;
+        const orderDateTime = erpMeta?.orderDate
+          ? toLocalUtcIso(erpMeta.orderDate.toString().trim(), shiftTime)
+          : order.orderDateTime;
+        return {
+          ...order,
+          routeScheduleTime: shift || order.routeScheduleTime || '',
+          earliestDeliveryDate:
+            earliestDeliveryDate || order.earliestDeliveryDate,
+          orderDate: orderDateTime || order.orderDate,
+          orderDateTime: orderDateTime || order.orderDateTime,
+        };
+      });
       const res = await createBulkTransportOrdersERP(enrichedOrdersPayload, {
         onProgress: createErpUploadOnProgress(setErpUploadProgress),
       });
