@@ -82,17 +82,17 @@ const AddressSection = ({
               <Box flex={1} display="flex" flexDirection="column" gap={2}>
                 <InputField
                   label={t('Address')}
-                  value={selectedLocation?.address || ''}
+                  value={formValues.branchAddressLine1 || selectedLocation?.address || ''}
                   disabled={true}
                 />
                 <InputField
                   label={t('province')}
-                  value={selectedLocation?.province || ''}
+                  value={formValues.branchProvince || selectedLocation?.province || ''}
                   disabled={true}
                 />
                 <InputField
                   label={t('city')}
-                  value={selectedLocation?.city || ''}
+                  value={formValues.branchCity || selectedLocation?.city || ''}
                   disabled={true}
                 />
                 <Box
@@ -104,7 +104,7 @@ const AddressSection = ({
                   <InputField
                     label={t('latitude', { defaultValue: 'Latitude' })}
                     value={
-                      selectedLocation?.lat || selectedLocation?.latitude || ''
+                      formValues.branchLatitude || selectedLocation?.lat || selectedLocation?.latitude || ''
                     }
                     disabled={true}
                     sx={{ flex: 1 }}
@@ -112,7 +112,7 @@ const AddressSection = ({
                   <InputField
                     label={t('longitude', { defaultValue: 'Longitude' })}
                     value={
-                      selectedLocation?.lng || selectedLocation?.longitude || ''
+                      formValues.branchLongitude || selectedLocation?.lng || selectedLocation?.longitude || ''
                     }
                     disabled={true}
                     sx={{ flex: 1 }}
