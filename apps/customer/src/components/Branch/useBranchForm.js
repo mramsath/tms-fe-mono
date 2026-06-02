@@ -66,3 +66,25 @@ export const useBranchForm = (initialValues = {}) => {
     clearFormState,
   };
 };
+
+export const extractCityFromName = (name) => {
+  if (!name) return '';
+  const cities = ['Colombo', 'Kandy', 'Galle', 'Negombo', 'Hambantota', 'Jaffna', 'Trincomalee'];
+  for (const city of cities) {
+    if (name.toLowerCase().includes(city.toLowerCase())) {
+      return city;
+    }
+  }
+  return '';
+};
+
+export const extractProvinceFromName = (name) => {
+  if (!name) return '';
+  const nameLower = name.toLowerCase();
+  if (nameLower.includes('colombo') || nameLower.includes('negombo')) return 'Western';
+  if (nameLower.includes('kandy')) return 'Central';
+  if (nameLower.includes('galle') || nameLower.includes('hambantota')) return 'Southern';
+  if (nameLower.includes('jaffna')) return 'Northern';
+  if (nameLower.includes('trincomalee')) return 'Eastern';
+  return '';
+};

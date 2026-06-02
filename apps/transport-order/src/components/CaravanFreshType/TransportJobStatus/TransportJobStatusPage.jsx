@@ -184,7 +184,7 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
             .split('T')[0]; // YYYY-MM-DD
           body.filterFields.push({ key: 'jobDate', keyValue: jobDate });
         }
-        if (scheduleTime) {
+        if (scheduleTime && scheduleTime !== 'ALL') {
           body.filterFields.push({
             key: 'routeScheduleTime',
             keyValue: scheduleTime,
@@ -334,9 +334,14 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
           }
         });
         // dedupe by id
-        const unique = allBranches.filter(
-          (b, i, self) => i === self.findIndex((x) => x.id === b.id)
-        );
+        const unique = allBranches
+          .filter((b, i, self) => i === self.findIndex((x) => x.id === b.id))
+          .sort((a, b) =>
+            a.branchName.localeCompare(b.branchName, undefined, {
+              numeric: true,
+              sensitivity: 'base',
+            })
+          );
         setBranches(unique);
       } catch (e) {
         console.error('Error fetching branches:', e);
@@ -557,9 +562,9 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
 
     // ✅ Job-level route schedule filter
     const routeMatches =
-      job.transportOrders?.some(
-        (order) => order.routeScheduleTime === scheduleTime
-      ) ?? false;
+      scheduleTime === 'ALL' ||
+      job.transportOrders?.some((order) => order.routeScheduleTime === scheduleTime) ||
+      false;
 
     // Include job if it matches search query AND route schedule
     return (matchesSearch || orderMatchesSearch) && routeMatches;
