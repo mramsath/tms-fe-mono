@@ -39,6 +39,7 @@ const RoutePageV2 = ({ userEmail }) => {
   const themeColors = getTenantColors(userEmail);
 
   const [routes, setRoutes] = useState([]);
+  const [allRoutes, setAllRoutes] = useState([]);
   const [totalItems, setTotalItems] = useState(0);
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
@@ -132,7 +133,8 @@ const RoutePageV2 = ({ userEmail }) => {
   const fetchRoutes = useCallback(async () => {
     try {
       setLoading(true);
-      const params = { page: currentPage - 1, size: pageSize, sort: 'id,desc' };
+      // Build params WITHOUT page/size for front-end pagination
+      const params = {};
       if (searchQuery.trim()) params.search = searchQuery.trim();
       if (dateRange && dateRange.length === 2) {
         params.startDate = formatDate(dateRange[0]);
@@ -145,17 +147,13 @@ const RoutePageV2 = ({ userEmail }) => {
       }
 
       const response = await getAllRoutes(params);
-      setRoutes(response.content);
-      setTotalItems(response.totalElements);
 
-      // Update pagination info
-      setPaginationInfo({
-        first: response.first || false,
-        last: response.last || false,
-        empty: response.content?.length === 0 || false,
-      });
+      // Store full data and derive client-side pagination
+      const fullContent = response.content || [];
+      setAllRoutes(fullContent);
+      setTotalItems(fullContent.length || response.totalElements || 0);
 
-      // Get status counts from routeCountByStatusDTOS
+      // Update status counts from routeCountByStatusDTOS
       const routeCountByStatusDTOS = response.routeCountByStatusDTOS || [];
       const activeStatusData = routeCountByStatusDTOS.find(
         (status) => status.active === true
@@ -183,11 +181,24 @@ const RoutePageV2 = ({ userEmail }) => {
     } finally {
       setLoading(false);
     }
-  }, [currentPage, pageSize, searchQuery, dateRange, selectedStatus]);
+  }, [searchQuery, dateRange, selectedStatus]);
 
   useEffect(() => {
     fetchRoutes();
   }, [fetchRoutes]);
+
+  // Slice full routes into current page for client-side pagination
+  useEffect(() => {
+    const startIndex = (currentPage - 1) * pageSize;
+    const endIndex = startIndex + pageSize;
+    const pageItems = allRoutes.slice(startIndex, endIndex);
+    setRoutes(pageItems);
+    setPaginationInfo({
+      first: currentPage === 1,
+      last: endIndex >= (allRoutes.length || totalItems),
+      empty: (allRoutes.length || totalItems) === 0,
+    });
+  }, [allRoutes, currentPage, pageSize, totalItems]);
 
   useEffect(() => {
     const delayed = setTimeout(() => {
