@@ -8,9 +8,14 @@
  */
 export const createPaginationParams = (params = {}) => {
   const { page, size, sort } = params;
-  const queryParams = { page };
+  const queryParams = {};
 
-  if (size !== undefined) {
+  // Only include pagination params when explicitly provided
+  if (page !== undefined && page !== null) {
+    queryParams.page = page;
+  }
+
+  if (size !== undefined && size !== null) {
     queryParams.size = size;
   }
 

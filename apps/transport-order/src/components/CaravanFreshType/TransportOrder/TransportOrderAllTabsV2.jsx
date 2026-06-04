@@ -133,6 +133,7 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
   const [viewMode, setViewMode] = useState('list');
   const [isSelectionMode, setIsSelectionMode] = useState(false);
   const [transportOrders, setTransportOrders] = useState([]);
+  const [allTransportOrders, setAllTransportOrders] = useState([]);
   const [transportJobs, setTransportJobs] = useState([]);
   const [orderStatuses, setOrderStatuses] = useState(getDefaultStatuses);
   const [jobStatuses, setJobStatuses] = useState([]);
@@ -371,11 +372,7 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
   // Fetch routes and build branch map
   const fetchRoutes = async () => {
     try {
-      const response = await getAllRouteswithbranch({
-        page: 0,
-        size: 1000,
-        status: true,
-      });
+      const response = await getAllRouteswithbranch({ status: true });
       const routes = response.content || [];
       const map = {};
       routes.forEach((route) => {
@@ -3583,8 +3580,7 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
       else setLoading(true);
 
       const params = {
-        page: currentPage - 1,
-        size: pageSize,
+        // Do not pass page/size for front-end pagination
         sort: PAGINATION_DEFAULTS.SORT_ORDER,
         search: searchTerm?.trim() || undefined,
         status: selectedStatus,
@@ -3601,8 +3597,9 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
 
       const response = await searchTransportOrder(params, payload);
 
-      setTransportOrders(response.content || []);
-      setTotalItems(response.totalElements || 0);
+      const full = response.content || [];
+      setAllTransportOrders(full);
+      setTotalItems(full.length || response.totalElements || 0);
 
       // Clear selection when data changes (pagination, search, filter)
       setSelectedOrders([]);
@@ -3617,6 +3614,14 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
       else setLoading(false);
     }
   };
+
+  // Client-side pagination: slice full results into current page
+  useEffect(() => {
+    const startIndex = (currentPage - 1) * pageSize;
+    const endIndex = startIndex + pageSize;
+    const pageItems = allTransportOrders.slice(startIndex, endIndex);
+    setTransportOrders(pageItems);
+  }, [allTransportOrders, currentPage, pageSize]);
 
   const parseErpDateToLocal = (dateStr) => {
     if (!dateStr) return null;
