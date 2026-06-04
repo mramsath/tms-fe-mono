@@ -74,6 +74,7 @@ const ProductPageV2 = ({ userEmail }) => {
   ];
 
   const [products, setProducts] = useState([]);
+  const [allProducts, setAllProducts] = useState([]);
   const [totalItems, setTotalItems] = useState(0);
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
@@ -127,8 +128,6 @@ const ProductPageV2 = ({ userEmail }) => {
     try {
       setLoading(true);
       const params = {
-        page: currentPage - 1, // Convert to 0-based for API
-        size: pageSize,
         sort: 'id,desc',
       };
 
@@ -137,22 +136,15 @@ const ProductPageV2 = ({ userEmail }) => {
         params.search = searchQuery.trim();
       }
 
-      // Add date range filter
-      // if (dateRange && dateRange.length === 2) {
-      //     params.startDate = formatDate(dateRange[0]);
-      //     params.endDate = formatDate(dateRange[1]);
-      // }
-
       const response = await getAllProducts(params);
-      // Filter products to show only active ones
+      const fullProducts = response.content || [];
 
-      setProducts(response.content);
-      setTotalItems(response.totalElements);
-      setCurrentPage(response.currentPage + 1); // Convert back to 1-based for state
+      setAllProducts(fullProducts);
+      setTotalItems(fullProducts.length || response.totalElements || 0);
       setProductStatuses((prev) =>
         prev.map((item) =>
           item.status === 'All'
-            ? { ...item, count: response.totalElements }
+            ? { ...item, count: fullProducts.length || response.totalElements }
             : item
         )
       );
@@ -166,7 +158,7 @@ const ProductPageV2 = ({ userEmail }) => {
     } finally {
       setLoading(false);
     }
-  }, [currentPage, pageSize, searchQuery]);
+  }, [searchQuery]);
 
   // Fetch categories on component mount
   useEffect(() => {
@@ -199,6 +191,13 @@ const ProductPageV2 = ({ userEmail }) => {
   useEffect(() => {
     fetchProducts();
   }, [fetchProducts]);
+
+  // Client-side pagination: slice full products into current page
+  useEffect(() => {
+    const startIndex = (currentPage - 1) * pageSize;
+    const endIndex = startIndex + pageSize;
+    setProducts(allProducts.slice(startIndex, endIndex));
+  }, [allProducts, currentPage, pageSize]);
 
   // Debounced search - reset to first page when searching
   // useEffect(() => {
