@@ -39,6 +39,45 @@ const FactoryExitUpdateScreen = ({ onBack, userEmail, preSelectedJob }) => {
 
   const themeColors = getTenantColors(userEmail);
 
+  const formatLocalYyyyMmDd = (date) => {
+    const y = date.getFullYear();
+    const m = String(date.getMonth() + 1).padStart(2, '0');
+    const d = String(date.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  };
+
+  const getJobDateLabel = (dateStr) => {
+    if (!dateStr) return '';
+    const today = formatLocalYyyyMmDd(new Date());
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    const tomorrowStr = formatLocalYyyyMmDd(tomorrow);
+    if (dateStr === today) return 'Today';
+    if (dateStr === tomorrowStr) return 'Tomorrow';
+    return dateStr;
+  };
+
+  const mapJobFromApi = (job, queryDate) => ({
+    id: job.id,
+    jobDate: job.jobDate || queryDate,
+    vehicle: job.vehicleRegistration || job.vehicleName || '-',
+    vehicleType: job.vehicleType || 'Truck',
+    route: job.routeName || '-',
+    destination: job.endLocation || '-',
+    deliveryPoint: job.deliveryPoint || job.deliveryLocation || job.branchName || '-',
+    currentLocation: job.startLocation || '-',
+    driver: { name: job.driverName || '-', avatar: null },
+    status: job.transportJobStatus || 'PLANNED',
+    routeType: 'Standard',
+    transportOrders: job.transportOrders || [],
+    vehicleId: job.vehicleId,
+    vehicleName: job.vehicleName,
+    vehicleRegistration: job.vehicleRegistration,
+    routeName: job.routeName,
+    driverName: job.driverName,
+    tenantId: job.tenantId,
+  });
+
   // Fetch jobs function - reusable for initial load and refresh
   const fetchJobs = useCallback(async (preserveSelection = false) => {
     // If a job is already pre-selected and we're not refreshing, skip fetching
@@ -49,42 +88,40 @@ const FactoryExitUpdateScreen = ({ onBack, userEmail, preSelectedJob }) => {
 
     try {
       setLoading(true);
-      const jobDate = new Date().toISOString().split('T')[0];
+      const today = new Date();
+      const tomorrow = new Date(today);
+      tomorrow.setDate(today.getDate() + 1);
+      const jobDates = [formatLocalYyyyMmDd(today), formatLocalYyyyMmDd(tomorrow)];
 
-      const body = {
-        filterFields: [
-          // Only fetch PLANNED jobs for today
-          { key: 'transportJobStatus', keyValue: 'LOADED' },
-          { key: 'jobDate', keyValue: jobDate }
-        ],
-        page: 0,
-        size: 100, // Get more jobs for selection
-        sort: 'id,desc',
-      };
-      const response = await getAllTransportJobsByFilter(body, {});
-      const content = response.data || [];
+      const responses = await Promise.all(
+        jobDates.map((jobDate) =>
+          getAllTransportJobsByFilter(
+            {
+              filterFields: [
+                { key: 'transportJobStatus', keyValue: 'LOADED' },
+                { key: 'jobDate', keyValue: jobDate },
+              ],
+              page: 0,
+              size: 100,
+              sort: 'id,desc',
+            },
+            {}
+          ).then((response) => ({
+            jobDate,
+            content: response.data || [],
+          }))
+        )
+      );
 
-      // Map API fields to UI model (similar to TransportJobStatusPage)
-      const mapped = content.map(job => ({
-        id: job.id,
-        vehicle: job.vehicleRegistration || job.vehicleName || '-',
-        vehicleType: job.vehicleType || 'Truck',
-        route: job.routeName || '-',
-        destination: job.endLocation || '-',
-        deliveryPoint: job.deliveryPoint || job.deliveryLocation || job.branchName || '-',
-        currentLocation: job.startLocation || '-',
-        driver: { name: job.driverName || '-', avatar: null },
-        status: job.transportJobStatus || 'PLANNED',
-        routeType: 'Standard',
-        transportOrders: job.transportOrders || [],
-        // Preserve original properties for Wialon notification
-        vehicleId: job.vehicleId,
-        vehicleName: job.vehicleName,
-        vehicleRegistration: job.vehicleRegistration,
-        routeName: job.routeName,
-        driverName: job.driverName,
-        tenantId: job.tenantId,
-      }));
+      const byId = new Map();
+      responses.forEach(({ jobDate, content }) => {
+        content.forEach((job) => {
+          if (!byId.has(job.id)) {
+            byId.set(job.id, mapJobFromApi(job, jobDate));
+          }
+        });
+      });
+      const mapped = Array.from(byId.values()).sort((a, b) => b.id - a.id);
       setJobs(mapped);
 
       // If preserving selection, update the selected job with fresh data
@@ -122,27 +159,7 @@ const FactoryExitUpdateScreen = ({ onBack, userEmail, preSelectedJob }) => {
       const response = await getTransportJob(jobId);
       const job = response;
 
-      // Map API fields to UI model (same mapping as in fetchJobs)
-      const mappedJob = {
-        id: job.id,
-        vehicle: job.vehicleRegistration || job.vehicleName || '-',
-        vehicleType: job.vehicleType || 'Truck',
-        route: job.routeName || '-',
-        destination: job.endLocation || '-',
-        deliveryPoint: job.deliveryPoint || job.deliveryLocation || job.branchName || '-',
-        currentLocation: job.startLocation || '-',
-        driver: { name: job.driverName || '-', avatar: null },
-        status: job.transportJobStatus || 'PLANNED',
-        routeType: 'Standard',
-        transportOrders: job.transportOrders || [],
-        // Preserve original properties for Wialon notification
-        vehicleId: job.vehicleId,
-        vehicleName: job.vehicleName,
-        vehicleRegistration: job.vehicleRegistration,
-        routeName: job.routeName,
-        driverName: job.driverName,
-        tenantId: job.tenantId,
-      };
+      const mappedJob = mapJobFromApi(job, job.jobDate);
 
       setSelectedJob(mappedJob);
 
@@ -305,7 +322,7 @@ const FactoryExitUpdateScreen = ({ onBack, userEmail, preSelectedJob }) => {
                               Job #{job.id} - {job.vehicle}
                             </Typography>
                             <Typography variant="caption" color="text.secondary">
-                              {job.route} • {job.driver.name} • {job.status}
+                              {getJobDateLabel(job.jobDate)} • {job.route} • {job.driver.name} • {job.status}
                             </Typography>
                           </Box>
                         </MenuItem>
