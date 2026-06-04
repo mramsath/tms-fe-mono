@@ -37,6 +37,7 @@ import {
   Alert,
   Backdrop,
   Box,
+  Button,
   useMediaQuery,
   Popover,
   useTheme,
@@ -57,6 +58,7 @@ import {
   StatusDropdown,
   StatusIndicators,
   LoadingSpinner,
+  LoadingButton,
 } from '@tms/shared';
 // Icons moved to DateNavigation component
 import OrderExcelModal from './OrderExcelModal';
@@ -224,6 +226,10 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
   const [editRowIdx, setEditRowIdx] = useState(null);
   const [editRowData, setEditRowData] = useState([]);
   const [erpStep, setErpStep] = useState('preview'); // 'preview' | 'packing'
+  const [packingHeaderState, setPackingHeaderState] = useState({
+    canSave: false,
+    ordersPayload: [],
+  });
   const [branchData, setBranchData] = useState([]); // Store branch data from customers
   const [packageData, setPackageData] = useState([]); // Store package data from API
   const [routeMap, setRouteMap] = useState({}); // Map branchId -> routeName
@@ -3554,6 +3560,7 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
   const handleModalCloseERP = () => {
     setModalOpenERP(false);
     setErpStep('preview');
+    setPackingHeaderState({ canSave: false, ordersPayload: [] });
     setUploading(false);
     setUploadStatus(null);
     setUploadMessage('');
@@ -4051,6 +4058,183 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
 
   const currentStatuses = selectedTab === 0 ? orderStatuses : jobStatuses;
 
+  const modalCloseButtonSx = {
+    backgroundColor: themeColors?.primary || '#313131',
+    color: '#fff',
+    fontWeight: 600,
+    px: 2,
+    minWidth: 72,
+    '&:hover': {
+      backgroundColor: themeColors?.primaryDark || '#222',
+      color: '#fff',
+    },
+  };
+
+  const excelHasRowErrors =
+    previewData && previewData.length >= 2
+      ? previewData.slice(1).some((row) => {
+          const errors = row?.[row.length - 2];
+          return (
+            errors &&
+            typeof errors === 'object' &&
+            Object.keys(errors).length > 0
+          );
+        })
+      : false;
+
+  const erpHasMetaErrors =
+    erpMetaErrors && Object.keys(erpMetaErrors).length > 0;
+  const erpHasValidationErrors = excelHasRowErrors || erpHasMetaErrors;
+  const excelHasValidationErrors = excelHasRowErrors;
+
+  const handleExcelUploadBack = () => {
+    setPreviewData(null);
+    setTableData(null);
+    setUploadStatus(null);
+    setUploadMessage('');
+    setEditRowIdx(null);
+    setEditRowData([]);
+  };
+
+  const handleErpUploadBack = () => {
+    handleExcelUploadBack();
+    setErpMetaErrors({});
+    setErpMeta({
+      orderDate: '',
+      deliveryDate: '',
+      restaurantName: '',
+      departmentName: '',
+      shiftName: '',
+    });
+    setErpStep('preview');
+  };
+
+  const handlePackingStateChange = useCallback((state) => {
+    setPackingHeaderState(state);
+  }, []);
+
+  const renderImportModalHeaderActions = ({
+    showBack,
+    onBack,
+    primary,
+    onClose,
+  }) => (
+    <Box
+      sx={{
+        display: 'flex',
+        alignItems: 'center',
+        gap: 1,
+        flexWrap: 'wrap',
+        justifyContent: 'flex-end',
+      }}
+    >
+      {showBack && (
+        <Button
+          variant="outlined"
+          size="small"
+          onClick={onBack}
+          disabled={uploading}
+        >
+          Back
+        </Button>
+      )}
+      {primary && (
+        <LoadingButton
+          variant="contained"
+          size="small"
+          onClick={primary.onClick}
+          disabled={primary.disabled}
+          loading={primary.loading}
+          loadingText={primary.loadingText}
+          color={primary.color || 'primary'}
+          sx={primary.sx}
+        >
+          {primary.label}
+        </LoadingButton>
+      )}
+      <Button
+        size="small"
+        onClick={onClose}
+        disabled={uploading}
+        sx={modalCloseButtonSx}
+      >
+        Close
+      </Button>
+    </Box>
+  );
+
+  const excelModalHeaderActions = renderImportModalHeaderActions({
+    showBack: Boolean(tableData && tableData.length > 0),
+    onBack: handleExcelUploadBack,
+    onClose: handleModalClose,
+    primary:
+      tableData && tableData.length > 0
+        ? {
+            onClick: handleSendToBackend,
+            disabled:
+              !previewData ||
+              previewData.length < 2 ||
+              excelHasValidationErrors ||
+              editRowIdx !== null,
+            loading: uploading,
+            loadingText: 'Saving…',
+            color: excelHasValidationErrors ? 'error' : 'success',
+            label:
+              editRowIdx !== null
+                ? 'Save Row First'
+                : excelHasValidationErrors
+                  ? 'Fix Errors First'
+                  : 'Save All',
+          }
+        : null,
+  });
+
+  const erpModalHeaderActions = renderImportModalHeaderActions({
+    showBack:
+      erpStep === 'packing' ||
+      Boolean(tableData && tableData.length > 0),
+    onBack:
+      erpStep === 'packing'
+        ? () => setErpStep('preview')
+        : handleErpUploadBack,
+    onClose: handleModalCloseERP,
+    primary:
+      erpStep === 'packing'
+        ? {
+            onClick: () =>
+              handleSavePlannedOrders(packingHeaderState.ordersPayload),
+            disabled: !packingHeaderState.canSave,
+            loading: uploading,
+            loadingText: erpUploadProgress.message || 'Saving…',
+            sx: {
+              backgroundColor: themeColors?.primary,
+              '&:hover': {
+                backgroundColor: themeColors?.primaryDark || themeColors?.primary,
+              },
+            },
+            label: 'Save orders',
+          }
+        : tableData && tableData.length > 0
+          ? {
+              onClick: () => setErpStep('packing'),
+              disabled:
+                !previewData ||
+                previewData.length < 2 ||
+                erpHasValidationErrors ||
+                editRowIdx !== null,
+              loading: uploading,
+              loadingText: erpUploadProgress.message || 'Loading…',
+              color: erpHasValidationErrors ? 'error' : 'success',
+              label:
+                editRowIdx !== null
+                  ? 'Save Row First'
+                  : erpHasValidationErrors
+                    ? 'Fix Errors First'
+                    : 'Next',
+            }
+          : null,
+  });
+
   if (showForm) {
     return <OrderForm order={selectedItem} packageData={packageData} />;
   }
@@ -4443,6 +4627,8 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
         open={modalOpen}
         onClose={handleModalClose}
         maxWidth={tableData ? 'md' : 'sm'}
+        hideActions
+        headerActions={excelModalHeaderActions}
       >
         <OrderExcelModal
           handleDownloadTemplate={handleDownloadTemplate}
@@ -4451,18 +4637,7 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
           uploadMessage={uploadMessage}
           uploading={uploading}
           tableData={tableData}
-          onBack={() => {
-            setPreviewData(null);
-            setTableData(null);
-            setUploadStatus(null);
-            setUploadMessage('');
-            setEditRowIdx(null);
-            setEditRowData([]);
-          }}
-          btnSx={{
-            backgroundColor: themeColors?.primary,
-            color: '#fff',
-          }}
+          hidePreviewBack
         >
           <OrderExcelTable
             previewData={previewData}
@@ -4478,6 +4653,7 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
             branchData={branchData}
             packageData={packageData}
             uploading={uploading}
+            hideFooterActions
           />
         </OrderExcelModal>
       </ModalView>
@@ -4486,12 +4662,18 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
         open={modalOpenERP}
         onClose={handleModalCloseERP}
         maxWidth={erpStep === 'packing' ? 'lg' : tableData ? 'md' : 'sm'}
-        title="Import Orders ERP"
+        title={
+          erpStep === 'packing'
+            ? 'Import Orders ERP — Packing'
+            : 'Import Orders ERP'
+        }
         paperSx={
           erpStep === 'packing'
             ? { minHeight: '70vh', maxHeight: '90vh' }
             : undefined
         }
+        hideActions
+        headerActions={erpModalHeaderActions}
         btnSx={{
           backgroundColor: themeColors?.primary,
           color: '#fff',
@@ -4513,6 +4695,8 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
             uploadProgressMessage={erpUploadProgress.message}
             uploadBatchIndex={erpUploadProgress.batchIndex}
             uploadBatchTotal={erpUploadProgress.batchTotal}
+            hideHeaderActions
+            onHeaderStateChange={handlePackingStateChange}
           />
         ) : (
           <OrderExcelErpModal
@@ -4524,22 +4708,7 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
             erpMeta={erpMeta}
             erpMetaErrors={erpMetaErrors}
             onErpMetaChange={handleErpMetaChange}
-            onBack={() => {
-              setPreviewData(null);
-              setTableData(null);
-              setUploadStatus(null);
-              setUploadMessage('');
-              setEditRowIdx(null);
-              setEditRowData([]);
-              setErpMetaErrors({});
-              setErpMeta({
-                orderDate: '',
-                deliveryDate: '',
-                restaurantName: '',
-                departmentName: '',
-                shiftName: '',
-              });
-            }}
+            hidePreviewBack
             btnSx={{
               backgroundColor: themeColors?.primary,
               color: '#fff',
@@ -4565,6 +4734,7 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
               uploadProgressMessage={erpUploadProgress.message}
               uploadBatchIndex={erpUploadProgress.batchIndex}
               uploadBatchTotal={erpUploadProgress.batchTotal}
+              hideFooterActions
             />
           </OrderExcelErpModal>
         )}

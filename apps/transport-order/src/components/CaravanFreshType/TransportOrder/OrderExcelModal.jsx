@@ -21,6 +21,7 @@ const OrderExcelModal = ({
 
   onBack,
   btnSx,
+  hidePreviewBack = false,
 }) => {
   const [showTableOnly, setShowTableOnly] = useState(false);
 
@@ -75,9 +76,11 @@ const OrderExcelModal = ({
               Preview uploaded data
             </Typography>
 
-            <Button variant="outlined" size="small" onClick={handleBackClick}>
-              Back
-            </Button>
+            {!hidePreviewBack && (
+              <Button variant="outlined" size="small" onClick={handleBackClick}>
+                Back
+              </Button>
+            )}
           </Box>
 
           {children}
