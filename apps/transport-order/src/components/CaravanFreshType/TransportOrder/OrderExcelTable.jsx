@@ -276,6 +276,7 @@ const OrderExcelTable = ({
   branchData = [],
   packageData = [],
   uploading = false,
+  hideFooterActions = false,
 }) => {
   // Handle cascading dropdown clearing when dependencies change
   useEffect(() => {
@@ -661,6 +662,7 @@ const OrderExcelTable = ({
           </TableBody>
         </Table>
       </TableContainer>
+      {!hideFooterActions && (
       <Box
         mt={2}
         display="flex"
@@ -695,6 +697,19 @@ const OrderExcelTable = ({
             : 'Save All'}
         </LoadingButton>
       </Box>
+      )}
+      {hideFooterActions && hasAnyErrors && (
+        <Box mt={2}>
+          <Typography
+            variant="body2"
+            color="error"
+            sx={{ fontStyle: 'italic' }}
+          >
+            Please fix all validation errors before saving. Warnings can be
+            ignored.
+          </Typography>
+        </Box>
+      )}
     </Box>
   );
 };

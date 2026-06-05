@@ -711,6 +711,7 @@ const OrderExcelErpTable = ({
   uploadProgressMessage = '',
   uploadBatchIndex = 0,
   uploadBatchTotal = 0,
+  hideFooterActions = false,
 }) => {
   // ✅ Memoize field config so it's not rebuilt on every render
   const fieldConfigCache = useMemo(
@@ -900,6 +901,7 @@ const OrderExcelErpTable = ({
           batchIndex={uploadBatchIndex}
           batchTotal={uploadBatchTotal}
         />
+      {!hideFooterActions && (
       <Box
         display="flex"
         justifyContent="space-between"
@@ -946,6 +948,14 @@ const OrderExcelErpTable = ({
             : 'Save All'}
         </LoadingButton>
       </Box>
+      )}
+      {hideFooterActions && hasValidationErrors && (
+        <Typography variant="body2" color="error" sx={{ fontStyle: 'italic' }}>
+          {hasAnyErrors
+            ? 'Please fix all validation errors before saving. Warnings can be ignored.'
+            : 'Please fix metadata validation errors before saving.'}
+        </Typography>
+      )}
       </Box>
     </Box>
   );

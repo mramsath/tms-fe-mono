@@ -242,6 +242,8 @@ const PackingPlanningScreen = ({
   uploadProgressMessage = '',
   uploadBatchIndex = 0,
   uploadBatchTotal = 0,
+  hideHeaderActions = false,
+  onHeaderStateChange,
 }) => {
   const [packageDefinitions, setPackageDefinitions] = useState([]);
   const [productPackageDefinitions, setProductPackageDefinitions] = useState(
@@ -402,6 +404,14 @@ const PackingPlanningScreen = ({
     ? byBranch.find((b) => b.orderKey === selectedBranch)
     : null;
   const hasPlan = byBranch.length > 0;
+
+  useEffect(() => {
+    if (!onHeaderStateChange) return;
+    onHeaderStateChange({
+      canSave: hasPlan && effectiveOrdersPayload.length > 0,
+      ordersPayload: effectiveOrdersPayload,
+    });
+  }, [hasPlan, effectiveOrdersPayload, onHeaderStateChange]);
 
   const moveItem = useCallback(
     (
@@ -565,40 +575,55 @@ const PackingPlanningScreen = ({
               )} – Packing plan`
             : 'Plan packing by branch'}
         </Typography>
-        <Box display="flex" gap={1}>
-          {selectedBranchPlan ? (
-            <Button
-              variant="outlined"
-              size="small"
-              startIcon={<ArrowBackIcon />}
-              onClick={() => {
-                setSelectedBranch(null);
-                setExpandedType(null);
+        {!hideHeaderActions && (
+          <Box display="flex" gap={1}>
+            {selectedBranchPlan ? (
+              <Button
+                variant="outlined"
+                size="small"
+                startIcon={<ArrowBackIcon />}
+                onClick={() => {
+                  setSelectedBranch(null);
+                  setExpandedType(null);
+                }}
+              >
+                All branches
+              </Button>
+            ) : (
+              <Button variant="outlined" size="small" onClick={onBack}>
+                Back
+              </Button>
+            )}
+            <LoadingButton
+              variant="contained"
+              onClick={() => onSave(effectiveOrdersPayload)}
+              disabled={!hasPlan || effectiveOrdersPayload.length === 0}
+              loading={uploading}
+              loadingText={uploadProgressMessage || 'Saving…'}
+              sx={{
+                backgroundColor: primaryColor,
+                '&:hover': {
+                  backgroundColor: themeColors?.primaryDark || primaryColor,
+                },
               }}
             >
-              All branches
-            </Button>
-          ) : (
-            <Button variant="outlined" size="small" onClick={onBack}>
-              Back
-            </Button>
-          )}
-          <LoadingButton
-            variant="contained"
-            onClick={() => onSave(effectiveOrdersPayload)}
-            disabled={!hasPlan || effectiveOrdersPayload.length === 0}
-            loading={uploading}
-            loadingText={uploadProgressMessage || 'Saving…'}
-            sx={{
-              backgroundColor: primaryColor,
-              '&:hover': {
-                backgroundColor: themeColors?.primaryDark || primaryColor,
-              },
+              Save orders
+            </LoadingButton>
+          </Box>
+        )}
+        {hideHeaderActions && selectedBranchPlan && (
+          <Button
+            variant="outlined"
+            size="small"
+            startIcon={<ArrowBackIcon />}
+            onClick={() => {
+              setSelectedBranch(null);
+              setExpandedType(null);
             }}
           >
-            Save orders
-          </LoadingButton>
-        </Box>
+            All branches
+          </Button>
+        )}
       </Box>
 
       <ErpUploadProgressBanner
