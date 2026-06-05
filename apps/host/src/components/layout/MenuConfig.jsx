@@ -15,6 +15,7 @@ import AirlineSeatReclineExtraOutlinedIcon from '@mui/icons-material/AirlineSeat
 import DashboardCustomizeIcon from '@mui/icons-material/DashboardCustomize';
 import MyLocationIcon from '@mui/icons-material/MyLocation';
 import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
+import GpsFixedOutlinedIcon from '@mui/icons-material/GpsFixedOutlined';
 import { isRouteAllowed } from '@tms/shared';
 
 export const getMenuItems = (t, setActiveMenuItem, userInfo = {}) => {
@@ -237,6 +238,12 @@ export const getMenuItems = (t, setActiveMenuItem, userInfo = {}) => {
           icon: <SettingsOutlinedIcon />,
           onClick: () => setActiveMenuItem('Parameters'),
           route: 'parameters',
+        },
+        {
+          text: 'Wialon Trigger Creator',
+          icon: <GpsFixedOutlinedIcon />,
+          onClick: () => setActiveMenuItem('Wialon Trigger Creator'),
+          route: 'wialon-trigger-creator',
         },
       ],
     },

@@ -77,10 +77,24 @@ export default defineConfig(() => ({
   server: {
     port: 5173,
     host: 'localhost',
+    proxy: {
+      '/wialon-api': {
+        target: 'https://hst-api.wialon.com',
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/wialon-api/, '/wialon/ajax.html'),
+      },
+    },
   },
   preview: {
     port: 5173,
     host: 'localhost',
+    proxy: {
+      '/wialon-api': {
+        target: 'https://hst-api.wialon.com',
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/wialon-api/, '/wialon/ajax.html'),
+      },
+    },
   },
   define: {
     global: 'window',

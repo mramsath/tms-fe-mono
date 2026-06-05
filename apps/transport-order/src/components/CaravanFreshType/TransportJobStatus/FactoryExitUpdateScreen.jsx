@@ -23,7 +23,12 @@ import {
   Factory as FactoryIcon,
 } from '@mui/icons-material';
 import { SnackbarComponentMUI, LoadingSpinner, getTenantColors } from '@tms/shared';
-import { sendFactoryExitUpdate } from '../../../services/DeliveyService';
+import {
+  buildWialonCallbackBody,
+  getDefaultFactoryZoneName,
+  refreshNotificationBell,
+  sendGeofenceCallback,
+} from '../../../services/DeliveyService';
 import { getAllTransportJobsByFilter, getTransportJob } from '../../../services/TransportJobServicesV2';
 
 const FactoryExitUpdateScreen = ({ onBack, userEmail, preSelectedJob }) => {
@@ -196,31 +201,34 @@ const FactoryExitUpdateScreen = ({ onBack, userEmail, preSelectedJob }) => {
 
     setSending(true);
     try {
-      // Get GeofenceId from first order if available, otherwise use 0
-      const firstOrder = selectedJob?.transportOrders?.[0];
-      const geofenceId = firstOrder?.geofencePointDTO?.geofenceId || 0;
-      const vehicleId = selectedJob?.vehicleId || 0;
-      const tenantId = selectedJob?.tenantId || 0;
+      const unit =
+        selectedJob?.vehicleRegistration || selectedJob?.vehicleName || 'Unknown Vehicle';
+      const zone = getDefaultFactoryZoneName();
+      const vehicleId = selectedJob?.vehicleId;
+      const tenantId = selectedJob?.tenantId;
       const transportJobId = selectedJob.id;
 
-      // Construct the notification parameters string for factory exit
-      const notificationParams = `NOTIFICATION_TYPE=FACTORY_EXIT, UNIT=%UNIT%, ZONE=%ZONE%, POS_TIME=%POS_TIME%, SPEED=%SPEED%, LOCATION=%LOCATION%, GeofenceId=${geofenceId}, VehicleIds=[${vehicleId}], tenantId=${tenantId}, transportJobId=${transportJobId}`;
+      const body = buildWialonCallbackBody({
+        notificationType: 'EXIT',
+        unit,
+        zone,
+        speed: '25',
+        location: '6.9,79.9',
+        vehicleId,
+        tenantId,
+        transportJobId,
+      });
 
-      // URL encode the parameters (replace %20 with + for proper URL encoding)
-      const encodedParams = encodeURIComponent(notificationParams).replace(/%20/g, '+');
-
-      // Call the API with encoded params
-      const response = await sendFactoryExitUpdate(encodedParams);
+      await sendGeofenceCallback(body);
+      refreshNotificationBell();
 
       setSnackbar({
         open: true,
-        message: `Factory exit status updated successfully for job: ${transportJobId}`,
+        message: `Factory exit simulated for job #${transportJobId}`,
         severity: 'success',
       });
 
-      // Clear all data after successful update
       setSelectedJob(null);
-      // Refresh the job dropdown to get updated list
       await fetchJobs(false);
     } catch (error) {
       console.error('Error updating factory exit status:', error);
@@ -463,9 +471,9 @@ const FactoryExitUpdateScreen = ({ onBack, userEmail, preSelectedJob }) => {
                     <Typography variant="body2" fontWeight="medium">{selectedJob.tenantId || 'N/A'}</Typography>
                   </Grid>
                   <Grid item xs={6}>
-                    <Typography variant="caption" color="text.secondary">Geofence ID</Typography>
+                    <Typography variant="caption" color="text.secondary">Factory Zone</Typography>
                     <Typography variant="body2" fontWeight="medium">
-                      {selectedJob.transportOrders?.[0]?.geofencePointDTO?.geofenceId || 'N/A'}
+                      {getDefaultFactoryZoneName()}
                     </Typography>
                   </Grid>
                 </Grid>
@@ -506,13 +514,9 @@ const FactoryExitUpdateScreen = ({ onBack, userEmail, preSelectedJob }) => {
                   Factory Exit Update Information:
                 </Typography>
                 <Typography variant="caption" color="text.secondary" sx={{ display: 'block', fontSize: '0.75rem', lineHeight: 1.5 }}>
-                  Job ID: {selectedJob.id} • Vehicle ID: {selectedJob.vehicleId || 'N/A'} • Tenant ID: {selectedJob.tenantId || 'N/A'}
+                  Simulates Wialon EXIT at factory zone: {getDefaultFactoryZoneName()}
                   <br />
-                  Geofence ID: {selectedJob.transportOrders?.[0]?.geofencePointDTO?.geofenceId || 'N/A'}
-                  <br />
-                  <Typography variant="caption" sx={{ fontSize: '0.7rem', fontStyle: 'italic', mt: 0.5, display: 'block' }}>
-                    Note: UNIT, ZONE, POS_TIME, SPEED, and LOCATION will be filled by the backend system.
-                  </Typography>
+                  Job #{selectedJob.id} • Vehicle: {selectedJob.vehicleRegistration || selectedJob.vehicleName || 'N/A'}
                 </Typography>
               </Paper>
             )}
