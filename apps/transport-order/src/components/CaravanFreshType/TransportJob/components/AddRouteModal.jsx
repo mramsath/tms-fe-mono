@@ -155,7 +155,7 @@ const AddRouteModal = ({ open, onClose, onRouteCreated, selectedDate }) => {
       const dateForSchedules = selectedDate || new Date();
       const [vehiclesData, routesData, todaySchedules] = await Promise.all([
         getAllVehicles({ size: 100 }),
-        getAllRouteswithbranch({ size: 100 }),
+        getAllRouteswithbranch(),
         getRouteSchedulesByDate(dateForSchedules),
       ]);
 

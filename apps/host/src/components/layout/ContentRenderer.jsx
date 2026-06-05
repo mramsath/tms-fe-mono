@@ -7,6 +7,7 @@ import {
   getTenantColors,
 } from '@tms/shared';
 import Dashboard from '../pages/Dashboard';
+import VehicleTrackingPage from '../pages/VehicleTrackingPage';
 import SettingsPage from '../pages/SettingsPage';
 import ProfilePage from '../pages/ProfilePage';
 import SetupPage from '../pages/SetupPage';
@@ -284,6 +285,21 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
     normalizedActive = 'Drivers';
   }
 
+  if (lowerActive === 'vehicle tracking') {
+    normalizedActive = 'Vehicle Tracking';
+  }
+
+  if (
+    lowerActive === 'transport job planning' ||
+    lowerActive === 'transport jobs planning' ||
+    lowerActive === 'jobs planning' ||
+    lowerActive === 'job planning' ||
+    lowerActive === 'transport jobs' ||
+    lowerActive === 'transport job'
+  ) {
+    normalizedActive = 'Jobs Planning';
+  }
+
   if (lowerActive.startsWith('job tracking/load')) {
     normalizedActive = 'Job Tracking/load';
   }
@@ -368,6 +384,9 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
     switch (normalizedActive) {
       case 'Dashboard':
         return <Dashboard userInfo={userInfo} />;
+
+      case 'Vehicle Tracking':
+        return <VehicleTrackingPage userInfo={userInfo} />;
 
       case 'WebSocket Test':
         return <WebSocketTest userInfo={userInfo} />;

@@ -1,12 +1,14 @@
 {
   "menu": {
     "dashboard": "Dashboard",
+    "dashboardOverview": "Overview",
+    "vehicleTracking": "Vehicle Tracking",
     "entities": "Customers",
     "customers": "Branches",
     "vehicles": "Vehicles",
     "drivers": "Drivers",
     "transportOrders": "Transport Orders",
-    "transportJobPlanning": "Jobs Planning",
+    "transportJobPlanning": "Job Planning",
     "transportJobs": "Transport Jobs",
     "transportJobStatus": "Job Tracking",
     "categories": "Categories",

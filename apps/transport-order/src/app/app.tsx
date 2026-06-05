@@ -94,7 +94,17 @@ const AppContent = () => {
         { label: 'Branch Manager Update', index: 4 },
       ],
       content: {
-        0: <TransportJobPage onNavigateToJobStatus={() => setActiveTab(1)} userEmail={userInfo?.email} />,
+        0: <TransportJobPage
+            onNavigateToJobStatus={() => {
+              try {
+                window.sessionStorage.setItem('tms_job_tracking_origin', 'planning');
+              } catch {
+                // ignore storage failures in restricted environments
+              }
+              setActiveTab(1);
+            }}
+            userEmail={userInfo?.email}
+          />,
         1: <CategoryPageV1 />,
         2: <ProductPageV1 />,
         3: <TransportOrderAllTabs />,
@@ -116,7 +126,17 @@ const AppContent = () => {
         { label: 'Branch Manager Update', index: 9 },
       ],
       content: {
-        0: <TransportJobPage onNavigateToJobStatus={() => setActiveTab(1)} userEmail={userInfo?.email} />,
+        0: <TransportJobPage
+            onNavigateToJobStatus={() => {
+              try {
+                window.sessionStorage.setItem('tms_job_tracking_origin', 'planning');
+              } catch {
+                // ignore storage failures in restricted environments
+              }
+              setActiveTab(1);
+            }}
+            userEmail={userInfo?.email}
+          />,
         1: <TransportJobStatusPage loadView={null} userEmail={userInfo?.email} />,
         2: <TransportOrderAllTabsV2 userEmail={userInfo?.email} />,
         3: <CategoryPageV2 userEmail={userInfo?.email} />,

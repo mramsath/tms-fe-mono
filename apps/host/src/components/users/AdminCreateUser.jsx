@@ -99,6 +99,26 @@ const AdminCreateUser = ({ userInfo, initialTenantId, initialUser, onBack, onUse
   const [availableBranches, setAvailableBranches] = useState([]);
   const [availablePermissions, setAvailablePermissions] = useState([]);
 
+  const formatRoleLabel = (roleValue) => {
+    if (!roleValue || typeof roleValue !== 'string') {
+      return '';
+    }
+
+    const friendlyOverrides = {
+      'branch-manager': 'Branch Manager',
+      'mobile-user': 'Mobile User',
+      'superadmin': 'Super Admin',
+    };
+
+    if (friendlyOverrides[roleValue]) {
+      return friendlyOverrides[roleValue];
+    }
+
+    return roleValue
+      .replace(/[-_]/g, ' ')
+      .replace(/\b\w/g, (match) => match.toUpperCase());
+  };
+
   // Fetch roles, branches and permissions
   useEffect(() => {
     const fetchRefData = async () => {
@@ -113,7 +133,7 @@ const AdminCreateUser = ({ userInfo, initialTenantId, initialUser, onBack, onUse
           const formatted = rolesData.value.map(r => {
             const val = typeof r === 'string' ? r : r.name;
             return {
-              label: val.charAt(0).toUpperCase() + val.slice(1),
+              label: formatRoleLabel(val),
               value: val
             };
           }).sort((a, b) => a.label.localeCompare(b.label));
@@ -698,7 +718,9 @@ const AdminCreateUser = ({ userInfo, initialTenantId, initialUser, onBack, onUse
                   }}
                 >
                   {form.roles.length > 0
-                    ? `${form.roles.length} role(s) selected: ${form.roles.join(', ')}`
+                    ? `${form.roles.length} role(s) selected: ${form.roles
+                        .map((role) => availableRoles.find((option) => option.value === role)?.label || formatRoleLabel(role))
+                        .join(', ')}`
                     : 'Select Roles (Optional)'}
                 </Button>
                 {form.roles.length > 0 && (

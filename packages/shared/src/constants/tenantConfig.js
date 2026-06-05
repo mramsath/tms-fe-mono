@@ -13,6 +13,8 @@ export const TENANT_IDS = {
 // All available routes (master list)
 const ALL_ROUTES = [
   'dashboard',
+  'vehicle-tracking',
+  'vehicle tracking',
   'websocket test',
   'wialon-trigger-creator',
   'users',

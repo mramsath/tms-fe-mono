@@ -1270,6 +1270,8 @@ const LoadScreen = () => {
   // };
 
   // const totalProgress = getTransportJobProgress();
+  const multipleAllowedJobs =
+    Array.isArray(allowedIds) && new Set(allowedIds.filter(Boolean)).size > 1;
   return (
     <Box
       sx={{
@@ -1364,28 +1366,32 @@ const LoadScreen = () => {
               </Button>
             )}
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <IconButton
-                size="small"
-                onClick={() => navigateRelative(-1)}
-                title="Previous Job"
-                disabled={!(Array.isArray(allowedIds) && currentIndex > 0)}
-              >
-                <ArrowBackIosNewIcon fontSize="small" />
-              </IconButton>
-              <IconButton
-                size="small"
-                onClick={() => navigateRelative(1)}
-                title="Next Job"
-                disabled={
-                  !(
-                    Array.isArray(allowedIds) &&
-                    currentIndex >= 0 &&
-                    currentIndex < allowedIds.length - 1
-                  )
-                }
-              >
-                <ArrowForwardIosIcon fontSize="small" />
-              </IconButton>
+              {multipleAllowedJobs && (
+                <>
+                  <IconButton
+                    size="small"
+                    onClick={() => navigateRelative(-1)}
+                    title="Previous Job"
+                    disabled={!(Array.isArray(allowedIds) && currentIndex > 0)}
+                  >
+                    <ArrowBackIosNewIcon fontSize="small" />
+                  </IconButton>
+                  <IconButton
+                    size="small"
+                    onClick={() => navigateRelative(1)}
+                    title="Next Job"
+                    disabled={
+                      !(
+                        Array.isArray(allowedIds) &&
+                        currentIndex >= 0 &&
+                        currentIndex < allowedIds.length - 1
+                      )
+                    }
+                  >
+                    <ArrowForwardIosIcon fontSize="small" />
+                  </IconButton>
+                </>
+              )}
               <IconButton
                 size="small"
                 onClick={() => {

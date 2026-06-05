@@ -30,6 +30,15 @@ const MainFrame = ({ token, keycloak, userInfo, userRoles }) => {
     if (lowerValue === 'wialon-trigger-creator' || lowerValue === 'wialon trigger creator') {
       return 'Wialon Trigger Creator';
     }
+    if (
+      lowerValue === 'transport job planning' ||
+      lowerValue === 'transport jobs planning' ||
+      lowerValue === 'jobs planning' ||
+      lowerValue === 'job planning' ||
+      lowerValue === 'transport jobs' ||
+      lowerValue === 'transport job'
+    )
+      return 'Jobs Planning';
 
     return value;
   }, []);
