@@ -2,8 +2,40 @@
  * Direct Wialon Remote API client — geofence trigger CRUD (no TMS backend rule creation).
  */
 
-const WIALON_BASE =
-  import.meta.env.VITE_WIALON_API_URL || '/wialon-api';
+/**
+ * Local dev: Vite proxies /wialon-api → Wialon.
+ * Deployed host: route through tms-admin (nginx cannot proxy POST /wialon-api).
+ */
+export function resolveWialonBase() {
+  const explicit = import.meta.env.VITE_WIALON_API_URL;
+  if (explicit) {
+    return String(explicit).replace(/\/$/, '');
+  }
+
+  const adminApi = import.meta.env.VITE_ADMIN_API || '';
+  if (adminApi) {
+    return `${adminApi.replace(/\/$/, '')}/wialon/ajax`;
+  }
+
+  return '/wialon-api';
+}
+
+function resolveWialonImportUrl(sid) {
+  const base = resolveWialonBase();
+  if (base.includes('/admin/api/wialon/ajax')) {
+    return `${base}/import?sid=${encodeURIComponent(sid)}`;
+  }
+  return `${base}?svc=exchange/import_messages&sid=${encodeURIComponent(sid)}`;
+}
+
+function buildAuthHeaders(extra = {}) {
+  const headers = { ...extra };
+  const authToken = localStorage.getItem('authToken');
+  if (authToken) {
+    headers.Authorization = `Bearer ${authToken}`;
+  }
+  return headers;
+}
 
 const SESSION_KEY = 'wialon_trigger_sid';
 const TOKEN_KEY = 'wialon_trigger_token';
@@ -51,18 +83,26 @@ export const saveConfig = ({ token, resourceId, sid }) => {
 };
 
 async function wialonCall(svc, params, sid, method = 'POST') {
+  const wialonBase = resolveWialonBase();
   const body = new URLSearchParams();
   body.set('svc', svc);
   body.set('params', typeof params === 'string' ? params : JSON.stringify(params));
   if (sid) body.set('sid', sid);
 
-  const response = await fetch(WIALON_BASE, {
+  const response = await fetch(wialonBase, {
     method,
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    headers: buildAuthHeaders({
+      'Content-Type': 'application/x-www-form-urlencoded',
+    }),
     body: method === 'POST' ? body.toString() : undefined,
   });
 
   const text = await response.text();
+  if (!response.ok) {
+    throw new Error(
+      `Wialon request failed (HTTP ${response.status}): ${text.slice(0, 200)}`
+    );
+  }
   let data;
   try {
     data = JSON.parse(text);
@@ -603,8 +643,12 @@ export async function importPositionMessages(sid, unitId, positions) {
   form.append('eventHash', eventHash);
   form.append('messages_filter_import_file', blob, 'sim_positions.wln');
 
-  const url = `${WIALON_BASE}?svc=exchange/import_messages&sid=${encodeURIComponent(sid)}`;
-  const response = await fetch(url, { method: 'POST', body: form });
+  const url = resolveWialonImportUrl(sid);
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: buildAuthHeaders(),
+    body: form,
+  });
   const text = await response.text();
   let data;
   try {
