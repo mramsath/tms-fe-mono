@@ -5,17 +5,27 @@ class WebSocketService {
   constructor() {
     this.client = null;
     this.subscriptions = {};
+    this.pendingConnectCallbacks = [];
+    this.connecting = false;
+    this.currentUrl = null;
   }
 
-  connect(url, onConnect) {
-    // ✅ If already connected → still run callback
-    if (this.client && this.client.connected) {
-      console.log('♻️ Reusing existing WS connection');
-      onConnect && onConnect(); // 👈 THIS FIXES YOUR ISSUE
+  connect(url, onConnect, onError) {
+    if (this.client?.connected) {
+      onConnect?.();
       return;
     }
 
-    console.log('Opening Web Socket...');
+    if (onConnect) {
+      this.pendingConnectCallbacks.push(onConnect);
+    }
+
+    if (this.connecting && this.currentUrl === url) {
+      return;
+    }
+
+    this.connecting = true;
+    this.currentUrl = url;
 
     const socket = new SockJS(url);
     this.client = Stomp.over(socket);
@@ -23,17 +33,32 @@ class WebSocketService {
     this.client.connect(
       {},
       () => {
-        console.log('✅ WS Connected');
-        onConnect && onConnect();
+        console.log('✅ WS Connected:', url);
+        this.connecting = false;
+        const callbacks = [...this.pendingConnectCallbacks];
+        this.pendingConnectCallbacks = [];
+        callbacks.forEach((cb) => {
+          try {
+            cb();
+          } catch (e) {
+            console.error('WS onConnect callback failed:', e);
+          }
+        });
       },
       (error) => {
         console.error('❌ WS Connection error:', error);
+        this.connecting = false;
+        this.pendingConnectCallbacks = [];
+        onError?.(error);
       }
     );
   }
 
   subscribe(topic, callback) {
-    if (!this.client) return;
+    if (!this.client?.connected) {
+      console.warn('WS subscribe skipped — not connected:', topic);
+      return;
+    }
 
     if (this.subscriptions[topic]) {
       this.subscriptions[topic].unsubscribe();
@@ -57,15 +82,24 @@ class WebSocketService {
     }
   }
 
+  isConnected() {
+    return Boolean(this.client?.connected);
+  }
+
   disconnect() {
+    this.pendingConnectCallbacks = [];
+    this.connecting = false;
+    this.currentUrl = null;
+
     Object.values(this.subscriptions).forEach((sub) => sub.unsubscribe());
     this.subscriptions = {};
 
-    if (this.client && this.client.connected) {
+    if (this.client?.connected) {
       this.client.disconnect(() => {
         console.log('🔌 WS Disconnected');
       });
     }
+    this.client = null;
   }
 }
 
@@ -73,3 +107,6 @@ export const websocketService = new WebSocketService();
 
 /** Separate connection for tms-admin persistent notifications (factory exit, delivery, etc.) */
 export const adminWebsocketService = new WebSocketService();
+
+/** Dedicated connection for Wialon Trigger Creator callback feed */
+export const wialonCallbackWebsocketService = new WebSocketService();

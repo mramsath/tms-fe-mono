@@ -2,6 +2,7 @@ import React, { Suspense, useEffect, useState } from 'react';
 import {
   getBusinessTypeByTenantId,
   isRouteAllowed,
+  resolveMenuRouteKey,
   PageLoader,
   getTenantComponentType,
   getTenantColors,
@@ -240,7 +241,7 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
   // const [businessTypeLoading, setBusinessTypeLoading] = useState(false);
   // const [businessTypeError, setBusinessTypeError] = useState(null);
 
-  const route = activeMenuItem.toLowerCase();
+  const route = resolveMenuRouteKey(activeMenuItem);
   const tenantId = userInfo?.tenantId;
   // Only check for 'standard' role if explicitly present, no fallback
   const foundRole = userInfo?.roles?.find((role) =>
