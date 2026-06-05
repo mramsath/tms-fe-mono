@@ -14,6 +14,7 @@ export const TENANT_IDS = {
 const ALL_ROUTES = [
   'dashboard',
   'websocket test',
+  'wialon-trigger-creator',
   'users',
   'create-user',
   'customers',
@@ -85,6 +86,7 @@ export const TENANT_CONFIG = {
         'ui-types',
         'ui-components',
         'warehouses',
+        'wialon-trigger-creator',
       ],
       componentTypes: {
         customers: 'v2',
@@ -166,6 +168,7 @@ export const getAllowedRoutes = (tenantId, role) => {
             'business-types',
             'ui-types',
             'ui-components',
+            'wialon-trigger-creator',
           ];
 
     return ALL_ROUTES.filter((route) => !defaultExcludes.includes(route));

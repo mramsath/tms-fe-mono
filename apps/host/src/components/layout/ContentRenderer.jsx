@@ -18,6 +18,7 @@ import BusinessTypePage from '../business-types/BusinessTypePage';
 import UITypePage from '../ui-types/UITypePage';
 import UIComponentPage from '../ui-components/UIComponentPage';
 import WebSocketTest from '../websocket/WebSocketTest';
+import WialonTriggerCreator from '../WialonTriggerCreator/WialonTriggerCreator';
 // Remote component imports
 const RemoteDriverPage = React.lazy(() =>
   import('mfe_driver/DriverPage').catch(() => {
@@ -370,6 +371,9 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
 
       case 'WebSocket Test':
         return <WebSocketTest userInfo={userInfo} />;
+
+      case 'Wialon Trigger Creator':
+        return <WialonTriggerCreator />;
       // case 'Customer Branches':
       //   return (
       //     <Suspense fallback={loadingFallback}>

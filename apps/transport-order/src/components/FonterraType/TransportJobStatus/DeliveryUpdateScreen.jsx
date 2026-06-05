@@ -24,7 +24,11 @@ import {
   LocationOn as LocationOnIcon,
 } from '@mui/icons-material';
 import { SnackbarComponentMUI, LoadingSpinner, getTenantColors } from '@tms/shared';
-import { sendDeliveryUpdate } from '../../../services/DeliveyService';
+import {
+  buildWialonCallbackBody,
+  refreshNotificationBell,
+  sendGeofenceCallback,
+} from '../../../services/DeliveyService';
 import { getAllTransportJobsByFilter } from '../../../services/TransportJobServicesV2';
 import {
   ORDER_STATUSES,
@@ -201,65 +205,41 @@ const WialonNotificationScreen = ({ onBack, userEmail, preSelectedJob }) => {
 
     setSending(true);
     try {
-      // Get current timestamp in ISO format
-      const currentTime = new Date().toISOString();
-
-      // Construct the notification parameters string
-      const unit = selectedJob?.vehicleRegistration || selectedJob?.vehicleName || 'Unknown Vehicle';
-      const zone = selectedOrder?.geofencePointDTO?.geofenceName || selectedOrder?.branchName || 'Unknown Zone';
-      const speed = '45'; // Fake speed value in km/h
+      const unit =
+        selectedJob?.vehicleRegistration || selectedJob?.vehicleName || 'Unknown Vehicle';
+      const zone =
+        selectedOrder?.geofencePointDTO?.geofenceName ||
+        selectedOrder?.branchName ||
+        'Unknown Zone';
       const location = `${selectedOrder?.deliveryLocationLat || 0},${selectedOrder?.deliveryLocationLong || 0}`;
-      const geofenceId = selectedOrder?.geofencePointDTO?.geofenceId || 0;
-      const vehicleId = selectedJob?.vehicleId || 0;
-      const tenantId = selectedJob?.tenantId || selectedOrder?.tenantId || 0;
+      const geofenceId = selectedOrder?.geofencePointDTO?.geofenceId;
+      const vehicleId = selectedJob?.vehicleId;
+      const tenantId = selectedJob?.tenantId || selectedOrder?.tenantId;
 
-      // Format: UNIT=<unit>, ZONE=<zone>, POS_TIME=<time>, SPEED=<speed>, LOCATION=<location>, GeofenceId=<id>, VehicleIds=[<id>], transportJobId=<id>, transportOrderId=<id>, tenantId=<id>
-      const notificationParams = `UNIT=${unit}, ZONE=${zone}, POS_TIME=${currentTime}, SPEED=${speed}, LOCATION=${location}, GeofenceId=${geofenceId}, VehicleIds=[${vehicleId}], transportJobId=${selectedJob.id}, transportOrderId=${selectedOrder.id}, tenantId=${tenantId}`;
-
-      // URL encode the parameters (replace %20 with + for proper URL encoding)
-      const encodedParams = encodeURIComponent(notificationParams).replace(/%20/g, '+');
-
-      console.log('Original params:', notificationParams);
-      console.log('Encoded params:', encodedParams);
-      console.log('Decoded preview:', decodeURIComponent(encodedParams.replace(/\+/g, '%20')));
-
-      // Call the API with encoded params
-      const response = await sendDeliveryUpdate(encodedParams);
-
-      console.log('Wialon notification response:', response);
-
-      // Update order status to DELIVERED after successful API call
-      const updatedOrder = {
-        ...selectedOrder,
-        orderStatus: ORDER_STATUSES.DELIVERED,
-      };
-
-      // Update the order in the selectedJob's transportOrders array
-      const updatedTransportOrders = selectedJob.transportOrders.map((order) =>
-        order.id === selectedOrder.id
-          ? { ...order, orderStatus: ORDER_STATUSES.DELIVERED }
-          : order
-      );
-
-      // Update selectedJob with updated transportOrders
-      setSelectedJob({
-        ...selectedJob,
-        transportOrders: updatedTransportOrders,
+      const body = buildWialonCallbackBody({
+        notificationType: 'ENTRY',
+        unit,
+        zone,
+        speed: '15',
+        location,
+        geofenceId,
+        vehicleId,
+        tenantId,
+        transportJobId: selectedJob.id,
+        transportOrderId: selectedOrder.id,
       });
 
-      // Update selectedOrder state to show the updated status
-      setSelectedOrder(updatedOrder);
+      await sendGeofenceCallback(body);
+      refreshNotificationBell();
 
-      // Get order name for success message
       const orderName = selectedOrder.orderName;
 
       setSnackbar({
         open: true,
-        message: `Delivery status updated successfully for order: ${orderName}`,
+        message: `Delivery entry simulated for order: ${orderName}`,
         severity: 'success',
       });
 
-      // Refresh the job dropdown after successful update to get latest data
       await fetchJobs(true);
     } catch (error) {
       console.error('Error updating delivery status:', error);

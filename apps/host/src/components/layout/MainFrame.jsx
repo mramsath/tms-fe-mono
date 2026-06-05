@@ -27,6 +27,9 @@ const MainFrame = ({ token, keycloak, userInfo, userRoles }) => {
     if (lowerValue === 'vehicle' || lowerValue === 'vehicles')
       return 'Vehicles';
     if (lowerValue === 'driver' || lowerValue === 'drivers') return 'Drivers';
+    if (lowerValue === 'wialon-trigger-creator' || lowerValue === 'wialon trigger creator') {
+      return 'Wialon Trigger Creator';
+    }
 
     return value;
   }, []);
