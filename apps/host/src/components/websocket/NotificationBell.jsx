@@ -2,10 +2,6 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Badge,
   Button,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
   IconButton,
   ListItemButton,
   Menu,
@@ -35,7 +31,10 @@ import {
   formatPersistentNotification,
   getAdminWsUrl,
   getCoreWsUrl,
+  isAdminUser,
+  isFactoryExitPayload,
   isPersistentNotificationPayload,
+  mergeNotificationLists,
   normalizeCoreNotification,
   notificationBelongsToUser,
   notificationEventKey,
@@ -47,13 +46,6 @@ const NotificationBell = ({ userInfo }) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [anchorEl, setAnchorEl] = useState(null);
-  const [etaDialogOpen, setEtaDialogOpen] = useState(false);
-  const [etaInfo, setEtaInfo] = useState({
-    jobId: '',
-    routeName: '',
-    etaMinutes: null,
-    message: '',
-  });
   const [page, setPage] = useState(0);
   const [pageSize] = useState(10);
   const [hasMore, setHasMore] = useState(true);
@@ -90,7 +82,7 @@ const NotificationBell = ({ userInfo }) => {
         );
 
         setNotifications((prev) =>
-          append ? [...prev, ...dedupeFactoryExitNotifications([...prev, ...formatted])] : formatted
+          append ? mergeNotificationLists(prev, formatted) : formatted
         );
         setHasMore(data.length === pageSize);
       } catch (err) {
@@ -117,49 +109,47 @@ const NotificationBell = ({ userInfo }) => {
         return [formatted, ...prev];
       });
 
-      fetchUnreadCount();
+      if (!formatted.isRead) {
+        fetchUnreadCount();
+      }
     },
     [fetchUnreadCount, userInfo]
   );
 
-  const handleCoreArrivalNotification = useCallback((payload) => {
-    const normalized = normalizeCoreNotification(payload);
-    if (!normalized) {
-      return;
-    }
-
-    if (normalized.showEtaDialog) {
-      setEtaInfo({
-        jobId: normalized.jobId,
-        routeName: normalized.routeName || '',
-        etaMinutes: normalized.etaMinutes,
-        message: normalized.message,
-      });
-      setEtaDialogOpen(true);
-    }
-
-    setNotifications((prev) => {
-      if (prev.some((n) => n.id === normalized.ephemeralId)) {
-        return prev;
+  const handleCoreArrivalNotification = useCallback(
+    (payload) => {
+      if (isAdminUser(userInfo) && isFactoryExitPayload(payload)) {
+        fetchUnreadCount();
+        return;
       }
-      return [
-        {
-          id: normalized.ephemeralId,
-          type: normalized.kind,
-          title: normalized.title,
-          message: normalized.message,
-          createdAt: new Date(),
-          isRead: false,
-        },
-        ...prev,
-      ];
-    });
 
-    setNotificationCount((prev) => prev + 1);
-    getUnreadNotificationCount()
-      .then((count) => setNotificationCount((prev) => Math.max(prev, count)))
-      .catch(() => {});
-  }, []);
+      const normalized = normalizeCoreNotification(payload);
+      if (!normalized) {
+        return;
+      }
+
+      setNotifications((prev) => {
+        if (prev.some((n) => n.id === normalized.ephemeralId)) {
+          return prev;
+        }
+        return [
+          {
+            id: normalized.ephemeralId,
+            type: normalized.kind,
+            title: normalized.title,
+            message: normalized.message,
+            createdAt: new Date(),
+            isRead: false,
+            ephemeral: true,
+          },
+          ...prev,
+        ];
+      });
+
+      fetchUnreadCount();
+    },
+    [fetchUnreadCount, userInfo]
+  );
 
   const handleIncomingNotification = useCallback(
     (payload) => {
@@ -250,18 +240,22 @@ const NotificationBell = ({ userInfo }) => {
     userInfo?.tenantId,
   ]);
 
+  const isEphemeralNotificationId = (id) =>
+    typeof id === 'string' &&
+    (id.startsWith('arrival_') ||
+      id.startsWith('branch_reached_') ||
+      id.startsWith('factory_exit_'));
+
   const handleNotificationSelect = async (notificationId) => {
-    if (
-      typeof notificationId === 'string' &&
-      (notificationId.startsWith('arrival_') ||
-        notificationId.startsWith('pre_arrival_') ||
-        notificationId.startsWith('branch_reached_') ||
-        notificationId.startsWith('factory_exit_'))
-    ) {
+    const target = notifications.find((n) => n.id === notificationId);
+    if (!target || target.isRead) {
+      return;
+    }
+
+    if (isEphemeralNotificationId(notificationId)) {
       setNotifications((prev) =>
         prev.map((n) => (n.id === notificationId ? { ...n, isRead: true } : n))
       );
-      setNotificationCount((prev) => Math.max(0, prev - 1));
       return;
     }
 
@@ -274,6 +268,8 @@ const NotificationBell = ({ userInfo }) => {
       await fetchUnreadCount();
     } catch (err) {
       console.error('Error marking notification as read:', err);
+      await fetchUnreadCount();
+      await fetchNotifications(0, false);
     }
   };
 
@@ -434,8 +430,7 @@ const NotificationBell = ({ userInfo }) => {
                         }}
                       >
                         <ListItemText
-                          primary={n.message}
-                          // secondary={n.message}
+                          primary={n.title || n.message}
                           primaryTypographyProps={{
                             fontWeight: n.isRead ? 'normal' : 'bold',
                             fontSize: '13px',
@@ -468,32 +463,6 @@ const NotificationBell = ({ userInfo }) => {
           </Box>
         )}
       </Menu>
-
-      <Dialog
-        open={etaDialogOpen}
-        onClose={() => setEtaDialogOpen(false)}
-        fullWidth
-        maxWidth="sm"
-      >
-        <DialogTitle>Vehicle arrival update</DialogTitle>
-        <DialogContent>
-          <Typography variant="body1" gutterBottom>
-            {etaInfo.routeName
-              ? `${etaInfo.routeName} route vehicle is arriving in ${etaInfo.etaMinutes} minutes.`
-              : `Vehicle is arriving in ${etaInfo.etaMinutes} minutes.`}
-          </Typography>
-          {etaInfo.message ? (
-            <Typography variant="body2" color="text.secondary">
-              {etaInfo.message}
-            </Typography>
-          ) : null}
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setEtaDialogOpen(false)} variant="contained">
-            OK
-          </Button>
-        </DialogActions>
-      </Dialog>
     </>
   );
 };
