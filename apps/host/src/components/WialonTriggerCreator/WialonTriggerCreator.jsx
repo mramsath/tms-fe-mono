@@ -59,6 +59,7 @@ import {
   fireExistingTrigger,
   resolveZonesByIds,
 } from '../../services/wialonDirectApi';
+import WialonCallbackBell from './WialonCallbackBell';
 
 const TAB_EXISTING = 0;
 const TAB_CREATE = 1;
@@ -453,13 +454,27 @@ const WialonTriggerCreator = () => {
         overflow: 'hidden',
       }}
     >
-      <Box sx={{ px: 3, py: 2, bgcolor: '#1a237e', color: 'white' }}>
-        <Typography variant="h6" fontWeight={600}>
-          Wialon Trigger Creator
-        </Typography>
-        <Typography variant="body2" sx={{ opacity: 0.85 }}>
-          Manage geofence entry & exit rules — multi-vehicle, CRUD, TMS callbacks
-        </Typography>
+      <Box
+        sx={{
+          px: 3,
+          py: 2,
+          bgcolor: '#1a237e',
+          color: 'white',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 2,
+        }}
+      >
+        <Box>
+          <Typography variant="h6" fontWeight={600}>
+            Wialon Trigger Creator
+          </Typography>
+          <Typography variant="body2" sx={{ opacity: 0.85 }}>
+            Manage geofence entry & exit rules — multi-vehicle, CRUD, TMS callbacks
+          </Typography>
+        </Box>
+        <WialonCallbackBell />
       </Box>
 
       <Box sx={{ flex: 1, overflow: 'auto', p: 3 }}>

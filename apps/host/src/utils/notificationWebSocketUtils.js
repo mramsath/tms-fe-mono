@@ -8,6 +8,9 @@ export const NOTIFICATION_TYPES = {
   DESTINATION_REACHED: 'DESTINATION_REACHED',
 };
 
+/** All inbound Wialon geofence webhooks (Wialon Trigger Creator bell). */
+export const WIALON_GEOFENCE_CALLBACK_TOPIC = '/topic/admin/wialon-geofence-callback';
+
 export const getAdminWsUrl = () => {
   const adminApi = import.meta.env.VITE_ADMIN_API || '';
   if (!adminApi) {
