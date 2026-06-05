@@ -27,6 +27,15 @@ const MainFrame = ({ token, keycloak, userInfo, userRoles }) => {
     if (lowerValue === 'vehicle' || lowerValue === 'vehicles')
       return 'Vehicles';
     if (lowerValue === 'driver' || lowerValue === 'drivers') return 'Drivers';
+    if (
+      lowerValue === 'transport job planning' ||
+      lowerValue === 'transport jobs planning' ||
+      lowerValue === 'jobs planning' ||
+      lowerValue === 'job planning' ||
+      lowerValue === 'transport jobs' ||
+      lowerValue === 'transport job'
+    )
+      return 'Jobs Planning';
 
     return value;
   }, []);
