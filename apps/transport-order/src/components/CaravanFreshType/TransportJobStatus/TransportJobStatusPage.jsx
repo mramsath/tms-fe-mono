@@ -595,8 +595,11 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
       job.transportOrders?.some((order) => order.routeScheduleTime === scheduleTime) ||
       false;
 
-    // Include job if it matches search query AND route schedule
-    return (matchesSearch || orderMatchesSearch) && routeMatches;
+    // Exclude PENDING status jobs from display
+    const isNotPending = job.status !== 'PENDING';
+
+    // Include job if it matches search query AND route schedule AND is not PENDING
+    return (matchesSearch || orderMatchesSearch) && routeMatches && isNotPending;
   });
 
   const hasPlannedJobs = transportJobs?.some((job) => job.status === 'PLANNED');
