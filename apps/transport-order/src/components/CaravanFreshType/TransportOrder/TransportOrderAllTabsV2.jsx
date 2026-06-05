@@ -6,6 +6,7 @@ import React, {
   useMemo,
 } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useSearchParams } from 'react-router-dom';
 import { Calendar } from 'primereact/calendar';
 import TransportOrderPage from './TransportOrderPageV2';
 import OrderForm from './OrderForm';
@@ -26,7 +27,10 @@ import {
   createErpUploadOnProgress,
   EMPTY_ERP_UPLOAD_PROGRESS,
 } from '../../../utils/erpUploadProgress';
-import { getAllRouteswithbranch } from '../../../services/CaravanFreshType/RouteService';
+import {
+  getAllRouteswithbranch,
+  validateRouteAssignment,
+} from '../../../services/CaravanFreshType/RouteService';
 import {
   deleteTransportJob,
   getAllTransportJobs,
@@ -189,6 +193,7 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
   const { t } = useTranslation('transportOrder');
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('lg'));
+  const [searchParams, setSearchParams] = useSearchParams();
   const [isStatusDropdown, setIsStatusDropdown] = useState(false);
   const headerRef = useRef(null);
   const chipsMeasurerRef = useRef(null);
@@ -203,6 +208,10 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
   const [groupBy, setGroupBy] = useState(''); // State for group by option
   const [modalOpen, setModalOpen] = useState(false);
   const [modalOpenERP, setModalOpenERP] = useState(false);
+  const [isRouteAssignmentValid, setIsRouteAssignmentValid] = useState(false);
+  const [isValidatingRouteAssignment, setIsValidatingRouteAssignment] = useState(false);
+  const [routeAssignmentValidationMessage, setRouteAssignmentValidationMessage] = useState('');
+  const [routeAssignmentValidationError, setRouteAssignmentValidationError] = useState('');
   const [erpMeta, setErpMeta] = useState({
     orderDate: '',
     deliveryDate: '',
@@ -400,6 +409,49 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
   useEffect(() => {
     fetchRoutes();
   }, []);
+
+  useEffect(() => {
+    if (!modalOpenERP) return;
+
+    const validate = async () => {
+      setIsValidatingRouteAssignment(true);
+      setRouteAssignmentValidationError('');
+      setRouteAssignmentValidationMessage('');
+      setIsRouteAssignmentValid(false);
+
+      try {
+        const response = await validateRouteAssignment();
+        const hasUnassignedRoutes =
+          response.valid !== true ||
+          (typeof response.unassignedBranchCount === 'number' &&
+            response.unassignedBranchCount > 0);
+
+        if (hasUnassignedRoutes) {
+          setRouteAssignmentValidationMessage(
+            'Please assign the route before uploading orders.'
+          );
+          setIsRouteAssignmentValid(false);
+        } else {
+          setIsRouteAssignmentValid(true);
+        }
+      } catch (error) {
+        setRouteAssignmentValidationError(
+          'Unable to validate route assignment. Please try again.'
+        );
+      } finally {
+        setIsValidatingRouteAssignment(false);
+      }
+    };
+
+    validate();
+  }, [modalOpenERP]);
+
+  const handleAssignRoute = () => {
+    setModalOpenERP(false);
+    const params = new URLSearchParams(searchParams);
+    params.set('tab', 'Routes');
+    setSearchParams(params);
+  };
 
   // 🔹 Function: fetch customers and extract branches
   const fetchCustomers = async () => {
@@ -3574,6 +3626,10 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
       departmentName: '',
       shiftName: '',
     });
+    setIsRouteAssignmentValid(false);
+    setIsValidatingRouteAssignment(false);
+    setRouteAssignmentValidationMessage('');
+    setRouteAssignmentValidationError('');
   };
 
   const handleSearch = (query) => {
@@ -4709,6 +4765,23 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
             erpMetaErrors={erpMetaErrors}
             onErpMetaChange={handleErpMetaChange}
             hidePreviewBack
+            isUploadDisabled={
+              isValidatingRouteAssignment || !isRouteAssignmentValid
+            }
+            isValidatingRouteAssignment={isValidatingRouteAssignment}
+            validationMessage={
+              routeAssignmentValidationError || routeAssignmentValidationMessage
+            }
+            validationError={Boolean(routeAssignmentValidationError)}
+            onAssignRoute={handleAssignRoute}
+            onBack={() => {
+              setPreviewData(null);
+              setTableData(null);
+              setUploadStatus(null);
+              setUploadMessage('');
+              setEditRowIdx(null);
+              setEditRowData([]);
+            }}
             btnSx={{
               backgroundColor: themeColors?.primary,
               color: '#fff',

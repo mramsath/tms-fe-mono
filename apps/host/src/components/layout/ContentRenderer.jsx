@@ -288,6 +288,17 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
     normalizedActive = 'Vehicle Tracking';
   }
 
+  if (
+    lowerActive === 'transport job planning' ||
+    lowerActive === 'transport jobs planning' ||
+    lowerActive === 'jobs planning' ||
+    lowerActive === 'job planning' ||
+    lowerActive === 'transport jobs' ||
+    lowerActive === 'transport job'
+  ) {
+    normalizedActive = 'Jobs Planning';
+  }
+
   if (lowerActive.startsWith('job tracking/load')) {
     normalizedActive = 'Job Tracking/load';
   }
