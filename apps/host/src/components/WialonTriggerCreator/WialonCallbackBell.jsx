@@ -22,6 +22,7 @@ const MAX_EVENTS = 100;
 
 const OUTCOME_COLORS = {
   SUCCESS: 'success',
+  NOTIFIED: 'info',
   IGNORED: 'default',
   NO_MATCH: 'warning',
   ERROR: 'error',

@@ -6,6 +6,8 @@
 export const NOTIFICATION_TYPES = {
   FACTORY_EXIT: 'FACTORY_EXIT',
   DESTINATION_REACHED: 'DESTINATION_REACHED',
+  GEOFENCE_ENTRY: 'GEOFENCE_ENTRY',
+  GEOFENCE_EXIT: 'GEOFENCE_EXIT',
 };
 
 /** All inbound Wialon geofence webhooks (Wialon Trigger Creator bell). */
@@ -49,6 +51,10 @@ export const titleForNotificationType = (type) => {
       return 'Factory Exit';
     case NOTIFICATION_TYPES.DESTINATION_REACHED:
       return 'Branch Reached';
+    case NOTIFICATION_TYPES.GEOFENCE_ENTRY:
+      return 'Geofence Entry';
+    case NOTIFICATION_TYPES.GEOFENCE_EXIT:
+      return 'Geofence Exit';
     default:
       return 'Notification';
   }
@@ -72,6 +78,8 @@ const addBranchActionTopics = (topics, branchNameRaw) => {
   if (slug) {
     topics.add(`/topic/${slug}/factory-exit`);
     topics.add(`/topic/${slug}/branch-reached`);
+    topics.add(`/topic/${slug}/geofence-entry`);
+    topics.add(`/topic/${slug}/geofence-exit`);
   }
 };
 
@@ -88,6 +96,8 @@ export const buildAdminNotificationTopics = (userInfo) => {
   if (admin) {
     topics.add('/topic/admin/factory-exit');
     topics.add('/topic/admin/branch-reached');
+    topics.add('/topic/admin/geofence-entry');
+    topics.add('/topic/admin/geofence-exit');
   }
 
   if (branchManager || (!admin && (branchId || branchNameRaw))) {
@@ -113,6 +123,8 @@ export const buildCoreArrivalTopics = (userInfo) => {
   if (admin) {
     topics.add('/topic/admin/factory-exit');
     topics.add('/topic/admin/branch-reached');
+    topics.add('/topic/admin/geofence-entry');
+    topics.add('/topic/admin/geofence-exit');
   }
   if (branchManager || (!admin && (branchId || branchNameRaw?.trim()))) {
     if (branchNameRaw?.trim()) {

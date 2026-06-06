@@ -30,8 +30,13 @@ class WebSocketService {
     const socket = new SockJS(url);
     this.client = Stomp.over(socket);
 
+    const authToken = localStorage.getItem('authToken');
+    const connectHeaders = authToken
+      ? { Authorization: `Bearer ${authToken}` }
+      : {};
+
     this.client.connect(
-      {},
+      connectHeaders,
       () => {
         console.log('✅ WS Connected:', url);
         this.connecting = false;
