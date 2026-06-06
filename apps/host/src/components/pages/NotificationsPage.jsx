@@ -36,7 +36,7 @@ import {
 import {
   getNotificationLabel,
   getNotificationTypeChipSx,
-} from './notificationTheme';
+} from '../notifications/notificationTheme';
 
 const PAGE_SIZE = 20;
 
