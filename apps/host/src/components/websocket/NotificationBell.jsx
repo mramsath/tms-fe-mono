@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Badge,
   Button,
+  Chip,
   IconButton,
   ListItemButton,
   Menu,
@@ -18,6 +19,12 @@ import {
   websocketService,
   adminWebsocketService,
 } from '../../services/websocketService';
+import { getTenantColors } from '@tms/shared';
+import {
+  getNotificationLabel,
+  getNotificationColors,
+  getNotificationTypeChipSx,
+} from '../notifications/notificationTheme';
 import {
   getAllNotifications,
   getUnreadNotificationCount,
@@ -41,6 +48,7 @@ import {
 } from '../../utils/notificationWebSocketUtils';
 
 const NotificationBell = ({ userInfo }) => {
+  const tenantColors = getTenantColors(userInfo?.tenantId);
   const [notifications, setNotifications] = useState([]);
   const [notificationCount, setNotificationCount] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -101,15 +109,18 @@ const NotificationBell = ({ userInfo }) => {
         return;
       }
       const formatted = formatPersistentNotification(payload);
+      let added = false;
 
       setNotifications((prev) => {
         if (prev.some((n) => n.id === formatted.id)) {
           return prev;
         }
+        added = true;
         return [formatted, ...prev];
       });
 
-      if (!formatted.isRead) {
+      if (added && !formatted.isRead) {
+        setNotificationCount((prev) => prev + 1);
         fetchUnreadCount();
       }
     },
@@ -119,6 +130,7 @@ const NotificationBell = ({ userInfo }) => {
   const handleCoreArrivalNotification = useCallback(
     (payload) => {
       if (isAdminUser(userInfo) && isFactoryExitPayload(payload)) {
+        setNotificationCount((prev) => prev + 1);
         fetchUnreadCount();
         return;
       }
@@ -146,6 +158,7 @@ const NotificationBell = ({ userInfo }) => {
         ];
       });
 
+      setNotificationCount((prev) => prev + 1);
       fetchUnreadCount();
     },
     [fetchUnreadCount, userInfo]
@@ -195,6 +208,21 @@ const NotificationBell = ({ userInfo }) => {
     return () => window.removeEventListener('notifications:refresh', onRefresh);
   }, [fetchUnreadCount, fetchNotifications]);
 
+  // Fallback when WebSocket is down or misses a message — keeps badge in sync.
+  useEffect(() => {
+    if (!userInfo?.email) return undefined;
+
+    const poll = () => {
+      fetchUnreadCount();
+      if (anchorEl) {
+        fetchNotifications(0, false);
+      }
+    };
+
+    const intervalId = window.setInterval(poll, 30000);
+    return () => window.clearInterval(intervalId);
+  }, [userInfo?.email, anchorEl, fetchUnreadCount, fetchNotifications]);
+
   useEffect(() => {
     if (!userInfo?.email) return;
 
@@ -205,14 +233,16 @@ const NotificationBell = ({ userInfo }) => {
       handleIncomingNotificationRef.current?.(payload);
     };
 
-    try {
+    const connectAdmin = () => {
       adminWebsocketService.connect(adminWsUrl, () => {
         console.log('Admin WS connected, subscribing:', adminTopics);
         adminTopics.forEach((topic) => {
           adminWebsocketService.subscribe(topic, onNotification);
         });
       });
+    };
 
+    const connectCore = () => {
       websocketService.connect(coreWsUrl, () => {
         console.log('Core WS connected, subscribing:', coreTopics);
         coreTopics.forEach((topic) => {
@@ -220,6 +250,11 @@ const NotificationBell = ({ userInfo }) => {
         });
         setLoading(false);
       });
+    };
+
+    try {
+      connectAdmin();
+      connectCore();
     } catch (e) {
       console.error(e);
       setError('Failed to connect to WebSocket');
@@ -301,6 +336,11 @@ const NotificationBell = ({ userInfo }) => {
   };
 
   const handleClose = () => setAnchorEl(null);
+
+  const handleViewAll = () => {
+    handleClose();
+    window.setActiveTab?.('Notifications');
+  };
 
   const formatDateLabel = (date) => {
     const today = new Date();
@@ -421,47 +461,76 @@ const NotificationBell = ({ userInfo }) => {
                     {date}
                   </Typography>
 
-                  {items.map((n) => (
+                  {items.map((n) => {
+                    const { main } = getNotificationColors(n, tenantColors);
+                    const displayTitle = n.title || getNotificationLabel(n);
+                    return (
                     <ListItem key={n.id} disablePadding>
                       <ListItemButton
                         onClick={() => handleNotificationSelect(n.id)}
                         sx={{
                           backgroundColor: n.isRead ? 'inherit' : '#f0f8ff',
+                          borderLeft: `3px solid ${main}`,
+                          alignItems: 'flex-start',
+                          py: 1,
                         }}
                       >
                         <ListItemText
-                          primary={n.title || n.message}
-                          primaryTypographyProps={{
-                            fontWeight: n.isRead ? 'normal' : 'bold',
-                            fontSize: '13px',
-                          }}
+                          primary={
+                            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+                              <Chip
+                                label={getNotificationLabel(n)}
+                                size="small"
+                                sx={getNotificationTypeChipSx(n, tenantColors)}
+                              />
+                              <Typography
+                                variant="body2"
+                                fontWeight={n.isRead ? 500 : 700}
+                                fontSize="13px"
+                              >
+                                {displayTitle}
+                              </Typography>
+                              {n.message && n.message !== displayTitle && (
+                                <Typography variant="caption" color="text.secondary">
+                                  {n.message}
+                                </Typography>
+                              )}
+                            </Box>
+                          }
+                          primaryTypographyProps={{ component: 'div' }}
                         />
-                        <Typography variant="caption" sx={{ ml: 1 }}>
+                        <Typography variant="caption" sx={{ ml: 1, flexShrink: 0 }}>
                           {formatTime(n.createdAt)}
                         </Typography>
                       </ListItemButton>
                     </ListItem>
-                  ))}
+                    );
+                  })}
                 </Box>
               ))
             )}
           </List>
         </Box>
 
-        {hasMore && (
-          <Box
-            sx={{
-              p: 1,
-              borderTop: '1px solid #ddd',
-              textAlign: 'center',
-              flexShrink: 0,
-            }}
-          >
+        <Box
+          sx={{
+            p: 1,
+            borderTop: '1px solid #ddd',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            flexShrink: 0,
+          }}
+        >
+          <Button size="small" onClick={handleViewAll}>
+            View all
+          </Button>
+          {hasMore && (
             <Button size="small" onClick={handleLoadMore} disabled={loading}>
               Load More
             </Button>
-          </Box>
-        )}
+          )}
+        </Box>
       </Menu>
     </>
   );
