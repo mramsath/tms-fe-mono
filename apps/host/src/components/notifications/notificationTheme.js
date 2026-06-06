@@ -156,15 +156,10 @@ export const getNotificationBellTypeLabelSx = (notification, tenantColors = {}) 
   };
 };
 
-/** One-line summary for bell dropdown, e.g. "Factory exit · LP-3620" */
+/** One-line summary for bell dropdown, e.g. "LP-3620 — Pre-arrival · 2.9 km · MATTAKULIYA" */
 export const formatNotificationSummaryLine = (notification) => {
   const title = (notification?.title || '').trim();
   if (title) {
-    const dashIdx = title.indexOf('—');
-    if (dashIdx >= 0) {
-      const afterDash = title.slice(dashIdx + 1).trim();
-      return afterDash || title;
-    }
     return title;
   }
 
@@ -184,6 +179,22 @@ export const formatNotificationSummaryLine = (notification) => {
 
 /** Split summary into highlight parts for bell UI. */
 export const parseNotificationSummaryParts = (notification) => {
+  const title = (notification?.title || '').trim();
+  if (title) {
+    const emDashIdx = title.indexOf('—');
+    if (emDashIdx >= 0) {
+      const vehiclePart = title.slice(0, emDashIdx).trim();
+      const remainder = title.slice(emDashIdx + 1).trim();
+      const dotParts = remainder.split('·').map((p) => p.trim()).filter(Boolean);
+      return {
+        line: title,
+        vehiclePart: vehiclePart || notification?.vehicleNumber || null,
+        eventPart: dotParts[0] || remainder,
+        detailPart: dotParts.length > 1 ? dotParts.slice(1).join(' · ') : null,
+      };
+    }
+  }
+
   const line = formatNotificationSummaryLine(notification);
   const parts = line.split('·').map((p) => p.trim()).filter(Boolean);
 
@@ -191,7 +202,7 @@ export const parseNotificationSummaryParts = (notification) => {
     return {
       line,
       eventPart: parts[0],
-      vehiclePart: parts.length >= 3 ? parts[1] : null,
+      vehiclePart: parts.length >= 3 ? parts[1] : notification?.vehicleNumber || null,
       detailPart: parts.length >= 3 ? parts.slice(2).join(' · ') : parts[1],
     };
   }
