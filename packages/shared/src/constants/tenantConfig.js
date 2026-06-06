@@ -52,6 +52,7 @@ const ALL_ROUTES = [
   'ui-components',
   'settings',
   'profile',
+  'notifications',
 ];
 
 // Tenant-specific configurations

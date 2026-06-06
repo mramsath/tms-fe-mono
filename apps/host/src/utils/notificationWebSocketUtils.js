@@ -5,9 +5,12 @@
 
 export const NOTIFICATION_TYPES = {
   FACTORY_EXIT: 'FACTORY_EXIT',
+  FACTORY_ENTRY: 'FACTORY_ENTRY',
   DESTINATION_REACHED: 'DESTINATION_REACHED',
+  BRANCH_ENTRY: 'BRANCH_ENTRY',
   GEOFENCE_ENTRY: 'GEOFENCE_ENTRY',
   GEOFENCE_EXIT: 'GEOFENCE_EXIT',
+  PRE_ARRIVAL: 'PRE_ARRIVAL',
 };
 
 /** All inbound Wialon geofence webhooks (Wialon Trigger Creator bell). */
@@ -49,12 +52,17 @@ export const titleForNotificationType = (type) => {
   switch (type) {
     case NOTIFICATION_TYPES.FACTORY_EXIT:
       return 'Factory Exit';
+    case NOTIFICATION_TYPES.FACTORY_ENTRY:
+      return 'Factory Entry';
     case NOTIFICATION_TYPES.DESTINATION_REACHED:
       return 'Branch Reached';
+    case NOTIFICATION_TYPES.BRANCH_ENTRY:
     case NOTIFICATION_TYPES.GEOFENCE_ENTRY:
-      return 'Geofence Entry';
+      return 'Branch Entry';
     case NOTIFICATION_TYPES.GEOFENCE_EXIT:
       return 'Geofence Exit';
+    case NOTIFICATION_TYPES.PRE_ARRIVAL:
+      return 'Pre-Arrival';
     default:
       return 'Notification';
   }
@@ -77,9 +85,12 @@ const addBranchActionTopics = (topics, branchNameRaw) => {
   const slug = slugifyBranchName(branchNameRaw.trim());
   if (slug) {
     topics.add(`/topic/${slug}/factory-exit`);
+    topics.add(`/topic/${slug}/factory-entry`);
     topics.add(`/topic/${slug}/branch-reached`);
+    topics.add(`/topic/${slug}/branch-entry`);
     topics.add(`/topic/${slug}/geofence-entry`);
     topics.add(`/topic/${slug}/geofence-exit`);
+    topics.add(`/topic/${slug}/pre-arrival`);
   }
 };
 
@@ -95,9 +106,12 @@ export const buildAdminNotificationTopics = (userInfo) => {
 
   if (admin) {
     topics.add('/topic/admin/factory-exit');
+    topics.add('/topic/admin/factory-entry');
     topics.add('/topic/admin/branch-reached');
+    topics.add('/topic/admin/branch-entry');
     topics.add('/topic/admin/geofence-entry');
     topics.add('/topic/admin/geofence-exit');
+    topics.add('/topic/admin/pre-arrival');
   }
 
   if (branchManager || (!admin && (branchId || branchNameRaw))) {
@@ -122,9 +136,12 @@ export const buildCoreArrivalTopics = (userInfo) => {
 
   if (admin) {
     topics.add('/topic/admin/factory-exit');
+    topics.add('/topic/admin/factory-entry');
     topics.add('/topic/admin/branch-reached');
+    topics.add('/topic/admin/branch-entry');
     topics.add('/topic/admin/geofence-entry');
     topics.add('/topic/admin/geofence-exit');
+    topics.add('/topic/admin/pre-arrival');
   }
   if (branchManager || (!admin && (branchId || branchNameRaw?.trim()))) {
     if (branchNameRaw?.trim()) {
@@ -148,15 +165,16 @@ export const notificationBelongsToUser = (payload, userInfo) => {
   return !payloadBranchId || payloadBranchId === userBranchId;
 };
 
-/** Saved notification from tms-admin (factory exit, destination reached). */
+/** Saved notification from tms-admin (factory exit, destination reached, pre-arrival, etc.). */
 export const isPersistentNotificationPayload = (payload) => {
   if (payload == null) {
     return false;
   }
-  if (payload.eventType != null) {
+  // Core live job events use eventType; persisted rows use type + id.
+  if (payload.eventType != null && payload.id == null) {
     return false;
   }
-  return payload.id != null && (payload.title != null || payload.message != null);
+  return payload.id != null && (payload.title != null || payload.message != null || payload.type != null);
 };
 
 export const isFactoryExitPayload = (payload) =>
