@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
@@ -45,34 +45,45 @@ const createVehicleIcon = (status, isSelected, tenantColors = {}) => {
   });
 };
 
-const FitBounds = ({ vehicles }) => {
+const FitBounds = ({ vehicles, enabled, fitTriggerKey }) => {
   const map = useMap();
-  const positions = useMemo(
-    () =>
-      vehicles
-        .filter((v) => v.gps?.latitude != null && v.gps?.longitude != null)
-        .map((v) => [v.gps.latitude, v.gps.longitude]),
-    [vehicles]
-  );
 
   useEffect(() => {
+    if (!enabled) return;
+
+    const positions = vehicles
+      .filter((v) => v.gps?.latitude != null && v.gps?.longitude != null)
+      .map((v) => [v.gps.latitude, v.gps.longitude]);
+
     if (positions.length === 0) return;
     if (positions.length === 1) {
       map.setView(positions[0], 13);
       return;
     }
     map.fitBounds(L.latLngBounds(positions), { padding: [48, 48], maxZoom: 13 });
-  }, [map, positions]);
+  }, [map, fitTriggerKey, enabled]);
 
   return null;
 };
 
 const PanToVehicle = ({ vehicle }) => {
   const map = useMap();
+  const pannedVehicleIdRef = useRef(null);
 
   useEffect(() => {
-    if (!vehicle?.gps) return;
-    map.flyTo([vehicle.gps.latitude, vehicle.gps.longitude], 14, { duration: 0.8 });
+    if (!vehicle?.id) {
+      pannedVehicleIdRef.current = null;
+      return;
+    }
+    if (pannedVehicleIdRef.current === vehicle.id) {
+      return;
+    }
+    if (vehicle.gps?.latitude == null || vehicle.gps?.longitude == null) {
+      return;
+    }
+
+    pannedVehicleIdRef.current = vehicle.id;
+    map.setView([vehicle.gps.latitude, vehicle.gps.longitude], 14, { animate: true });
   }, [vehicle?.id, vehicle?.gps?.latitude, vehicle?.gps?.longitude, map]);
 
   return null;
@@ -97,6 +108,7 @@ const VehicleTrackingMap = ({
   selectedVehicle = null,
   onVehicleSelect,
   layoutKey,
+  fleetRefreshKey = 0,
   userEmail,
   waitingForGps = false,
   gpsError = null,
@@ -106,6 +118,7 @@ const VehicleTrackingMap = ({
   const primaryDark = tenantColors.primaryDark || tenantColors.primary;
   const vehicleLabel =
     selectedVehicle?.registrationPlate || selectedVehicle?.name || 'Selected vehicle';
+  const fitTriggerKey = `${fleetRefreshKey}-${selectedVehicleId ?? 'all'}`;
 
   return (
     <Box
@@ -127,7 +140,11 @@ const VehicleTrackingMap = ({
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
-        <FitBounds vehicles={vehicles} />
+        <FitBounds
+          vehicles={vehicles}
+          enabled={!selectedVehicleId}
+          fitTriggerKey={fitTriggerKey}
+        />
         <MapResizeHandler layoutKey={layoutKey} />
         {selectedVehicleId && (
           <PanToVehicle vehicle={vehicles.find((v) => v.id === selectedVehicleId)} />

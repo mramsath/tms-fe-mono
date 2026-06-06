@@ -71,7 +71,10 @@ export const titleForNotificationType = (type) => {
 const normalizeRole = (role) => role?.toLowerCase?.().replace(/_/g, '-') ?? '';
 
 export const isAdminUser = (userInfo) =>
-  userInfo?.roles?.some((role) => normalizeRole(role) === 'admin') ?? false;
+  userInfo?.roles?.some((role) => {
+    const normalized = normalizeRole(role);
+    return normalized === 'admin' || normalized === 'superadmin';
+  }) ?? false;
 
 export const isBranchManagerUser = (userInfo) =>
   userInfo?.roles?.some((role) => normalizeRole(role) === 'branch-manager') ??
@@ -299,6 +302,7 @@ export const formatPersistentNotification = (n) => ({
   title: n.title || titleForNotificationType(n.type),
   message: n.message || n.title || titleForNotificationType(n.type),
   vehicleNumber: n.vehicleNumber,
+  branchId: n.branchId,
   createdAt: n.createdAt ? new Date(n.createdAt) : new Date(),
   isRead: Boolean(n.isRead ?? n.read),
 });

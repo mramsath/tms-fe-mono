@@ -103,3 +103,24 @@ export const getNotificationTypeChipSx = (notification, tenantColors = {}) => {
     border: `1px solid ${main}40`,
   };
 };
+
+/** One-line summary for bell dropdown, e.g. "Factory exit · LP-3620" */
+export const formatNotificationSummaryLine = (notification) => {
+  const title = (notification?.title || '').trim();
+  if (title) {
+    return title;
+  }
+
+  const typeLabel = getNotificationLabel(notification);
+  const vehicle = notification?.vehicleNumber?.trim();
+  if (vehicle) {
+    return `${typeLabel} · ${vehicle}`;
+  }
+
+  const message = (notification?.message || '').trim();
+  if (message) {
+    return message.length > 80 ? `${message.slice(0, 77)}…` : message;
+  }
+
+  return typeLabel;
+};

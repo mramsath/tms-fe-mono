@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Badge,
   Button,
-  Chip,
   IconButton,
   ListItemButton,
   Menu,
@@ -21,9 +20,8 @@ import {
 } from '../../services/websocketService';
 import { getTenantColors } from '@tms/shared';
 import {
-  getNotificationLabel,
+  formatNotificationSummaryLine,
   getNotificationColors,
-  getNotificationTypeChipSx,
 } from '../notifications/notificationTheme';
 import {
   getAllNotifications,
@@ -38,7 +36,6 @@ import {
   formatPersistentNotification,
   getAdminWsUrl,
   getCoreWsUrl,
-  isAdminUser,
   isFactoryExitPayload,
   isPersistentNotificationPayload,
   mergeNotificationLists,
@@ -59,6 +56,9 @@ const NotificationBell = ({ userInfo }) => {
   const [hasMore, setHasMore] = useState(true);
   const seenEventKeysRef = useRef(new Set());
   const handleIncomingNotificationRef = useRef(null);
+  const lastUnreadCountRef = useRef(0);
+
+  const POLL_MS = 10000;
 
   const adminWsUrl = getAdminWsUrl();
   const coreWsUrl = getCoreWsUrl();
@@ -67,8 +67,10 @@ const NotificationBell = ({ userInfo }) => {
     try {
       const count = await getUnreadNotificationCount();
       setNotificationCount(count);
+      return count;
     } catch (err) {
       console.error('Failed to fetch unread notification count:', err);
+      return null;
     }
   }, []);
 
@@ -129,14 +131,12 @@ const NotificationBell = ({ userInfo }) => {
 
   const handleCoreArrivalNotification = useCallback(
     (payload) => {
-      if (isAdminUser(userInfo) && isFactoryExitPayload(payload)) {
-        setNotificationCount((prev) => prev + 1);
-        fetchUnreadCount();
-        return;
-      }
-
       const normalized = normalizeCoreNotification(payload);
       if (!normalized) {
+        if (isFactoryExitPayload(payload)) {
+          setNotificationCount((prev) => prev + 1);
+          fetchUnreadCount();
+        }
         return;
       }
 
@@ -148,7 +148,11 @@ const NotificationBell = ({ userInfo }) => {
           {
             id: normalized.ephemeralId,
             type: normalized.kind,
-            title: normalized.title,
+            title: formatNotificationSummaryLine({
+              type: normalized.kind,
+              title: normalized.title,
+              message: normalized.message,
+            }),
             message: normalized.message,
             createdAt: new Date(),
             isRead: false,
@@ -161,7 +165,7 @@ const NotificationBell = ({ userInfo }) => {
       setNotificationCount((prev) => prev + 1);
       fetchUnreadCount();
     },
-    [fetchUnreadCount, userInfo]
+    [fetchUnreadCount]
   );
 
   const handleIncomingNotification = useCallback(
@@ -196,7 +200,11 @@ const NotificationBell = ({ userInfo }) => {
 
     setPage(0);
     fetchNotifications(0, false);
-    fetchUnreadCount();
+    fetchUnreadCount().then((count) => {
+      if (typeof count === 'number') {
+        lastUnreadCountRef.current = count;
+      }
+    });
   }, [userInfo?.email, fetchNotifications, fetchUnreadCount]);
 
   useEffect(() => {
@@ -208,20 +216,42 @@ const NotificationBell = ({ userInfo }) => {
     return () => window.removeEventListener('notifications:refresh', onRefresh);
   }, [fetchUnreadCount, fetchNotifications]);
 
-  // Fallback when WebSocket is down or misses a message — keeps badge in sync.
+  // REST fallback when WebSocket is down or misses a message.
   useEffect(() => {
     if (!userInfo?.email) return undefined;
 
-    const poll = () => {
-      fetchUnreadCount();
-      if (anchorEl) {
-        fetchNotifications(0, false);
+    const syncFromApi = async () => {
+      try {
+        const count = await getUnreadNotificationCount();
+        setNotificationCount(count);
+
+        if (count > lastUnreadCountRef.current) {
+          const res = await getAllNotifications({
+            page: 0,
+            size: pageSize,
+            sort: 'createdAt,desc',
+          });
+          const data = res?.content || res?.data || [];
+          const formatted = dedupeFactoryExitNotifications(
+            data.map(formatPersistentNotification)
+          );
+          setNotifications((prev) => mergeNotificationLists(prev, formatted));
+        }
+
+        lastUnreadCountRef.current = count;
+
+        if (anchorEl) {
+          await fetchNotifications(0, false);
+        }
+      } catch (err) {
+        console.warn('[NotificationBell] poll failed', err);
       }
     };
 
-    const intervalId = window.setInterval(poll, 30000);
+    syncFromApi();
+    const intervalId = window.setInterval(syncFromApi, POLL_MS);
     return () => window.clearInterval(intervalId);
-  }, [userInfo?.email, anchorEl, fetchUnreadCount, fetchNotifications]);
+  }, [userInfo?.email, anchorEl, fetchUnreadCount, fetchNotifications, pageSize]);
 
   useEffect(() => {
     if (!userInfo?.email) return;
@@ -463,7 +493,6 @@ const NotificationBell = ({ userInfo }) => {
 
                   {items.map((n) => {
                     const { main } = getNotificationColors(n, tenantColors);
-                    const displayTitle = n.title || getNotificationLabel(n);
                     return (
                     <ListItem key={n.id} disablePadding>
                       <ListItemButton
@@ -471,33 +500,16 @@ const NotificationBell = ({ userInfo }) => {
                         sx={{
                           backgroundColor: n.isRead ? 'inherit' : '#f0f8ff',
                           borderLeft: `3px solid ${main}`,
-                          alignItems: 'flex-start',
-                          py: 1,
+                          py: 0.75,
                         }}
                       >
                         <ListItemText
-                          primary={
-                            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
-                              <Chip
-                                label={getNotificationLabel(n)}
-                                size="small"
-                                sx={getNotificationTypeChipSx(n, tenantColors)}
-                              />
-                              <Typography
-                                variant="body2"
-                                fontWeight={n.isRead ? 500 : 700}
-                                fontSize="13px"
-                              >
-                                {displayTitle}
-                              </Typography>
-                              {n.message && n.message !== displayTitle && (
-                                <Typography variant="caption" color="text.secondary">
-                                  {n.message}
-                                </Typography>
-                              )}
-                            </Box>
-                          }
-                          primaryTypographyProps={{ component: 'div' }}
+                          primary={formatNotificationSummaryLine(n)}
+                          primaryTypographyProps={{
+                            fontWeight: n.isRead ? 500 : 700,
+                            fontSize: '13px',
+                            noWrap: true,
+                          }}
                         />
                         <Typography variant="caption" sx={{ ml: 1, flexShrink: 0 }}>
                           {formatTime(n.createdAt)}
