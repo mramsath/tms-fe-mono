@@ -13,14 +13,21 @@ export const NOTIFICATION_DISPLAY = {
 };
 
 const DEFAULT_COLORS = {
-  [NOTIFICATION_DISPLAY.FACTORY_ENTRY]: { main: '#1565c0', bg: '#1565c014' },
-  [NOTIFICATION_DISPLAY.FACTORY_EXIT]: { main: '#e65100', bg: '#e6510014' },
-  [NOTIFICATION_DISPLAY.BRANCH_ENTRY]: { main: '#2e7d32', bg: '#2e7d3214' },
-  [NOTIFICATION_DISPLAY.BRANCH_REACHED]: { main: '#00838f', bg: '#00838f14' },
-  [NOTIFICATION_DISPLAY.PRE_ARRIVAL]: { main: '#6a1b9a', bg: '#6a1b9a14' },
-  [NOTIFICATION_DISPLAY.GEOFENCE_EXIT]: { main: '#616161', bg: '#61616114' },
-  [NOTIFICATION_DISPLAY.OTHER]: { main: '#455a64', bg: '#455a6414' },
+  [NOTIFICATION_DISPLAY.FACTORY_ENTRY]: { main: '#1565c0', bg: '#e3f2fd', accent: '#0d47a1' },
+  [NOTIFICATION_DISPLAY.FACTORY_EXIT]: { main: '#e65100', bg: '#fff3e0', accent: '#bf360c' },
+  [NOTIFICATION_DISPLAY.BRANCH_ENTRY]: { main: '#2e7d32', bg: '#e8f5e9', accent: '#1b5e20' },
+  [NOTIFICATION_DISPLAY.BRANCH_REACHED]: { main: '#00838f', bg: '#e0f7fa', accent: '#006064' },
+  [NOTIFICATION_DISPLAY.PRE_ARRIVAL]: { main: '#6a1b9a', bg: '#f3e5f5', accent: '#4a148c' },
+  [NOTIFICATION_DISPLAY.GEOFENCE_EXIT]: { main: '#616161', bg: '#f5f5f5', accent: '#424242' },
+  [NOTIFICATION_DISPLAY.OTHER]: { main: '#455a64', bg: '#eceff1', accent: '#263238' },
 };
+
+/** Types that should stand out more in the bell list. */
+const HIGH_PRIORITY_TYPES = new Set([
+  NOTIFICATION_DISPLAY.FACTORY_EXIT,
+  NOTIFICATION_DISPLAY.BRANCH_REACHED,
+  NOTIFICATION_DISPLAY.PRE_ARRIVAL,
+]);
 
 export const resolveNotificationDisplayType = (notification) => {
   const type = notification?.type;
@@ -47,7 +54,7 @@ export const resolveNotificationDisplayType = (notification) => {
   ) {
     return NOTIFICATION_DISPLAY.BRANCH_REACHED;
   }
-  if (type === 'PRE_ARRIVAL') {
+  if (type === 'PRE_ARRIVAL' || title.includes('pre-arrival')) {
     return NOTIFICATION_DISPLAY.PRE_ARRIVAL;
   }
   if (type === 'GEOFENCE_EXIT') {
@@ -80,17 +87,21 @@ export const getNotificationColors = (notification, tenantColors = {}) => {
   const defaults = DEFAULT_COLORS[displayType] || DEFAULT_COLORS[NOTIFICATION_DISPLAY.OTHER];
 
   if (displayType === NOTIFICATION_DISPLAY.FACTORY_ENTRY && tenantColors.primary) {
-    return { main: '#1565c0', bg: '#1565c018' };
+    return { ...defaults, main: '#1565c0', bg: '#e3f2fd' };
   }
   if (displayType === NOTIFICATION_DISPLAY.FACTORY_EXIT && tenantColors.warning) {
-    return { main: tenantColors.warning, bg: `${tenantColors.warning}18` };
+    return { ...defaults, main: tenantColors.warning, bg: '#fff3e0' };
   }
   if (displayType === NOTIFICATION_DISPLAY.BRANCH_ENTRY && tenantColors.success) {
-    return { main: tenantColors.success || tenantColors.primary || defaults.main, bg: `${tenantColors.success || tenantColors.primary || defaults.main}18` };
+    const main = tenantColors.success || tenantColors.primary || defaults.main;
+    return { ...defaults, main, bg: `${main}14` };
   }
 
   return defaults;
 };
+
+export const isHighPriorityNotification = (notification) =>
+  HIGH_PRIORITY_TYPES.has(resolveNotificationDisplayType(notification));
 
 export const getNotificationTypeChipSx = (notification, tenantColors = {}) => {
   const { main, bg } = getNotificationColors(notification, tenantColors);
@@ -104,10 +115,56 @@ export const getNotificationTypeChipSx = (notification, tenantColors = {}) => {
   };
 };
 
+/** Row styling for bell dropdown items. */
+export const getNotificationBellItemSx = (notification, tenantColors = {}, isRead = false) => {
+  const { main, bg, accent } = getNotificationColors(notification, tenantColors);
+  const highPriority = isHighPriorityNotification(notification) && !isRead;
+
+  return {
+    backgroundColor: isRead ? '#fafafa' : bg,
+    borderLeft: `${highPriority ? 5 : 4}px solid ${main}`,
+    borderBottom: '1px solid rgba(0,0,0,0.06)',
+    py: 1,
+    px: 1.5,
+    transition: 'background-color 0.15s ease',
+    '&:hover': {
+      backgroundColor: isRead ? '#f5f5f5' : `${main}12`,
+    },
+    ...(highPriority && {
+      boxShadow: `inset 0 0 0 1px ${main}22`,
+    }),
+    accentColor: accent || main,
+  };
+};
+
+export const getNotificationBellTypeLabelSx = (notification, tenantColors = {}) => {
+  const { main, bg } = getNotificationColors(notification, tenantColors);
+  return {
+    display: 'inline-block',
+    fontSize: '0.62rem',
+    fontWeight: 800,
+    letterSpacing: '0.04em',
+    textTransform: 'uppercase',
+    color: main,
+    backgroundColor: `${main}18`,
+    border: `1px solid ${main}33`,
+    borderRadius: '4px',
+    px: 0.75,
+    py: 0.15,
+    mb: 0.35,
+    lineHeight: 1.4,
+  };
+};
+
 /** One-line summary for bell dropdown, e.g. "Factory exit · LP-3620" */
 export const formatNotificationSummaryLine = (notification) => {
   const title = (notification?.title || '').trim();
   if (title) {
+    const dashIdx = title.indexOf('—');
+    if (dashIdx >= 0) {
+      const afterDash = title.slice(dashIdx + 1).trim();
+      return afterDash || title;
+    }
     return title;
   }
 
@@ -123,4 +180,21 @@ export const formatNotificationSummaryLine = (notification) => {
   }
 
   return typeLabel;
+};
+
+/** Split summary into highlight parts for bell UI. */
+export const parseNotificationSummaryParts = (notification) => {
+  const line = formatNotificationSummaryLine(notification);
+  const parts = line.split('·').map((p) => p.trim()).filter(Boolean);
+
+  if (parts.length >= 2) {
+    return {
+      line,
+      eventPart: parts[0],
+      vehiclePart: parts.length >= 3 ? parts[1] : null,
+      detailPart: parts.length >= 3 ? parts.slice(2).join(' · ') : parts[1],
+    };
+  }
+
+  return { line, eventPart: line, vehiclePart: notification?.vehicleNumber || null, detailPart: null };
 };

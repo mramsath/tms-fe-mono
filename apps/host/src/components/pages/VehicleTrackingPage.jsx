@@ -16,9 +16,12 @@ import VehicleListSidebar from '../vehicle-tracking/VehicleListSidebar';
 import {
   getVehicleTrackingData,
   getVehicleLiveLocation,
+  getFleetTrackingStatus,
   mapLiveLocationToGps,
   deriveTrackingStatus,
+  mergeFleetStatusIntoVehicles,
   LIVE_LOCATION_POLL_MS,
+  FLEET_STATUS_POLL_MS,
 } from '../../services/VehicleTrackingService';
 import { getTenantColors, PageLoader } from '@tms/shared';
 import { getStatusColorForTenant, getTrackingTypography } from '../vehicle-tracking/vehicleTrackingTheme';
@@ -43,10 +46,14 @@ const VehicleTrackingPage = ({ userInfo }) => {
 
   const handleVehicleSelect = useCallback((vehicleId) => {
     setSelectedVehicleId(vehicleId);
-    if (vehicleId == null) {
-      setLiveGpsLoading(false);
-      setLiveGpsError(null);
-    }
+    setLiveGpsLoading(Boolean(vehicleId));
+    setLiveGpsError(null);
+    setVehicles((prev) =>
+      prev.map((vehicle) => ({
+        ...vehicle,
+        gps: null,
+      }))
+    );
   }, []);
 
   const fetchData = useCallback(async (isRefresh = false) => {
@@ -71,6 +78,35 @@ const VehicleTrackingPage = ({ userInfo }) => {
   useEffect(() => {
     fetchData();
   }, [fetchData]);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const pollFleetStatus = async () => {
+      try {
+        const data = await getFleetTrackingStatus();
+        if (cancelled) return;
+
+        setVehicles((prev) => mergeFleetStatusIntoVehicles(prev, data.vehicles, selectedVehicleId));
+        setLastUpdated((current) => {
+          if (selectedVehicleId) {
+            return current;
+          }
+          return data.lastUpdated || current;
+        });
+      } catch (err) {
+        console.warn('[VehicleTracking] fleet status poll failed', err);
+      }
+    };
+
+    pollFleetStatus();
+    const intervalId = window.setInterval(pollFleetStatus, FLEET_STATUS_POLL_MS);
+
+    return () => {
+      cancelled = true;
+      window.clearInterval(intervalId);
+    };
+  }, [selectedVehicleId]);
 
   useEffect(() => {
     if (!selectedVehicleId) {
@@ -216,8 +252,8 @@ const VehicleTrackingPage = ({ userInfo }) => {
                 waitingForGps
                   ? 'Acquiring GPS…'
                   : selectedVehicleId
-                    ? 'Live GPS (selected)'
-                    : 'Select a vehicle'
+                    ? `Live GPS · every ${LIVE_LOCATION_POLL_MS / 1000}s`
+                    : `Fleet status · every ${FLEET_STATUS_POLL_MS / 1000}s`
               }
               size="small"
               icon={waitingForGps ? <CircularProgress size={12} sx={{ color: 'inherit !important' }} /> : undefined}
