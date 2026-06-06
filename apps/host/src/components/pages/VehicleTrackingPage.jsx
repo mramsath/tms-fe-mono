@@ -36,6 +36,7 @@ const VehicleTrackingPage = ({ userInfo }) => {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState(null);
+  const [fleetRefreshKey, setFleetRefreshKey] = useState(0);
   const [selectedVehicleId, setSelectedVehicleId] = useState(null);
   const [liveGpsLoading, setLiveGpsLoading] = useState(false);
   const [liveGpsError, setLiveGpsError] = useState(null);
@@ -57,6 +58,7 @@ const VehicleTrackingPage = ({ userInfo }) => {
       const data = await getVehicleTrackingData();
       setVehicles(data.vehicles || []);
       setLastUpdated(data.lastUpdated);
+      setFleetRefreshKey((key) => key + 1);
     } catch (err) {
       console.error(err);
       setError('Failed to load vehicle tracking data.');
@@ -383,6 +385,7 @@ const VehicleTrackingPage = ({ userInfo }) => {
               selectedVehicle={selectedVehicle}
               onVehicleSelect={handleVehicleSelect}
               layoutKey={isDetailOpen ? `open-${selectedVehicleId}` : 'closed'}
+              fleetRefreshKey={fleetRefreshKey}
               userEmail={userInfo?.email}
               waitingForGps={waitingForGps}
               gpsError={showGpsError ? liveGpsError : null}
