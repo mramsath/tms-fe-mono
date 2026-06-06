@@ -7,7 +7,6 @@ import {
   Menu,
   List,
   ListItem,
-  ListItemText,
   Typography,
   CircularProgress,
   Box,
@@ -21,7 +20,11 @@ import {
 import { getTenantColors } from '@tms/shared';
 import {
   formatNotificationSummaryLine,
+  getNotificationBellItemSx,
+  getNotificationBellTypeLabelSx,
   getNotificationColors,
+  getNotificationLabel,
+  parseNotificationSummaryParts,
 } from '../notifications/notificationTheme';
 import {
   getAllNotifications,
@@ -493,25 +496,53 @@ const NotificationBell = ({ userInfo }) => {
 
                   {items.map((n) => {
                     const { main } = getNotificationColors(n, tenantColors);
+                    const parts = parseNotificationSummaryParts(n);
+                    const itemSx = getNotificationBellItemSx(n, tenantColors, n.isRead);
                     return (
-                    <ListItem key={n.id} disablePadding>
+                    <ListItem key={n.id} disablePadding sx={{ display: 'block' }}>
                       <ListItemButton
                         onClick={() => handleNotificationSelect(n.id)}
-                        sx={{
-                          backgroundColor: n.isRead ? 'inherit' : '#f0f8ff',
-                          borderLeft: `3px solid ${main}`,
-                          py: 0.75,
-                        }}
+                        sx={itemSx}
                       >
-                        <ListItemText
-                          primary={formatNotificationSummaryLine(n)}
-                          primaryTypographyProps={{
-                            fontWeight: n.isRead ? 500 : 700,
-                            fontSize: '13px',
-                            noWrap: true,
-                          }}
-                        />
-                        <Typography variant="caption" sx={{ ml: 1, flexShrink: 0 }}>
+                        <Box sx={{ flex: 1, minWidth: 0, pr: 1 }}>
+                          <Box component="span" sx={getNotificationBellTypeLabelSx(n, tenantColors)}>
+                            {getNotificationLabel(n)}
+                          </Box>
+                          <Typography
+                            variant="body2"
+                            sx={{
+                              fontSize: '13px',
+                              lineHeight: 1.35,
+                              color: n.isRead ? 'text.secondary' : 'text.primary',
+                            }}
+                            noWrap
+                          >
+                            <Box component="span" sx={{ fontWeight: n.isRead ? 600 : 800, color: main }}>
+                              {parts.eventPart}
+                            </Box>
+                            {parts.vehiclePart && (
+                              <>
+                                <Box component="span" sx={{ color: 'text.disabled', mx: 0.5 }}>·</Box>
+                                <Box component="span" sx={{ fontWeight: 700 }}>{parts.vehiclePart}</Box>
+                              </>
+                            )}
+                            {parts.detailPart && (
+                              <>
+                                <Box component="span" sx={{ color: 'text.disabled', mx: 0.5 }}>·</Box>
+                                <Box component="span" sx={{ fontWeight: 600 }}>{parts.detailPart}</Box>
+                              </>
+                            )}
+                            {!parts.vehiclePart && !parts.detailPart && parts.line !== parts.eventPart && (
+                              <Box component="span" sx={{ fontWeight: n.isRead ? 500 : 700 }}>
+                                {parts.line}
+                              </Box>
+                            )}
+                          </Typography>
+                        </Box>
+                        <Typography
+                          variant="caption"
+                          sx={{ flexShrink: 0, color: 'text.secondary', alignSelf: 'flex-start', pt: 0.25 }}
+                        >
                           {formatTime(n.createdAt)}
                         </Typography>
                       </ListItemButton>

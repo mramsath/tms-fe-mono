@@ -2,7 +2,8 @@ import { adminApiClient } from '@tms/shared';
 import vehicleTrackingMock from './mockResponses/vehicleTrackingData.json';
 
 const USE_MOCK = import.meta.env.VITE_VEHICLE_TRACKING_USE_MOCK === 'true';
-export const LIVE_LOCATION_POLL_MS = Number(import.meta.env.VITE_VEHICLE_LIVE_POLL_MS) || 10000;
+export const LIVE_LOCATION_POLL_MS = Number(import.meta.env.VITE_VEHICLE_LIVE_POLL_MS) || 20000;
+export const FLEET_STATUS_POLL_MS = Number(import.meta.env.VITE_VEHICLE_FLEET_STATUS_POLL_MS) || 30000;
 
 const mapVehicleDtoToTracking = (vehicle) => ({
   id: vehicle.id,
@@ -45,6 +46,54 @@ export const deriveTrackingStatus = (gps, syncedWithWialon = true) => {
 export const getVehicleLiveLocation = async (vehicleId) => {
   const response = await adminApiClient.get(`/vehicles/${vehicleId}/live-location`);
   return response.data;
+};
+
+/**
+ * Poll fleet-wide engine status (idle / in transit / offline) without GPS coordinates.
+ * Runs in the background even when no vehicle is selected.
+ */
+export const getFleetTrackingStatus = async () => {
+  if (USE_MOCK) {
+    const data = await getVehicleTrackingData();
+    return {
+      lastUpdated: new Date().toISOString(),
+      vehicles: (data.vehicles || []).map((vehicle) => ({
+        vehicleId: vehicle.id,
+        status: vehicle.status,
+        speedKmh: vehicle.gps?.speed ?? 0,
+        lastUpdated: vehicle.gps?.lastUpdated || data.lastUpdated,
+      })),
+    };
+  }
+
+  const response = await adminApiClient.get('/vehicles/fleet-tracking-status');
+  return response.data;
+};
+
+export const mergeFleetStatusIntoVehicles = (vehicles, fleetStatuses = [], selectedVehicleId = null) => {
+  if (!fleetStatuses.length) {
+    return vehicles;
+  }
+
+  const statusByVehicleId = new Map(
+    fleetStatuses.map((entry) => [entry.vehicleId, entry])
+  );
+
+  return vehicles.map((vehicle) => {
+    if (selectedVehicleId != null && vehicle.id === selectedVehicleId) {
+      return vehicle;
+    }
+
+    const fleetEntry = statusByVehicleId.get(vehicle.id);
+    if (!fleetEntry?.status) {
+      return vehicle;
+    }
+
+    return {
+      ...vehicle,
+      status: fleetEntry.status,
+    };
+  });
 };
 
 export const getVehicleTrackingData = async (params = {}) => {
