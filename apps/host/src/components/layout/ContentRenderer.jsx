@@ -7,6 +7,7 @@ import {
   getTenantComponentType,
   getTenantColors,
 } from '@tms/shared';
+import NotificationsPage from '../pages/NotificationsPage';
 import Dashboard from '../pages/Dashboard';
 import VehicleTrackingPage from '../pages/VehicleTrackingPage';
 import SettingsPage from '../pages/SettingsPage';
@@ -290,6 +291,10 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
     normalizedActive = 'Vehicle Tracking';
   }
 
+  if (lowerActive === 'notifications') {
+    normalizedActive = 'Notifications';
+  }
+
   if (
     lowerActive === 'transport job planning' ||
     lowerActive === 'transport jobs planning' ||
@@ -388,6 +393,9 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
 
       case 'Vehicle Tracking':
         return <VehicleTrackingPage userInfo={userInfo} />;
+
+      case 'Notifications':
+        return <NotificationsPage userInfo={userInfo} />;
 
       case 'WebSocket Test':
         return <WebSocketTest userInfo={userInfo} />;
