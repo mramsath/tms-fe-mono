@@ -51,7 +51,7 @@ const ERP_META_FIELDS = [
 ];
 
 /** Hidden from ERP preview table — branch is derived from matrix column headers */
-const HIDDEN_ERP_TABLE_COLUMNS = ['branchName', 'departmentName'];
+const HIDDEN_ERP_TABLE_COLUMNS = ['departmentName'];
 
 // Field configuration for different input types — memoized outside component
 const buildFieldConfig = (masterData, branchData = [], packageData = []) => ({

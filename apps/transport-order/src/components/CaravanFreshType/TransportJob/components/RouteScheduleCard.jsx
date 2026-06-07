@@ -866,16 +866,18 @@ const RouteScheduleCard = ({
           bgcolor: isSelected ? 'primary.50' : getBackgroundColor(),
           p: { xs: 1, sm: 1.25, md: 1.5 },
           width: width,
+          minWidth: 0,
+          maxWidth: '100%',
+          boxSizing: 'border-box',
           ...(inlineExpanded
             ? {
                 height: 'auto',
-                minHeight: { xs: 300, sm: 320, md: 340 },
-                maxHeight: 'min(72vh, 640px)',
+                minHeight: { xs: 360, sm: 380, md: 400 },
+                maxHeight: 'min(78vh, 680px)',
               }
             : {
                 height: { xs: 360, sm: 380, md: 400 },
               }),
-          maxWidth: '100%',
           borderRadius: 3,
           position: 'relative',
           transition:
