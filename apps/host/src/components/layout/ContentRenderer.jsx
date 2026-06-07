@@ -294,6 +294,8 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
 
   if (lowerActive === 'vehicle monitoring') {
     normalizedActive = 'Vehicle Monitoring';
+  }
+
   if (lowerActive === 'notifications') {
     normalizedActive = 'Notifications';
   }

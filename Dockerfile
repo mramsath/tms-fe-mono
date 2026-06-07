@@ -73,6 +73,9 @@ RUN if [ "$BUILD_MODE" = "production" ]; then \
 
 
 
+# Local Nx cache only (no Nx Cloud)
+ENV NX_NO_CLOUD=true
+
 RUN nx run-many --target=build --all --verbose
 
 # Step 4: Production image with NGINX
