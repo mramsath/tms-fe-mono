@@ -17,6 +17,7 @@ import MyLocationIcon from '@mui/icons-material/MyLocation';
 import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
 import { isRouteAllowed, isWialonMonitoringTenant } from '@tms/shared';
 import SensorsIcon from '@mui/icons-material/Sensors';
+import GpsFixedOutlinedIcon from '@mui/icons-material/GpsFixedOutlined';
 
 export const getMenuItems = (t, setActiveMenuItem, userInfo = {}) => {
   const tenantId = userInfo?.tenantId;
@@ -254,6 +255,12 @@ export const getMenuItems = (t, setActiveMenuItem, userInfo = {}) => {
           icon: <SettingsOutlinedIcon />,
           onClick: () => setActiveMenuItem('Parameters'),
           route: 'parameters',
+        },
+        {
+          text: 'Wialon Trigger Creator',
+          icon: <GpsFixedOutlinedIcon />,
+          onClick: () => setActiveMenuItem('Wialon Trigger Creator'),
+          route: 'wialon-trigger-creator',
         },
       ],
     },

@@ -201,6 +201,20 @@ export default function ChangeVehicleDriverModal({
   const isVehicleChanged =
     selectedVehicleId && selectedVehicleId !== currentVehicleId;
 
+  const sortedDrivers = useMemo(() => {
+    return [...drivers].sort((a, b) => {
+      const nameA = (a.firstName || a.name || '')
+        .toString()
+        .trim()
+        .toLowerCase();
+      const nameB = (b.firstName || b.name || '')
+        .toString()
+        .trim()
+        .toLowerCase();
+      return nameA.localeCompare(nameB);
+    });
+  }, [drivers]);
+
   return (
     <Dialog open={open} onClose={handleCancel} maxWidth="sm" fullWidth>
       <DialogTitle>
@@ -435,9 +449,9 @@ export default function ChangeVehicleDriverModal({
               </em>
             </MenuItem>
 
-            {drivers.map((driver) => (
+            {sortedDrivers.map((driver) => (
               <MenuItem key={driver.id} value={driver.id}>
-                {driver.firstName}
+                {driver.firstName || driver.name}
                 {selectedVehicle?.driverDTO?.id === driver.id && ' (Current)'}
               </MenuItem>
             ))}

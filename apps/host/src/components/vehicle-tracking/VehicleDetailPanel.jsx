@@ -11,6 +11,8 @@ import {
   TableHead,
   TableRow,
   IconButton,
+  Alert,
+  CircularProgress,
 } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
 import LocalShippingIcon from '@mui/icons-material/LocalShipping';
@@ -55,7 +57,7 @@ const formatGpsTime = (iso) => {
   }
 };
 
-const VehicleDetailPanel = ({ vehicle, onClose, userEmail }) => {
+const VehicleDetailPanel = ({ vehicle, onClose, userEmail, gpsLoading = false, gpsError = null }) => {
   const tenantColors = getTenantColors(userEmail);
   const text = getTrackingTypography(tenantColors);
 
@@ -143,6 +145,20 @@ const VehicleDetailPanel = ({ vehicle, onClose, userEmail }) => {
       </Box>
 
       <Box sx={{ p: 1.5, flexShrink: 0 }}>
+        {gpsLoading && !vehicle.gps?.lastUpdated && (
+          <Alert
+            severity="info"
+            icon={<CircularProgress size={16} />}
+            sx={{ mb: 1.5, py: 0.25, fontSize: '0.8rem' }}
+          >
+            Waiting for GPS from Wialon…
+          </Alert>
+        )}
+        {gpsError && !vehicle.gps?.lastUpdated && (
+          <Alert severity="warning" sx={{ mb: 1.5, py: 0.25, fontSize: '0.8rem' }}>
+            {gpsError}
+          </Alert>
+        )}
         <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1 }}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
             <PersonIcon sx={{ fontSize: 16, color: tenantColors.primary }} />
@@ -162,7 +178,7 @@ const VehicleDetailPanel = ({ vehicle, onClose, userEmail }) => {
                 Speed
               </Typography>
               <Typography variant="body2" sx={{ ...text.critical, fontSize: '0.85rem' }}>
-                {vehicle.gps?.speed ?? 0} km/h
+                {gpsLoading && vehicle.gps?.speed == null ? '—' : `${vehicle.gps?.speed ?? 0} km/h`}
               </Typography>
             </Box>
           </Box>
@@ -172,7 +188,9 @@ const VehicleDetailPanel = ({ vehicle, onClose, userEmail }) => {
           <Typography variant="caption" sx={{ ...text.muted, fontSize: '0.75rem' }}>
             Last GPS update:{' '}
             <Box component="span" sx={{ ...text.body, fontSize: '0.75rem' }}>
-              {formatGpsTime(vehicle.gps?.lastUpdated)}
+              {gpsLoading && !vehicle.gps?.lastUpdated
+                ? 'Waiting…'
+                : formatGpsTime(vehicle.gps?.lastUpdated)}
             </Box>
           </Typography>
         </Box>

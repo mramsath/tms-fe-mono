@@ -2,19 +2,17 @@ import React, { useEffect, useState, useRef } from 'react';
 import { Box, Typography, Button } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import { useFormik } from 'formik';
-import * as Yup from 'yup';
 import { useTranslation } from 'react-i18next';
 import {
   InputField,
   ActionButtons,
   SnackbarComponentMUI,
   cleanPayload,
-  removeEmptyValues
 } from '@tms/shared';
 import { createBranchLocation, updateBranchLocation } from '../../services/BranchService';
 import AddressSection from './AddressSection';
 import ContactSection from './ContactSection';
-import { useBranchForm } from './useBranchForm';
+import { useBranchForm, extractCityFromName, extractProvinceFromName } from './useBranchForm';
 import { formValidationSchema } from '../../validation/branchValidation';
 
 const SingleBranchAddForm = ({
@@ -52,7 +50,8 @@ const SingleBranchAddForm = ({
     handleGeofenceChange,
     handleToggleAddNewGeofence,
     clearFormState,
-    setGeofences
+    setGeofences,
+    geofences,
   } = useBranchForm();
 
   // Helper function to get initial values based on mode
@@ -69,6 +68,8 @@ const SingleBranchAddForm = ({
         branchCity: branch.addressDTO?.city || '',
         branchProvince: branch.addressDTO?.state || '',
         branchZipCode: branch.addressDTO?.postalCode || '',
+        branchLatitude: branch.addressDTO?.latitude || '',
+        branchLongitude: branch.addressDTO?.longitude || '',
         branchGeofence: branch.geofenceId || '',
         branchFirstName: branch.primaryContactDTO?.firstName || '',
         branchLastName: branch.primaryContactDTO?.lastName || '',
@@ -86,6 +87,8 @@ const SingleBranchAddForm = ({
       branchCity: '',
       branchProvince: '',
       branchZipCode: '',
+      branchLatitude: '',
+      branchLongitude: '',
       branchGeofence: '',
       branchFirstName: '',
       branchLastName: '',
@@ -175,15 +178,62 @@ const SingleBranchAddForm = ({
   // };
 
   const handleGeofenceSelect = (geofenceValue) => {
-    // Check if geofenceValue is an object (full geofence) or just an ID
+    let geofenceObj = null;
+    let geofenceId = '';
+
     if (typeof geofenceValue === 'object' && geofenceValue !== null) {
-      // It's a full geofence object
-      formik.setFieldValue('branchGeofence', geofenceValue.id || '');
-      return handleGeofenceChange(geofenceValue.id, [geofenceValue]); // Pass the object in an array
+      geofenceObj = geofenceValue;
+      geofenceId = geofenceValue.id || geofenceValue.geofenceId || '';
     } else {
-      // It's just an ID
-      formik.setFieldValue('branchGeofence', geofenceValue || '');
-      return handleGeofenceChange(geofenceValue);
+      geofenceId = geofenceValue ? Number(geofenceValue) : '';
+      geofenceObj = geofences.find(g => g.id === geofenceId || String(g.id) === String(geofenceId));
+    }
+
+    formik.setFieldValue('branchGeofence', geofenceId);
+
+    if (geofenceObj) {
+      handleGeofenceChange(geofenceId, [geofenceObj]);
+
+      if (geofenceObj.geofencePoints && geofenceObj.geofencePoints.length > 0) {
+        const points = geofenceObj.geofencePoints
+          .map((p) => ({
+            latitude: p.latitude ?? p.lat ?? p[1],
+            longitude: p.longitude ?? p.lng ?? p[0],
+          }))
+          .filter((p) => p.latitude != null && p.longitude != null);
+
+        if (points.length > 0) {
+          const sum = points.reduce(
+            (acc, p) => {
+              acc.lat += Number(p.latitude);
+              acc.lng += Number(p.longitude);
+              return acc;
+            },
+            { lat: 0, lng: 0 }
+          );
+          const centroid = {
+            latitude: sum.lat / points.length,
+            longitude: sum.lng / points.length,
+          };
+
+          handleLocationSelect({
+            address: geofenceObj.name || geofenceObj.description || '',
+            area: geofenceObj.description || '',
+            city: geofenceObj.city || extractCityFromName(geofenceObj.name) || '',
+            province: geofenceObj.state || extractProvinceFromName(geofenceObj.name) || '',
+            country: geofenceObj.country || '',
+            postalCode: geofenceObj.postalCode || '',
+            lat: centroid.latitude,
+            lng: centroid.longitude,
+            latitude: centroid.latitude,
+            longitude: centroid.longitude,
+            geofence: geofenceId,
+            isGeofenceSelect: true,
+          });
+        }
+      }
+    } else {
+      handleGeofenceChange(geofenceId);
     }
   };
 
@@ -222,6 +272,8 @@ const SingleBranchAddForm = ({
       formik.setFieldValue('branchCity', selectedLocation.city || '');
       formik.setFieldValue('branchProvince', selectedLocation.province || '');
       formik.setFieldValue('branchZipCode', selectedLocation.postalCode || '');
+      formik.setFieldValue('branchLatitude', selectedLocation.latitude || selectedLocation.lat || '');
+      formik.setFieldValue('branchLongitude', selectedLocation.longitude || selectedLocation.lng || '');
 
       // Only set geofence from location if no geofence is currently selected
       if (!formik.values.branchGeofence && selectedLocation.geofence) {
@@ -326,6 +378,8 @@ const SingleBranchAddForm = ({
                 branchCity: formik.values.branchCity,
                 branchProvince: formik.values.branchProvince,
                 branchZipCode: formik.values.branchZipCode,
+                branchLatitude: formik.values.branchLatitude,
+                branchLongitude: formik.values.branchLongitude,
               }}
               onFormChange={formik.handleChange}
               onBlur={formik.handleBlur}

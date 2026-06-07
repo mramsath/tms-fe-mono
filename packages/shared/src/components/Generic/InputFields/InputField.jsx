@@ -1,5 +1,7 @@
-import React from 'react';
-import { Box, TextField, Typography, useTheme } from '@mui/material';
+import React, { useState } from 'react';
+import { Box, TextField, Typography, useTheme, IconButton, InputAdornment } from '@mui/material';
+import Visibility from '@mui/icons-material/Visibility';
+import VisibilityOff from '@mui/icons-material/VisibilityOff';
 
 const InputField = ({
   label,
@@ -33,6 +35,8 @@ const InputField = ({
   };
 
   // Set background and text color based on theme mode
+  const [showPassword, setShowPassword] = useState(false);
+
   const inputBgColor = disabled
     ? theme.palette.action.disabledBackground
     : theme.palette.mode === 'dark'
@@ -40,13 +44,23 @@ const InputField = ({
     : '#fff';
   const inputTextColor = theme.palette.text.primary;
 
+  const handleToggleShowPassword = () => {
+    setShowPassword((prev) => !prev);
+  };
+
+  const handleMouseDownPassword = (event) => {
+    event.preventDefault();
+  };
+
+  const resolvedType = type === 'password' ? (showPassword ? 'text' : 'password') : type;
+
   return (
     <Box>
       <Typography variant="subtitle2">
         {label} {required && <span style={{ color: 'red' }}>(Required)</span>}
       </Typography>
       <TextField
-        type={type}
+        type={resolvedType}
         name={name}
         value={value}
         onChange={onChange}
@@ -81,6 +95,25 @@ const InputField = ({
             ? '[0-9]*'
             : undefined,
         }}
+        InputProps={
+          type === 'password'
+            ? {
+                endAdornment: (
+                  <InputAdornment position="end">
+                    <IconButton
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      onClick={handleToggleShowPassword}
+                      onMouseDown={handleMouseDownPassword}
+                      edge="end"
+                      size="small"
+                    >
+                      {showPassword ? <VisibilityOff /> : <Visibility />}
+                    </IconButton>
+                  </InputAdornment>
+                ),
+              }
+            : undefined
+        }
         placeholder={placeholder}
         disabled={disabled}
       />

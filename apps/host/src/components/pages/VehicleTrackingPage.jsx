@@ -13,7 +13,16 @@ import MyLocationIcon from '@mui/icons-material/MyLocation';
 import MainContent from '../main_content/MainContent';
 import VehicleTrackingMap, { STATUS_LABELS } from '../vehicle-tracking/VehicleTrackingMap';
 import VehicleListSidebar from '../vehicle-tracking/VehicleListSidebar';
-import { getVehicleTrackingData } from '../../services/VehicleTrackingService';
+import {
+  getVehicleTrackingData,
+  getVehicleLiveLocation,
+  getFleetTrackingStatus,
+  mapLiveLocationToGps,
+  deriveTrackingStatus,
+  mergeFleetStatusIntoVehicles,
+  LIVE_LOCATION_POLL_MS,
+  FLEET_STATUS_POLL_MS,
+} from '../../services/VehicleTrackingService';
 import { getTenantColors, PageLoader } from '@tms/shared';
 import { getStatusColorForTenant, getTrackingTypography } from '../vehicle-tracking/vehicleTrackingTheme';
 
@@ -30,7 +39,22 @@ const VehicleTrackingPage = ({ userInfo }) => {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState(null);
+  const [fleetRefreshKey, setFleetRefreshKey] = useState(0);
   const [selectedVehicleId, setSelectedVehicleId] = useState(null);
+  const [liveGpsLoading, setLiveGpsLoading] = useState(false);
+  const [liveGpsError, setLiveGpsError] = useState(null);
+
+  const handleVehicleSelect = useCallback((vehicleId) => {
+    setSelectedVehicleId(vehicleId);
+    setLiveGpsLoading(Boolean(vehicleId));
+    setLiveGpsError(null);
+    setVehicles((prev) =>
+      prev.map((vehicle) => ({
+        ...vehicle,
+        gps: null,
+      }))
+    );
+  }, []);
 
   const fetchData = useCallback(async (isRefresh = false) => {
     try {
@@ -41,6 +65,7 @@ const VehicleTrackingPage = ({ userInfo }) => {
       const data = await getVehicleTrackingData();
       setVehicles(data.vehicles || []);
       setLastUpdated(data.lastUpdated);
+      setFleetRefreshKey((key) => key + 1);
     } catch (err) {
       console.error(err);
       setError('Failed to load vehicle tracking data.');
@@ -54,8 +79,100 @@ const VehicleTrackingPage = ({ userInfo }) => {
     fetchData();
   }, [fetchData]);
 
+  useEffect(() => {
+    let cancelled = false;
+
+    const pollFleetStatus = async () => {
+      try {
+        const data = await getFleetTrackingStatus();
+        if (cancelled) return;
+
+        setVehicles((prev) => mergeFleetStatusIntoVehicles(prev, data.vehicles, selectedVehicleId));
+        setLastUpdated((current) => {
+          if (selectedVehicleId) {
+            return current;
+          }
+          return data.lastUpdated || current;
+        });
+      } catch (err) {
+        console.warn('[VehicleTracking] fleet status poll failed', err);
+      }
+    };
+
+    pollFleetStatus();
+    const intervalId = window.setInterval(pollFleetStatus, FLEET_STATUS_POLL_MS);
+
+    return () => {
+      cancelled = true;
+      window.clearInterval(intervalId);
+    };
+  }, [selectedVehicleId]);
+
+  useEffect(() => {
+    if (!selectedVehicleId) {
+      return undefined;
+    }
+
+    let cancelled = false;
+    let hasGpsFix = false;
+
+    setLiveGpsLoading(true);
+    setLiveGpsError(null);
+
+    const pollLiveLocation = async () => {
+      try {
+        const location = await getVehicleLiveLocation(selectedVehicleId);
+        if (cancelled) return;
+
+        hasGpsFix = true;
+        const gps = mapLiveLocationToGps(location);
+        setLiveGpsLoading(false);
+        setLiveGpsError(null);
+        setVehicles((prev) =>
+          prev.map((vehicle) =>
+            vehicle.id === selectedVehicleId
+              ? {
+                  ...vehicle,
+                  gps,
+                  status: deriveTrackingStatus(gps, vehicle.syncedWithWialon),
+                }
+              : vehicle
+          )
+        );
+        setLastUpdated(gps.lastUpdated);
+      } catch (err) {
+        if (cancelled) return;
+        setLiveGpsLoading(false);
+        if (!hasGpsFix) {
+          const message =
+            err?.response?.data?.message ||
+            err?.message ||
+            'Unable to fetch live GPS from Wialon';
+          setLiveGpsError(`${message}. Retrying…`);
+        }
+        console.warn('[VehicleTracking] live location poll failed', err);
+      }
+    };
+
+    pollLiveLocation();
+    const intervalId = window.setInterval(pollLiveLocation, LIVE_LOCATION_POLL_MS);
+
+    return () => {
+      cancelled = true;
+      window.clearInterval(intervalId);
+    };
+  }, [selectedVehicleId]);
+
   const selectedVehicle = vehicles.find((v) => v.id === selectedVehicleId) || null;
   const isDetailOpen = Boolean(selectedVehicleId);
+  const waitingForGps =
+    Boolean(selectedVehicleId) &&
+    liveGpsLoading &&
+    (selectedVehicle?.gps?.latitude == null || selectedVehicle?.gps?.longitude == null);
+  const showGpsError =
+    Boolean(selectedVehicleId) &&
+    Boolean(liveGpsError) &&
+    (selectedVehicle?.gps?.latitude == null || selectedVehicle?.gps?.longitude == null);
 
   const statusCounts = vehicles.reduce(
     (acc, v) => {
@@ -131,8 +248,15 @@ const VehicleTrackingPage = ({ userInfo }) => {
               Vehicle Tracking
             </Typography>
             <Chip
-              label="Simulated GPS"
+              label={
+                waitingForGps
+                  ? 'Acquiring GPS…'
+                  : selectedVehicleId
+                    ? `Live GPS · every ${LIVE_LOCATION_POLL_MS / 1000}s`
+                    : `Fleet status · every ${FLEET_STATUS_POLL_MS / 1000}s`
+              }
               size="small"
+              icon={waitingForGps ? <CircularProgress size={12} sx={{ color: 'inherit !important' }} /> : undefined}
               variant="outlined"
               sx={{
                 fontSize: '0.7rem',
@@ -203,7 +327,7 @@ const VehicleTrackingPage = ({ userInfo }) => {
             <VehicleListSidebar
               vehicles={vehicles}
               selectedVehicleId={selectedVehicleId}
-              onVehicleSelect={setSelectedVehicleId}
+              onVehicleSelect={handleVehicleSelect}
               userEmail={userInfo?.email}
             />
           </Box>
@@ -248,8 +372,10 @@ const VehicleTrackingPage = ({ userInfo }) => {
                 >
                   <VehicleDetailPanel
                     vehicle={selectedVehicle}
-                    onClose={() => setSelectedVehicleId(null)}
+                    onClose={() => handleVehicleSelect(null)}
                     userEmail={userInfo?.email}
+                    gpsLoading={waitingForGps}
+                    gpsError={showGpsError ? liveGpsError : null}
                   />
                 </Suspense>
               )}
@@ -269,8 +395,10 @@ const VehicleTrackingPage = ({ userInfo }) => {
                 >
                   <VehicleDetailPanel
                     vehicle={selectedVehicle}
-                    onClose={() => setSelectedVehicleId(null)}
+                    onClose={() => handleVehicleSelect(null)}
                     userEmail={userInfo?.email}
+                    gpsLoading={waitingForGps}
+                    gpsError={showGpsError ? liveGpsError : null}
                   />
                 </Suspense>
               )}
@@ -290,9 +418,13 @@ const VehicleTrackingPage = ({ userInfo }) => {
             <VehicleTrackingMap
               vehicles={vehicles}
               selectedVehicleId={selectedVehicleId}
-              onVehicleSelect={setSelectedVehicleId}
+              selectedVehicle={selectedVehicle}
+              onVehicleSelect={handleVehicleSelect}
               layoutKey={isDetailOpen ? `open-${selectedVehicleId}` : 'closed'}
+              fleetRefreshKey={fleetRefreshKey}
               userEmail={userInfo?.email}
+              waitingForGps={waitingForGps}
+              gpsError={showGpsError ? liveGpsError : null}
             />
           </Box>
         </Box>

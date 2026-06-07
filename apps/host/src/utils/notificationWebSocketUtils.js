@@ -1,12 +1,20 @@
 /**
  * WebSocket URL and STOMP topic helpers for admin persistent notifications.
+ * Subscribes to factory-exit and branch-reached only (entry/exit geofence flow).
  */
 
 export const NOTIFICATION_TYPES = {
   FACTORY_EXIT: 'FACTORY_EXIT',
-  PRE_ARRIVAL: 'PRE_ARRIVAL',
+  FACTORY_ENTRY: 'FACTORY_ENTRY',
   DESTINATION_REACHED: 'DESTINATION_REACHED',
+  BRANCH_ENTRY: 'BRANCH_ENTRY',
+  GEOFENCE_ENTRY: 'GEOFENCE_ENTRY',
+  GEOFENCE_EXIT: 'GEOFENCE_EXIT',
+  PRE_ARRIVAL: 'PRE_ARRIVAL',
 };
+
+/** All inbound Wialon geofence webhooks (Wialon Trigger Creator bell). */
+export const WIALON_GEOFENCE_CALLBACK_TOPIC = '/topic/admin/wialon-geofence-callback';
 
 export const getAdminWsUrl = () => {
   const adminApi = import.meta.env.VITE_ADMIN_API || '';
@@ -40,20 +48,21 @@ export const toProperCaseBranchName = (text) =>
     .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
     .join(' ');
 
-export const buildPreArrivalTitle = (etaMinutes) => {
-  const mins = etaMinutes ?? 15;
-  const minuteLabel = mins === 1 ? '1 Minute' : `${mins} Minutes`;
-  return `Vehicle ${minuteLabel} Near to Branch`;
-};
-
-export const titleForNotificationType = (type, etaMinutes) => {
+export const titleForNotificationType = (type) => {
   switch (type) {
     case NOTIFICATION_TYPES.FACTORY_EXIT:
       return 'Factory Exit';
-    case NOTIFICATION_TYPES.PRE_ARRIVAL:
-      return buildPreArrivalTitle(etaMinutes);
+    case NOTIFICATION_TYPES.FACTORY_ENTRY:
+      return 'Factory Entry';
     case NOTIFICATION_TYPES.DESTINATION_REACHED:
       return 'Branch Reached';
+    case NOTIFICATION_TYPES.BRANCH_ENTRY:
+    case NOTIFICATION_TYPES.GEOFENCE_ENTRY:
+      return 'Branch Entry';
+    case NOTIFICATION_TYPES.GEOFENCE_EXIT:
+      return 'Geofence Exit';
+    case NOTIFICATION_TYPES.PRE_ARRIVAL:
+      return 'Pre-Arrival';
     default:
       return 'Notification';
   }
@@ -62,25 +71,29 @@ export const titleForNotificationType = (type, etaMinutes) => {
 const normalizeRole = (role) => role?.toLowerCase?.().replace(/_/g, '-') ?? '';
 
 export const isAdminUser = (userInfo) =>
-  userInfo?.roles?.some((role) => normalizeRole(role) === 'admin') ?? false;
+  userInfo?.roles?.some((role) => {
+    const normalized = normalizeRole(role);
+    return normalized === 'admin' || normalized === 'superadmin';
+  }) ?? false;
 
 export const isBranchManagerUser = (userInfo) =>
   userInfo?.roles?.some((role) => normalizeRole(role) === 'branch-manager') ??
   false;
 
 /** Canonical branch STOMP topics: /topic/{slug}/{action} */
-const addBranchActionTopics = (topics, branchNameRaw, { includePreArrival = false } = {}) => {
+const addBranchActionTopics = (topics, branchNameRaw) => {
   if (!branchNameRaw?.trim()) {
     return;
   }
-  const branchName = branchNameRaw.trim();
-  const slug = slugifyBranchName(branchName);
+  const slug = slugifyBranchName(branchNameRaw.trim());
   if (slug) {
     topics.add(`/topic/${slug}/factory-exit`);
-    if (includePreArrival) {
-      topics.add(`/topic/${slug}/pre-arrival`);
-    }
+    topics.add(`/topic/${slug}/factory-entry`);
     topics.add(`/topic/${slug}/branch-reached`);
+    topics.add(`/topic/${slug}/branch-entry`);
+    topics.add(`/topic/${slug}/geofence-entry`);
+    topics.add(`/topic/${slug}/geofence-exit`);
+    topics.add(`/topic/${slug}/pre-arrival`);
   }
 };
 
@@ -96,22 +109,26 @@ export const buildAdminNotificationTopics = (userInfo) => {
 
   if (admin) {
     topics.add('/topic/admin/factory-exit');
-    topics.add('/topic/admin/pre-arrival');
+    topics.add('/topic/admin/factory-entry');
     topics.add('/topic/admin/branch-reached');
+    topics.add('/topic/admin/branch-entry');
+    topics.add('/topic/admin/geofence-entry');
+    topics.add('/topic/admin/geofence-exit');
+    topics.add('/topic/admin/pre-arrival');
   }
 
   if (branchManager || (!admin && (branchId || branchNameRaw))) {
     if (branchId) {
       topics.add(`/topic/notifications/branch/${branchId}`);
     }
-    addBranchActionTopics(topics, branchNameRaw, { includePreArrival: true });
+    addBranchActionTopics(topics, branchNameRaw);
   }
 
   return [...topics];
 };
 
 /**
- * Core WebSocket (tms-core): live job events (factory exit, pre-arrival, branch reached).
+ * Core WebSocket (tms-core): live job events (factory exit, branch reached).
  */
 export const buildCoreArrivalTopics = (userInfo) => {
   const topics = new Set();
@@ -122,12 +139,16 @@ export const buildCoreArrivalTopics = (userInfo) => {
 
   if (admin) {
     topics.add('/topic/admin/factory-exit');
-    topics.add('/topic/admin/pre-arrival');
+    topics.add('/topic/admin/factory-entry');
     topics.add('/topic/admin/branch-reached');
+    topics.add('/topic/admin/branch-entry');
+    topics.add('/topic/admin/geofence-entry');
+    topics.add('/topic/admin/geofence-exit');
+    topics.add('/topic/admin/pre-arrival');
   }
   if (branchManager || (!admin && (branchId || branchNameRaw?.trim()))) {
     if (branchNameRaw?.trim()) {
-      addBranchActionTopics(topics, branchNameRaw.trim(), { includePreArrival: true });
+      addBranchActionTopics(topics, branchNameRaw.trim());
     }
   }
 
@@ -147,20 +168,17 @@ export const notificationBelongsToUser = (payload, userInfo) => {
   return !payloadBranchId || payloadBranchId === userBranchId;
 };
 
-/** Saved notification from tms-admin (all three types). */
+/** Saved notification from tms-admin (factory exit, destination reached, pre-arrival, etc.). */
 export const isPersistentNotificationPayload = (payload) => {
   if (payload == null) {
     return false;
   }
-  if (payload.eventType != null) {
+  // Core live job events use eventType; persisted rows use type + id.
+  if (payload.eventType != null && payload.id == null) {
     return false;
   }
-  return payload.id != null && (payload.title != null || payload.message != null);
+  return payload.id != null && (payload.title != null || payload.message != null || payload.type != null);
 };
-
-/** Live PRE_ARRIVAL from TransportJobMonitor (disabled in core; kept for future use). */
-export const isPreArrivalPayload = (payload) =>
-  payload != null && payload.eventType === 'PRE_ARRIVAL';
 
 export const isFactoryExitPayload = (payload) =>
   payload != null && payload.eventType === 'FACTORY_EXIT';
@@ -184,7 +202,6 @@ export const normalizeCoreNotification = (payload) => {
       message: payload.message || 'Vehicle has exited the factory.',
       jobId: payload.jobId,
       routeName: payload.routeName,
-      showEtaDialog: false,
     };
   }
 
@@ -196,39 +213,6 @@ export const normalizeCoreNotification = (payload) => {
       message: payload.message || 'Vehicle has reached the branch.',
       jobId: payload.jobId,
       routeName: payload.routeName,
-      showEtaDialog: false,
-    };
-  }
-
-  // Pre-arrival live updates from core TransportJobMonitor / geofence trigger
-  if (isPreArrivalPayload(payload)) {
-    const etaMinutes = payload.etaMinutes ?? payload.etaInMinutes;
-    return {
-      kind: NOTIFICATION_TYPES.PRE_ARRIVAL,
-      ephemeralId: `pre_arrival_${payload.jobId}_${etaMinutes}`,
-      title: buildPreArrivalTitle(etaMinutes),
-      message:
-        payload.message ||
-        `Vehicle is approximately ${etaMinutes} minute(s) away from branch`,
-      etaMinutes,
-      jobId: payload.jobId,
-      routeName: payload.routeName,
-      showEtaDialog:
-        payload.status === 'IN_PROGRESS' && typeof etaMinutes === 'number',
-    };
-  }
-
-  const etaMinutes = payload.etaMinutes ?? payload.etaInMinutes;
-  if (payload.jobId != null && etaMinutes != null && !payload.eventType) {
-    return {
-      kind: NOTIFICATION_TYPES.PRE_ARRIVAL,
-      ephemeralId: `pre_arrival_${payload.jobId}_${etaMinutes}`,
-      title: buildPreArrivalTitle(etaMinutes),
-      message: payload.message || buildPreArrivalTitle(etaMinutes),
-      etaMinutes,
-      jobId: payload.jobId,
-      routeName: null,
-      showEtaDialog: true,
     };
   }
 
@@ -240,7 +224,6 @@ export const normalizeCoreNotification = (payload) => {
       message:
         payload.message ||
         `Order ${payload.orderId} has arrived at branch`,
-      showEtaDialog: false,
     };
   }
 
@@ -254,28 +237,47 @@ export const notificationEventKey = (payload) => {
   }
   const notificationType = payload.type || payload.eventType;
   if (notificationType === NOTIFICATION_TYPES.FACTORY_EXIT || notificationType === 'FACTORY_EXIT') {
-    const vehicle = payload.vehicleNumber;
+    if (payload.jobId != null) {
+      return `factory_exit:job:${payload.jobId}`;
+    }
+    const vehicle = payload.vehicleNumber || payload.unit;
     if (vehicle) {
       return `factory_exit:${vehicle}`;
     }
-    if (payload.jobId != null) {
-      return `factory_exit:job:${payload.jobId}`;
+  }
+  if (
+    notificationType === NOTIFICATION_TYPES.DESTINATION_REACHED ||
+    notificationType === 'BRANCH_REACHED' ||
+    notificationType === 'DESTINATION_REACHED'
+  ) {
+    if (payload.jobId != null && payload.orderId != null) {
+      return `branch_reached:${payload.jobId}:${payload.orderId}`;
+    }
+    if (payload.id != null) {
+      return `persist:${payload.id}`;
     }
   }
   if (payload.id != null) {
     return `persist:${payload.id}`;
   }
   if (payload.eventType != null && payload.jobId != null) {
-    const eta = payload.etaMinutes ?? payload.etaInMinutes;
-    if (payload.eventType === 'PRE_ARRIVAL' && eta != null) {
-      return `live:PRE_ARRIVAL:${payload.jobId}:${eta}`;
-    }
     return `live:${payload.eventType}:${payload.jobId}`;
   }
   if (payload.jobId != null && payload.orderId != null) {
     return `live:BRANCH_REACHED:${payload.jobId}:${payload.orderId}`;
   }
   return null;
+};
+
+/** Merge notification lists by id and collapse duplicate factory-exit rows. */
+export const mergeNotificationLists = (existing, incoming) => {
+  const byId = new Map();
+  [...existing, ...incoming].forEach((n) => {
+    if (n?.id != null) {
+      byId.set(n.id, n);
+    }
+  });
+  return dedupeFactoryExitNotifications([...byId.values()]);
 };
 
 /** Collapse duplicate factory-exit rows (e.g. legacy per-branch copies for the same vehicle). */
@@ -298,7 +300,9 @@ export const formatPersistentNotification = (n) => ({
   id: n.id,
   type: n.type,
   title: n.title || titleForNotificationType(n.type),
-  message: n.message,
+  message: n.message || n.title || titleForNotificationType(n.type),
+  vehicleNumber: n.vehicleNumber,
+  branchId: n.branchId,
   createdAt: n.createdAt ? new Date(n.createdAt) : new Date(),
-  isRead: n.read ?? n.isRead ?? false,
+  isRead: Boolean(n.isRead ?? n.read),
 });

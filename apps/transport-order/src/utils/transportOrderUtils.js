@@ -370,7 +370,9 @@ export const organizeBulkUploadDataERP = (
 
   validRows.forEach((row) => {
     // Create a unique key for each order based on branch, delivery date, and shift
-    const orderKey = `${row.branchName || ''}_${row.deliveryDateFrom || ''}_${
+    const resolvedDeliveryDate =
+      row.deliveryDateFrom || row.deliveryDate || row.earliestDeliveryDate || '';
+    const orderKey = `${row.branchName || ''}_${resolvedDeliveryDate}_${
       row.routeScheduleTime || ''
     }`;
 
@@ -398,6 +400,7 @@ export const organizeBulkUploadDataERP = (
         orderStatus: 'PENDING', // Set orderStatus at code level
         earliestDeliveryDate:
           row.deliveryDateFrom ||
+          row.deliveryDate ||
           row.earliestDeliveryDate ||
           new Date().toISOString(),
         ...(row.deliveryDateTo || row.latestDeliveryDate

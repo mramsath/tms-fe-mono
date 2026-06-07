@@ -2,10 +2,12 @@ import React, { Suspense, useEffect, useState } from 'react';
 import {
   getBusinessTypeByTenantId,
   isRouteAllowed,
+  resolveMenuRouteKey,
   PageLoader,
   getTenantComponentType,
   getTenantColors,
 } from '@tms/shared';
+import NotificationsPage from '../pages/NotificationsPage';
 import Dashboard from '../pages/Dashboard';
 import VehicleTrackingPage from '../pages/VehicleTrackingPage';
 import VehicleMonitoringPage from '../pages/VehicleMonitoringPage';
@@ -20,6 +22,7 @@ import BusinessTypePage from '../business-types/BusinessTypePage';
 import UITypePage from '../ui-types/UITypePage';
 import UIComponentPage from '../ui-components/UIComponentPage';
 import WebSocketTest from '../websocket/WebSocketTest';
+import WialonTriggerCreator from '../WialonTriggerCreator/WialonTriggerCreator';
 // Remote component imports
 const RemoteDriverPage = React.lazy(() =>
   import('mfe_driver/DriverPage').catch(() => {
@@ -240,7 +243,7 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
   // const [businessTypeLoading, setBusinessTypeLoading] = useState(false);
   // const [businessTypeError, setBusinessTypeError] = useState(null);
 
-  const route = activeMenuItem.toLowerCase();
+  const route = resolveMenuRouteKey(activeMenuItem);
   const tenantId = userInfo?.tenantId;
   // Only check for 'standard' role if explicitly present, no fallback
   const foundRole = userInfo?.roles?.find((role) =>
@@ -291,6 +294,19 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
 
   if (lowerActive === 'vehicle monitoring') {
     normalizedActive = 'Vehicle Monitoring';
+  if (lowerActive === 'notifications') {
+    normalizedActive = 'Notifications';
+  }
+
+  if (
+    lowerActive === 'transport job planning' ||
+    lowerActive === 'transport jobs planning' ||
+    lowerActive === 'jobs planning' ||
+    lowerActive === 'job planning' ||
+    lowerActive === 'transport jobs' ||
+    lowerActive === 'transport job'
+  ) {
+    normalizedActive = 'Jobs Planning';
   }
 
   if (lowerActive.startsWith('job tracking/load')) {
@@ -383,9 +399,14 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
 
       case 'Vehicle Monitoring':
         return <VehicleMonitoringPage userInfo={userInfo} />;
+      case 'Notifications':
+        return <NotificationsPage userInfo={userInfo} />;
 
       case 'WebSocket Test':
         return <WebSocketTest userInfo={userInfo} />;
+
+      case 'Wialon Trigger Creator':
+        return <WialonTriggerCreator />;
       // case 'Customer Branches':
       //   return (
       //     <Suspense fallback={loadingFallback}>

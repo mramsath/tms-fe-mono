@@ -106,6 +106,18 @@ export const deleteNotification = async (notificationId) => {
   }
 };
 
+export const bulkDeleteNotifications = async (ids) => {
+  try {
+    const response = await adminApiClient.post('/notifications/bulk-delete', {
+      ids,
+    });
+    return response.data;
+  } catch (error) {
+    console.error('Error bulk deleting notifications:', error);
+    throw error;
+  }
+};
+
 /**
  * Create a new notification (for admin/system use)
  * @param {Object} notificationData - Notification data

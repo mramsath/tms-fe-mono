@@ -21,6 +21,10 @@ import {
   Visibility as VisibilityIcon,
 } from '@mui/icons-material';
 import { useTranslation } from 'react-i18next';
+import {
+  getScheduleLabel,
+  getScheduleColor,
+} from '../../../constants/transportOrderConstants';
 
 const JobStatusTable = ({
   filteredJobs,
@@ -46,6 +50,9 @@ const JobStatusTable = ({
             </TableCell>
             <TableCell sx={{ fontWeight: 'bold' }}>
               {t('jobTrack.route')}
+            </TableCell>
+            <TableCell align="center" sx={{ fontWeight: 'bold' }}>
+              {t('orders.shift')}
             </TableCell>
             <TableCell sx={{ fontWeight: 'bold' }}>
               {t('jobTrack.branches')}
@@ -118,6 +125,19 @@ const JobStatusTable = ({
                     </Box>
                   </Box>
                 </Box>
+              </TableCell>
+
+              <TableCell align="center">
+                <Chip
+                  label={getScheduleLabel(job.routeScheduleTime)}
+                  size="small"
+                  sx={{
+                    backgroundColor: getScheduleColor(job.routeScheduleTime),
+                    color: '#fff',
+                    fontWeight: 600,
+                    minWidth: 72,
+                  }}
+                />
               </TableCell>
 
               <TableCell>

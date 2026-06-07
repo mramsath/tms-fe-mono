@@ -242,6 +242,18 @@ export const getUnassignedBranches = async () => {
   }
 };
 
+export const validateRouteAssignment = async () => {
+  try {
+    const response = await adminApiClient.get(
+      '/branch-location/validate-route-assignment'
+    );
+    return response.data || {};
+  } catch (error) {
+    console.error('Error validating route assignment:', error);
+    throw error;
+  }
+};
+
 export const getAllVehicles = async (params = {}) => {
   try {
     const queryParams = createPaginationParams(params);

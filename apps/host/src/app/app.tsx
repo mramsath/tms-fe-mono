@@ -1,5 +1,6 @@
 // App.js
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import WialonTriggerCreator from '../components/WialonTriggerCreator/WialonTriggerCreator';
 import SignupPage from '../components/pages/SignupPage';
 import MainFrame from '../components/layout/MainFrame';
 import { useAuth, LandingPage, PageLoader, clearAuthData, refreshSession } from '@tms/shared';
@@ -139,6 +140,11 @@ function App() {
                 <LandingPage keycloak={keycloak} />
               )
             }
+          />
+          <Route path="/wialon-trigger-creator" element={<WialonTriggerCreator />} />
+          <Route
+            path="/wialon-simulator"
+            element={<Navigate to="/wialon-trigger-creator" replace />}
           />
           <Route path="*" element={<div>404 Not Found</div>} />
         </Routes>

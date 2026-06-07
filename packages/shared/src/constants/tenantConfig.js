@@ -24,6 +24,7 @@ const ALL_ROUTES = [
   'vehicle-monitoring',
   'vehicle monitoring',
   'websocket test',
+  'wialon-trigger-creator',
   'users',
   'create-user',
   'customers',
@@ -59,6 +60,7 @@ const ALL_ROUTES = [
   'ui-components',
   'settings',
   'profile',
+  'notifications',
 ];
 
 // Tenant-specific configurations
@@ -95,6 +97,7 @@ export const TENANT_CONFIG = {
         'ui-types',
         'ui-components',
         'warehouses',
+        'wialon-trigger-creator',
       ],
       componentTypes: {
         customers: 'v2',
@@ -176,6 +179,7 @@ export const getAllowedRoutes = (tenantId, role) => {
             'business-types',
             'ui-types',
             'ui-components',
+            'wialon-trigger-creator',
           ];
 
     return ALL_ROUTES.filter((route) => !defaultExcludes.includes(route));
@@ -206,6 +210,20 @@ export const getTenantComponentType = (tenantId, route) => {
   return 'default';
 };
 
+/** Maps menu display labels to route keys used in ALL_ROUTES / excludeRoutes. */
+const MENU_ROUTE_ALIASES = {
+  'wialon trigger creator': 'wialon-trigger-creator',
+};
+
+/**
+ * Resolve a sidebar/menu label or route slug to the canonical route key.
+ */
+export const resolveMenuRouteKey = (menuItem) => {
+  if (!menuItem) return '';
+  const normalized = menuItem.toLowerCase().trim();
+  return MENU_ROUTE_ALIASES[normalized] || normalized;
+};
+
 /**
  * Check if a route is allowed for tenant + role
  */
@@ -215,8 +233,7 @@ export const isRouteAllowed = (tenantId, role, route) => {
   if (!route) return false;
 
   // normalize route
-  const normalizedRoute = route.toLowerCase();
-  console.log('normalizedRoute', normalizedRoute);
+  const normalizedRoute = resolveMenuRouteKey(route);
   // remove trailing dynamic numeric id (/850)
   const baseRoute = normalizedRoute.replace(/\/\d+$/, '');
   const isAllowed = allowedRoutes.includes(baseRoute);

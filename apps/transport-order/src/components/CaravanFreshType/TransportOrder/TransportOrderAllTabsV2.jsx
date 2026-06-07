@@ -6,6 +6,7 @@ import React, {
   useMemo,
 } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useSearchParams } from 'react-router-dom';
 import { Calendar } from 'primereact/calendar';
 import TransportOrderPage from './TransportOrderPageV2';
 import OrderForm from './OrderForm';
@@ -26,7 +27,10 @@ import {
   createErpUploadOnProgress,
   EMPTY_ERP_UPLOAD_PROGRESS,
 } from '../../../utils/erpUploadProgress';
-import { getAllRouteswithbranch } from '../../../services/CaravanFreshType/RouteService';
+import {
+  getAllRouteswithbranch,
+  validateRouteAssignment,
+} from '../../../services/CaravanFreshType/RouteService';
 import {
   deleteTransportJob,
   getAllTransportJobs,
@@ -34,7 +38,10 @@ import {
 import { getCategoryProductMasterData } from '../../../services/CategoryService';
 import { getAllPackageTypes } from '../../../services/packageTypeService';
 import {
+  Alert,
+  Backdrop,
   Box,
+  Button,
   useMediaQuery,
   Popover,
   useTheme,
@@ -55,6 +62,7 @@ import {
   StatusDropdown,
   StatusIndicators,
   LoadingSpinner,
+  LoadingButton,
 } from '@tms/shared';
 // Icons moved to DateNavigation component
 import OrderExcelModal from './OrderExcelModal';
@@ -131,6 +139,7 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
   const [viewMode, setViewMode] = useState('list');
   const [isSelectionMode, setIsSelectionMode] = useState(false);
   const [transportOrders, setTransportOrders] = useState([]);
+  const [allTransportOrders, setAllTransportOrders] = useState([]);
   const [transportJobs, setTransportJobs] = useState([]);
   const [orderStatuses, setOrderStatuses] = useState(getDefaultStatuses);
   const [jobStatuses, setJobStatuses] = useState([]);
@@ -161,6 +170,7 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
     message: '',
     severity: 'success',
   });
+  const [ordersPageError, setOrdersPageError] = useState('');
   const [showConfirm, setShowConfirm] = useState(false);
   const [showDeleteTodayConfirm, setShowDeleteTodayConfirm] = useState(false);
   const [deleteTodayLoading, setDeleteTodayLoading] = useState(false);
@@ -183,6 +193,7 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
   const { t } = useTranslation('transportOrder');
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('lg'));
+  const [searchParams, setSearchParams] = useSearchParams();
   const [isStatusDropdown, setIsStatusDropdown] = useState(false);
   const headerRef = useRef(null);
   const chipsMeasurerRef = useRef(null);
@@ -197,6 +208,10 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
   const [groupBy, setGroupBy] = useState(''); // State for group by option
   const [modalOpen, setModalOpen] = useState(false);
   const [modalOpenERP, setModalOpenERP] = useState(false);
+  const [isRouteAssignmentValid, setIsRouteAssignmentValid] = useState(false);
+  const [isValidatingRouteAssignment, setIsValidatingRouteAssignment] = useState(false);
+  const [routeAssignmentValidationMessage, setRouteAssignmentValidationMessage] = useState('');
+  const [routeAssignmentValidationError, setRouteAssignmentValidationError] = useState('');
   const [erpMeta, setErpMeta] = useState({
     orderDate: '',
     deliveryDate: '',
@@ -220,6 +235,10 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
   const [editRowIdx, setEditRowIdx] = useState(null);
   const [editRowData, setEditRowData] = useState([]);
   const [erpStep, setErpStep] = useState('preview'); // 'preview' | 'packing'
+  const [packingHeaderState, setPackingHeaderState] = useState({
+    canSave: false,
+    ordersPayload: [],
+  });
   const [branchData, setBranchData] = useState([]); // Store branch data from customers
   const [packageData, setPackageData] = useState([]); // Store package data from API
   const [routeMap, setRouteMap] = useState({}); // Map branchId -> routeName
@@ -368,11 +387,7 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
   // Fetch routes and build branch map
   const fetchRoutes = async () => {
     try {
-      const response = await getAllRouteswithbranch({
-        page: 0,
-        size: 1000,
-        status: true,
-      });
+      const response = await getAllRouteswithbranch({ status: true });
       const routes = response.content || [];
       const map = {};
       routes.forEach((route) => {
@@ -394,6 +409,49 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
   useEffect(() => {
     fetchRoutes();
   }, []);
+
+  useEffect(() => {
+    if (!modalOpenERP) return;
+
+    const validate = async () => {
+      setIsValidatingRouteAssignment(true);
+      setRouteAssignmentValidationError('');
+      setRouteAssignmentValidationMessage('');
+      setIsRouteAssignmentValid(false);
+
+      try {
+        const response = await validateRouteAssignment();
+        const hasUnassignedRoutes =
+          response.valid !== true ||
+          (typeof response.unassignedBranchCount === 'number' &&
+            response.unassignedBranchCount > 0);
+
+        if (hasUnassignedRoutes) {
+          setRouteAssignmentValidationMessage(
+            'Please assign the route before uploading orders.'
+          );
+          setIsRouteAssignmentValid(false);
+        } else {
+          setIsRouteAssignmentValid(true);
+        }
+      } catch (error) {
+        setRouteAssignmentValidationError(
+          'Unable to validate route assignment. Please try again.'
+        );
+      } finally {
+        setIsValidatingRouteAssignment(false);
+      }
+    };
+
+    validate();
+  }, [modalOpenERP]);
+
+  const handleAssignRoute = () => {
+    setModalOpenERP(false);
+    const params = new URLSearchParams(searchParams);
+    params.set('tab', 'Routes');
+    setSearchParams(params);
+  };
 
   // 🔹 Function: fetch customers and extract branches
   const fetchCustomers = async () => {
@@ -1833,9 +1891,7 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
       if (!erpMeta.deliveryDate) {
         metaValidationErrors.deliveryDate = 'Production date is required';
       }
-      if (!erpMeta.restaurantName) {
-        metaValidationErrors.restaurantName = 'Restaurant name is required';
-      }
+      // restaurantName (Branch Name UI) hidden — defaulted from ERP file as PRODUCTION
       if (!erpMeta.departmentName) {
         metaValidationErrors.departmentName = 'Department name is required';
       }
@@ -3351,18 +3407,16 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
               : 'Transport orders created successfully. Open Transport Job for route planning.',
           severity: 'success',
         });
-        fetchTransportOrders();
-        handleModalClose();
+        setOrdersPageError('');
+        navigateToImportedDeliveryDate(erpMeta?.deliveryDate);
+        handleModalCloseERP();
       } else {
-        setSnackbar({
-          open: true,
-          message:
-            res?.message ||
+        await showErpImportFailure(
+          res?.message ||
             (hasUpdates
               ? 'Bulk transport order update failed.'
-              : 'Bulk transport order creation failed.'),
-          severity: 'error',
-        });
+              : 'Bulk transport order creation failed.')
+        );
       }
     } catch (error) {
       let message = 'Bulk transport order creation failed.';
@@ -3371,7 +3425,7 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
       } else if (error.message) {
         message = error.message;
       }
-      setSnackbar({ open: true, message, severity: 'error' });
+      await showErpImportFailure(message);
     } finally {
       if (hasUpdates) {
         setUploading(false);
@@ -3412,10 +3466,27 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
       return;
     }
     try {
-      const enrichedOrdersPayload = ordersPayload.map((order) => ({
-        ...order,
-        routeScheduleTime: erpMeta?.shiftName || '',
-      }));
+      const shift = (erpMeta?.shiftName || '')
+        .toString()
+        .trim()
+        .toUpperCase();
+      const shiftTime = shiftTimeMap[shift] || '00:00';
+      const enrichedOrdersPayload = ordersPayload.map((order) => {
+        const earliestDeliveryDate = erpMeta?.deliveryDate
+          ? toLocalUtcIso(erpMeta.deliveryDate.toString().trim(), shiftTime)
+          : order.earliestDeliveryDate;
+        const orderDateTime = erpMeta?.orderDate
+          ? toLocalUtcIso(erpMeta.orderDate.toString().trim(), shiftTime)
+          : order.orderDateTime;
+        return {
+          ...order,
+          routeScheduleTime: shift || order.routeScheduleTime || '',
+          earliestDeliveryDate:
+            earliestDeliveryDate || order.earliestDeliveryDate,
+          orderDate: orderDateTime || order.orderDate,
+          orderDateTime: orderDateTime || order.orderDateTime,
+        };
+      });
       const res = await createBulkTransportOrdersERP(enrichedOrdersPayload, {
         onProgress: createErpUploadOnProgress(setErpUploadProgress),
       });
@@ -3434,30 +3505,19 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
               : 'Transport orders created successfully. Open Transport Job for route planning.',
           severity: 'success',
         });
-        fetchTransportOrders();
+        setOrdersPageError('');
+        navigateToImportedDeliveryDate(erpMeta?.deliveryDate);
         handleModalCloseERP();
       } else {
-        setSnackbar({
-          open: true,
-          message: res?.message || 'Bulk transport order creation failed.',
-          severity: 'error',
-        });
+        await showErpImportFailure(
+          res?.message || 'Bulk transport order creation failed.'
+        );
       }
     } catch (error) {
       const status = error.response?.status;
 
       // 👇 Fallback after retries failed
       if ([502, 503, 504].includes(status)) {
-        // setSnackbar({
-        //   open: true,
-        //   message:
-        //     'Request is taking longer than expected. Please check Transport Job Page shortly.',
-        //   severity: 'warning',
-        // });
-
-        // Optional: try to sync UI with backend
-        // fetchTransportOrders();
-
         handleModalCloseERP();
         if (onNavigateToJob) {
           onNavigateToJob();
@@ -3465,12 +3525,12 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
         return;
       }
 
-      // Normal errors
       const message =
         error.response?.data?.message ||
+        error.message ||
         'Bulk transport order creation failed.';
 
-      setSnackbar({ open: true, message, severity: 'error' });
+      await showErpImportFailure(message);
     } finally {
       endErpUpload(setUploading, setErpUploadProgress);
     }
@@ -3552,6 +3612,7 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
   const handleModalCloseERP = () => {
     setModalOpenERP(false);
     setErpStep('preview');
+    setPackingHeaderState({ canSave: false, ordersPayload: [] });
     setUploading(false);
     setUploadStatus(null);
     setUploadMessage('');
@@ -3565,6 +3626,10 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
       departmentName: '',
       shiftName: '',
     });
+    setIsRouteAssignmentValid(false);
+    setIsValidatingRouteAssignment(false);
+    setRouteAssignmentValidationMessage('');
+    setRouteAssignmentValidationError('');
   };
 
   const handleSearch = (query) => {
@@ -3578,8 +3643,7 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
       else setLoading(true);
 
       const params = {
-        page: currentPage - 1,
-        size: pageSize,
+        // Do not pass page/size for front-end pagination
         sort: PAGINATION_DEFAULTS.SORT_ORDER,
         search: searchTerm?.trim() || undefined,
         status: selectedStatus,
@@ -3596,8 +3660,9 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
 
       const response = await searchTransportOrder(params, payload);
 
-      setTransportOrders(response.content || []);
-      setTotalItems(response.totalElements || 0);
+      const full = response.content || [];
+      setAllTransportOrders(full);
+      setTotalItems(full.length || response.totalElements || 0);
 
       // Clear selection when data changes (pagination, search, filter)
       setSelectedOrders([]);
@@ -3610,6 +3675,68 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
     } finally {
       if (isSearch) setSearchLoading(false);
       else setLoading(false);
+    }
+  };
+
+  // Client-side pagination: slice full results into current page
+  useEffect(() => {
+    const startIndex = (currentPage - 1) * pageSize;
+    const endIndex = startIndex + pageSize;
+    const pageItems = allTransportOrders.slice(startIndex, endIndex);
+    setTransportOrders(pageItems);
+  }, [allTransportOrders, currentPage, pageSize]);
+
+  const parseErpDateToLocal = (dateStr) => {
+    if (!dateStr) return null;
+    const s = String(dateStr).trim();
+    const ymd = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (ymd) {
+      const d = new Date(Number(ymd[1]), Number(ymd[2]) - 1, Number(ymd[3]));
+      return Number.isNaN(d.getTime()) ? null : d;
+    }
+    const d = new Date(s);
+    return Number.isNaN(d.getTime()) ? null : d;
+  };
+
+  /** Move date navigation to imported Production Date and refresh the orders list. */
+  const navigateToImportedDeliveryDate = (deliveryDateStr) => {
+    const target = parseErpDateToLocal(deliveryDateStr);
+    if (!target) {
+      fetchTransportOrders();
+      return;
+    }
+    target.setHours(0, 0, 0, 0);
+
+    const current =
+      dateRange instanceof Date
+        ? new Date(dateRange)
+        : dateRange
+          ? new Date(dateRange)
+          : new Date();
+    current.setHours(0, 0, 0, 0);
+
+    const dateChanged = current.getTime() !== target.getTime();
+    setDateRange(new Date(target.getTime()));
+
+    if (currentPage !== 1) {
+      setCurrentPage(1);
+    } else if (!dateChanged) {
+      fetchTransportOrders();
+    }
+  };
+
+  const showErpImportFailure = async (message) => {
+    const errorMessage =
+      (typeof message === 'string' && message.trim()) ||
+      'Bulk transport order creation failed.';
+    endErpUpload(setUploading, setErpUploadProgress);
+    handleModalCloseERP();
+    setOrdersPageError(errorMessage);
+    setSnackbar({ open: true, message: errorMessage, severity: 'error' });
+    try {
+      await fetchTransportOrders();
+    } catch (refreshError) {
+      console.error('Error refreshing transport orders after ERP failure:', refreshError);
     }
   };
 
@@ -3852,6 +3979,7 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
     const targetDate = formatDateForAPI(dateRange);
     if (!targetDate) return;
 
+    setShowDeleteTodayConfirm(false);
     setDeleteTodayLoading(true);
     try {
       const result = await deleteOrdersAndJobsByDate(targetDate);
@@ -3873,7 +4001,6 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
       });
     } finally {
       setDeleteTodayLoading(false);
-      setShowDeleteTodayConfirm(false);
     }
   };
 
@@ -3986,6 +4113,183 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
   };
 
   const currentStatuses = selectedTab === 0 ? orderStatuses : jobStatuses;
+
+  const modalCloseButtonSx = {
+    backgroundColor: themeColors?.primary || '#313131',
+    color: '#fff',
+    fontWeight: 600,
+    px: 2,
+    minWidth: 72,
+    '&:hover': {
+      backgroundColor: themeColors?.primaryDark || '#222',
+      color: '#fff',
+    },
+  };
+
+  const excelHasRowErrors =
+    previewData && previewData.length >= 2
+      ? previewData.slice(1).some((row) => {
+          const errors = row?.[row.length - 2];
+          return (
+            errors &&
+            typeof errors === 'object' &&
+            Object.keys(errors).length > 0
+          );
+        })
+      : false;
+
+  const erpHasMetaErrors =
+    erpMetaErrors && Object.keys(erpMetaErrors).length > 0;
+  const erpHasValidationErrors = excelHasRowErrors || erpHasMetaErrors;
+  const excelHasValidationErrors = excelHasRowErrors;
+
+  const handleExcelUploadBack = () => {
+    setPreviewData(null);
+    setTableData(null);
+    setUploadStatus(null);
+    setUploadMessage('');
+    setEditRowIdx(null);
+    setEditRowData([]);
+  };
+
+  const handleErpUploadBack = () => {
+    handleExcelUploadBack();
+    setErpMetaErrors({});
+    setErpMeta({
+      orderDate: '',
+      deliveryDate: '',
+      restaurantName: '',
+      departmentName: '',
+      shiftName: '',
+    });
+    setErpStep('preview');
+  };
+
+  const handlePackingStateChange = useCallback((state) => {
+    setPackingHeaderState(state);
+  }, []);
+
+  const renderImportModalHeaderActions = ({
+    showBack,
+    onBack,
+    primary,
+    onClose,
+  }) => (
+    <Box
+      sx={{
+        display: 'flex',
+        alignItems: 'center',
+        gap: 1,
+        flexWrap: 'wrap',
+        justifyContent: 'flex-end',
+      }}
+    >
+      {showBack && (
+        <Button
+          variant="outlined"
+          size="small"
+          onClick={onBack}
+          disabled={uploading}
+        >
+          Back
+        </Button>
+      )}
+      {primary && (
+        <LoadingButton
+          variant="contained"
+          size="small"
+          onClick={primary.onClick}
+          disabled={primary.disabled}
+          loading={primary.loading}
+          loadingText={primary.loadingText}
+          color={primary.color || 'primary'}
+          sx={primary.sx}
+        >
+          {primary.label}
+        </LoadingButton>
+      )}
+      <Button
+        size="small"
+        onClick={onClose}
+        disabled={uploading}
+        sx={modalCloseButtonSx}
+      >
+        Close
+      </Button>
+    </Box>
+  );
+
+  const excelModalHeaderActions = renderImportModalHeaderActions({
+    showBack: Boolean(tableData && tableData.length > 0),
+    onBack: handleExcelUploadBack,
+    onClose: handleModalClose,
+    primary:
+      tableData && tableData.length > 0
+        ? {
+            onClick: handleSendToBackend,
+            disabled:
+              !previewData ||
+              previewData.length < 2 ||
+              excelHasValidationErrors ||
+              editRowIdx !== null,
+            loading: uploading,
+            loadingText: 'Saving…',
+            color: excelHasValidationErrors ? 'error' : 'success',
+            label:
+              editRowIdx !== null
+                ? 'Save Row First'
+                : excelHasValidationErrors
+                  ? 'Fix Errors First'
+                  : 'Save All',
+          }
+        : null,
+  });
+
+  const erpModalHeaderActions = renderImportModalHeaderActions({
+    showBack:
+      erpStep === 'packing' ||
+      Boolean(tableData && tableData.length > 0),
+    onBack:
+      erpStep === 'packing'
+        ? () => setErpStep('preview')
+        : handleErpUploadBack,
+    onClose: handleModalCloseERP,
+    primary:
+      erpStep === 'packing'
+        ? {
+            onClick: () =>
+              handleSavePlannedOrders(packingHeaderState.ordersPayload),
+            disabled: !packingHeaderState.canSave,
+            loading: uploading,
+            loadingText: erpUploadProgress.message || 'Saving…',
+            sx: {
+              backgroundColor: themeColors?.primary,
+              '&:hover': {
+                backgroundColor: themeColors?.primaryDark || themeColors?.primary,
+              },
+            },
+            label: 'Save orders',
+          }
+        : tableData && tableData.length > 0
+          ? {
+              onClick: () => setErpStep('packing'),
+              disabled:
+                !previewData ||
+                previewData.length < 2 ||
+                erpHasValidationErrors ||
+                editRowIdx !== null,
+              loading: uploading,
+              loadingText: erpUploadProgress.message || 'Loading…',
+              color: erpHasValidationErrors ? 'error' : 'success',
+              label:
+                editRowIdx !== null
+                  ? 'Save Row First'
+                  : erpHasValidationErrors
+                    ? 'Fix Errors First'
+                    : 'Next',
+            }
+          : null,
+  });
 
   if (showForm) {
     return <OrderForm order={selectedItem} packageData={packageData} />;
@@ -4277,6 +4581,16 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
 
       {/* Filters, Search, and Action Buttons */}
 
+      {selectedTab === 0 && ordersPageError && (
+        <Alert
+          severity="error"
+          onClose={() => setOrdersPageError('')}
+          sx={{ mb: 2 }}
+        >
+          {ordersPageError}
+        </Alert>
+      )}
+
       {/* <Box flex={1} overflow="auto"> */}
       <TransportOrderPage
         onSelectedOrdersChange={handleSelectedOrdersChange}
@@ -4340,7 +4654,9 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
       <ConfirmationDialog
         visible={showDeleteTodayConfirm}
         onAccept={handleConfirmDeleteTodayOrders}
-        onReject={() => setShowDeleteTodayConfirm(false)}
+        onReject={() => {
+          if (!deleteTodayLoading) setShowDeleteTodayConfirm(false);
+        }}
         message={`Permanently delete all transport orders, jobs, route schedules, packages, and related data for ${formatDateDisplay(dateRange)}? This cannot be undone.`}
         header="Delete orders for date"
       />
@@ -4367,6 +4683,8 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
         open={modalOpen}
         onClose={handleModalClose}
         maxWidth={tableData ? 'md' : 'sm'}
+        hideActions
+        headerActions={excelModalHeaderActions}
       >
         <OrderExcelModal
           handleDownloadTemplate={handleDownloadTemplate}
@@ -4375,18 +4693,7 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
           uploadMessage={uploadMessage}
           uploading={uploading}
           tableData={tableData}
-          onBack={() => {
-            setPreviewData(null);
-            setTableData(null);
-            setUploadStatus(null);
-            setUploadMessage('');
-            setEditRowIdx(null);
-            setEditRowData([]);
-          }}
-          btnSx={{
-            backgroundColor: themeColors?.primary,
-            color: '#fff',
-          }}
+          hidePreviewBack
         >
           <OrderExcelTable
             previewData={previewData}
@@ -4402,6 +4709,7 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
             branchData={branchData}
             packageData={packageData}
             uploading={uploading}
+            hideFooterActions
           />
         </OrderExcelModal>
       </ModalView>
@@ -4410,12 +4718,18 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
         open={modalOpenERP}
         onClose={handleModalCloseERP}
         maxWidth={erpStep === 'packing' ? 'lg' : tableData ? 'md' : 'sm'}
-        title="Import Orders ERP"
+        title={
+          erpStep === 'packing'
+            ? 'Import Orders ERP — Packing'
+            : 'Import Orders ERP'
+        }
         paperSx={
           erpStep === 'packing'
             ? { minHeight: '70vh', maxHeight: '90vh' }
             : undefined
         }
+        hideActions
+        headerActions={erpModalHeaderActions}
         btnSx={{
           backgroundColor: themeColors?.primary,
           color: '#fff',
@@ -4437,6 +4751,8 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
             uploadProgressMessage={erpUploadProgress.message}
             uploadBatchIndex={erpUploadProgress.batchIndex}
             uploadBatchTotal={erpUploadProgress.batchTotal}
+            hideHeaderActions
+            onHeaderStateChange={handlePackingStateChange}
           />
         ) : (
           <OrderExcelErpModal
@@ -4448,6 +4764,16 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
             erpMeta={erpMeta}
             erpMetaErrors={erpMetaErrors}
             onErpMetaChange={handleErpMetaChange}
+            hidePreviewBack
+            isUploadDisabled={
+              isValidatingRouteAssignment || !isRouteAssignmentValid
+            }
+            isValidatingRouteAssignment={isValidatingRouteAssignment}
+            validationMessage={
+              routeAssignmentValidationError || routeAssignmentValidationMessage
+            }
+            validationError={Boolean(routeAssignmentValidationError)}
+            onAssignRoute={handleAssignRoute}
             onBack={() => {
               setPreviewData(null);
               setTableData(null);
@@ -4455,14 +4781,6 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
               setUploadMessage('');
               setEditRowIdx(null);
               setEditRowData([]);
-              setErpMetaErrors({});
-              setErpMeta({
-                orderDate: '',
-                deliveryDate: '',
-                restaurantName: '',
-                departmentName: '',
-                shiftName: '',
-              });
             }}
             btnSx={{
               backgroundColor: themeColors?.primary,
@@ -4489,6 +4807,7 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
               uploadProgressMessage={erpUploadProgress.message}
               uploadBatchIndex={erpUploadProgress.batchIndex}
               uploadBatchTotal={erpUploadProgress.batchTotal}
+              hideFooterActions
             />
           </OrderExcelErpModal>
         )}
@@ -4565,6 +4884,35 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
           }, {})}
         />
       </Box>
+
+      <Backdrop
+        open={deleteTodayLoading}
+        sx={{
+          zIndex: (theme) => theme.zIndex.modal + 2,
+          color: themeColors?.primary || '#053E7F',
+          backgroundColor: 'rgba(255, 255, 255, 0.72)',
+        }}
+      >
+        <Box
+          display="flex"
+          flexDirection="column"
+          alignItems="center"
+          gap={1.5}
+        >
+          <LoadingSpinner
+            variant="dotted-circle"
+            size={52}
+            color={themeColors?.primary || '#053E7F'}
+            showMessage={false}
+          />
+          <Typography variant="body1" fontWeight={600} color="text.primary">
+            Deleting orders for {formatDateDisplay(dateRange)}…
+          </Typography>
+          <Typography variant="body2" color="text.secondary">
+            Please wait until the process completes
+          </Typography>
+        </Box>
+      </Backdrop>
     </div>
   );
 };
