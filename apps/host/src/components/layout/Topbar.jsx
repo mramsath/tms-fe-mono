@@ -26,7 +26,7 @@ import List from '@mui/material/List';
 import ListItem from '@mui/material/ListItem';
 import ListItemText from '@mui/material/ListItemText';
 import CircularProgress from '@mui/material/CircularProgress';
-import { getTenantLogo } from '@tms/shared';
+import { getTenantLogo, getTenantColors, getMenuTabDisplayLabel } from '@tms/shared';
 import { useTheme } from '@mui/material/styles';
 import {
   getAllNotifications,
@@ -38,12 +38,12 @@ import {
   getUnreadMessageCount,
   markMessageAsRead,
 } from '../../services/MessageService';
-import { getTenantColors } from '@tms/shared';
 import MiscellaneousServicesOutlinedIcon from '@mui/icons-material/MiscellaneousServicesOutlined';
 import PeopleIcon from '@mui/icons-material/Groups';
 import SpaceDashboardOutlinedIcon from '@mui/icons-material/SpaceDashboardOutlined';
 import MyLocationIcon from '@mui/icons-material/MyLocation';
 import SensorsIcon from '@mui/icons-material/Sensors';
+import WarningAmberRoundedIcon from '@mui/icons-material/WarningAmberRounded';
 import Groups3Icon from '@mui/icons-material/Groups3';
 import WarehouseIcon from '@mui/icons-material/Warehouse';
 import AccountTreeOutlinedIcon from '@mui/icons-material/AccountTreeOutlined';
@@ -254,6 +254,17 @@ const Topbar = ({ activeTab, user, logoutItem, isMobile, userInfo }) => {
             sx={{ fontSize: '24px', color: tenantColors.primary }}
           />
         );
+      case 'Unassigned Branches':
+      case 'Unassigned Vehicles':
+      case 'Unassigned Drivers':
+      case 'unassigned-branches':
+      case 'unassigned-vehicles':
+      case 'unassigned-drivers':
+        return (
+          <WarningAmberRoundedIcon
+            sx={{ fontSize: '24px', color: tenantColors.primary }}
+          />
+        );
       case 'Drivers':
         return (
           <AirlineSeatReclineExtraOutlinedIcon
@@ -412,7 +423,7 @@ const Topbar = ({ activeTab, user, logoutItem, isMobile, userInfo }) => {
           }}
         >
           {tabIcon}
-          {activeTab}
+          {getMenuTabDisplayLabel(activeTab)}
         </Typography>
 
         {/* Icons */}
