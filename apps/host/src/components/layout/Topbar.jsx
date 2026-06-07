@@ -43,6 +43,7 @@ import MiscellaneousServicesOutlinedIcon from '@mui/icons-material/Miscellaneous
 import PeopleIcon from '@mui/icons-material/Groups';
 import SpaceDashboardOutlinedIcon from '@mui/icons-material/SpaceDashboardOutlined';
 import MyLocationIcon from '@mui/icons-material/MyLocation';
+import SensorsIcon from '@mui/icons-material/Sensors';
 import Groups3Icon from '@mui/icons-material/Groups3';
 import WarehouseIcon from '@mui/icons-material/Warehouse';
 import AccountTreeOutlinedIcon from '@mui/icons-material/AccountTreeOutlined';
@@ -238,6 +239,12 @@ const Topbar = ({ activeTab, user, logoutItem, isMobile, userInfo }) => {
       case 'Vehicle Tracking':
         return (
           <MyLocationIcon
+            sx={{ fontSize: '24px', color: tenantColors.primary }}
+          />
+        );
+      case 'Vehicle Monitoring':
+        return (
+          <SensorsIcon
             sx={{ fontSize: '24px', color: tenantColors.primary }}
           />
         );

@@ -15,10 +15,39 @@ import AirlineSeatReclineExtraOutlinedIcon from '@mui/icons-material/AirlineSeat
 import DashboardCustomizeIcon from '@mui/icons-material/DashboardCustomize';
 import MyLocationIcon from '@mui/icons-material/MyLocation';
 import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
+import { isRouteAllowed, isWialonMonitoringTenant } from '@tms/shared';
+import SensorsIcon from '@mui/icons-material/Sensors';
 import GpsFixedOutlinedIcon from '@mui/icons-material/GpsFixedOutlined';
-import { isRouteAllowed } from '@tms/shared';
 
 export const getMenuItems = (t, setActiveMenuItem, userInfo = {}) => {
+  const tenantId = userInfo?.tenantId;
+  const showWialonMonitoring = isWialonMonitoringTenant(tenantId);
+
+  const dashboardChildren = [
+    {
+      text: t('menu.dashboardOverview'),
+      icon: <SpaceDashboardOutlinedIcon />,
+      onClick: () => setActiveMenuItem(t('menu.dashboard')),
+      route: 'dashboard',
+    },
+    {
+      text: t('menu.vehicleTracking'),
+      icon: <MyLocationIcon />,
+      onClick: () => setActiveMenuItem(t('menu.vehicleTracking')),
+      route: 'vehicle-tracking',
+    },
+  ];
+
+  const vehicleChildren = [];
+  if (showWialonMonitoring) {
+    vehicleChildren.push({
+      text: t('menu.vehicleMonitoring'),
+      icon: <SensorsIcon />,
+      onClick: () => setActiveMenuItem(t('menu.vehicleMonitoring')),
+      route: 'vehicle-monitoring',
+    });
+  }
+
   // Build the full menu list first
   const allMenuItems = [
     {
@@ -26,20 +55,7 @@ export const getMenuItems = (t, setActiveMenuItem, userInfo = {}) => {
       icon: <SpaceDashboardOutlinedIcon />,
       onClick: () => setActiveMenuItem(t('menu.dashboard')),
       route: 'dashboard',
-      children: [
-        {
-          text: t('menu.dashboardOverview'),
-          icon: <SpaceDashboardOutlinedIcon />,
-          onClick: () => setActiveMenuItem(t('menu.dashboard')),
-          route: 'dashboard',
-        },
-        {
-          text: t('menu.vehicleTracking'),
-          icon: <MyLocationIcon />,
-          onClick: () => setActiveMenuItem(t('menu.vehicleTracking')),
-          route: 'vehicle-tracking',
-        },
-      ],
+      children: dashboardChildren,
     },
     // {
     //   text: t('menu.users'),
@@ -73,6 +89,7 @@ export const getMenuItems = (t, setActiveMenuItem, userInfo = {}) => {
       icon: <LocalShippingOutlinedIcon />,
       onClick: () => setActiveMenuItem(t('menu.vehicles')),
       route: 'vehicles',
+      ...(vehicleChildren.length > 0 ? { children: vehicleChildren } : {}),
     },
     {
       text: t('menu.drivers'),
@@ -251,7 +268,6 @@ export const getMenuItems = (t, setActiveMenuItem, userInfo = {}) => {
 
   // Get user's tenant ID and role
   // Only check for 'standard' role if explicitly present, no fallback
-  const tenantId = userInfo?.tenantId;
   const foundRole = userInfo?.roles?.find((role) =>
     ['admin', 'superadmin', 'standard'].includes(role?.toLowerCase?.())
   );
