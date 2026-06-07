@@ -2,16 +2,11 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Badge,
   Button,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
   IconButton,
   ListItemButton,
   Menu,
   List,
   ListItem,
-  ListItemText,
   Typography,
   CircularProgress,
   Box,
@@ -22,6 +17,15 @@ import {
   websocketService,
   adminWebsocketService,
 } from '../../services/websocketService';
+import { getTenantColors } from '@tms/shared';
+import {
+  formatNotificationSummaryLine,
+  getNotificationBellItemSx,
+  getNotificationBellTypeLabelSx,
+  getNotificationColors,
+  getNotificationLabel,
+  parseNotificationSummaryParts,
+} from '../notifications/notificationTheme';
 import {
   getAllNotifications,
   getUnreadNotificationCount,
@@ -35,30 +39,29 @@ import {
   formatPersistentNotification,
   getAdminWsUrl,
   getCoreWsUrl,
+  isFactoryExitPayload,
   isPersistentNotificationPayload,
+  mergeNotificationLists,
   normalizeCoreNotification,
   notificationBelongsToUser,
   notificationEventKey,
 } from '../../utils/notificationWebSocketUtils';
 
 const NotificationBell = ({ userInfo }) => {
+  const tenantColors = getTenantColors(userInfo?.tenantId);
   const [notifications, setNotifications] = useState([]);
   const [notificationCount, setNotificationCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [anchorEl, setAnchorEl] = useState(null);
-  const [etaDialogOpen, setEtaDialogOpen] = useState(false);
-  const [etaInfo, setEtaInfo] = useState({
-    jobId: '',
-    routeName: '',
-    etaMinutes: null,
-    message: '',
-  });
   const [page, setPage] = useState(0);
   const [pageSize] = useState(10);
   const [hasMore, setHasMore] = useState(true);
   const seenEventKeysRef = useRef(new Set());
   const handleIncomingNotificationRef = useRef(null);
+  const lastUnreadCountRef = useRef(0);
+
+  const POLL_MS = 10000;
 
   const adminWsUrl = getAdminWsUrl();
   const coreWsUrl = getCoreWsUrl();
@@ -67,8 +70,10 @@ const NotificationBell = ({ userInfo }) => {
     try {
       const count = await getUnreadNotificationCount();
       setNotificationCount(count);
+      return count;
     } catch (err) {
       console.error('Failed to fetch unread notification count:', err);
+      return null;
     }
   }, []);
 
@@ -90,7 +95,7 @@ const NotificationBell = ({ userInfo }) => {
         );
 
         setNotifications((prev) =>
-          append ? [...prev, ...dedupeFactoryExitNotifications([...prev, ...formatted])] : formatted
+          append ? mergeNotificationLists(prev, formatted) : formatted
         );
         setHasMore(data.length === pageSize);
       } catch (err) {
@@ -109,57 +114,62 @@ const NotificationBell = ({ userInfo }) => {
         return;
       }
       const formatted = formatPersistentNotification(payload);
+      let added = false;
 
       setNotifications((prev) => {
         if (prev.some((n) => n.id === formatted.id)) {
           return prev;
         }
+        added = true;
         return [formatted, ...prev];
       });
 
-      fetchUnreadCount();
+      if (added && !formatted.isRead) {
+        setNotificationCount((prev) => prev + 1);
+        fetchUnreadCount();
+      }
     },
     [fetchUnreadCount, userInfo]
   );
 
-  const handleCoreArrivalNotification = useCallback((payload) => {
-    const normalized = normalizeCoreNotification(payload);
-    if (!normalized) {
-      return;
-    }
-
-    if (normalized.showEtaDialog) {
-      setEtaInfo({
-        jobId: normalized.jobId,
-        routeName: normalized.routeName || '',
-        etaMinutes: normalized.etaMinutes,
-        message: normalized.message,
-      });
-      setEtaDialogOpen(true);
-    }
-
-    setNotifications((prev) => {
-      if (prev.some((n) => n.id === normalized.ephemeralId)) {
-        return prev;
+  const handleCoreArrivalNotification = useCallback(
+    (payload) => {
+      const normalized = normalizeCoreNotification(payload);
+      if (!normalized) {
+        if (isFactoryExitPayload(payload)) {
+          setNotificationCount((prev) => prev + 1);
+          fetchUnreadCount();
+        }
+        return;
       }
-      return [
-        {
-          id: normalized.ephemeralId,
-          type: normalized.kind,
-          title: normalized.title,
-          message: normalized.message,
-          createdAt: new Date(),
-          isRead: false,
-        },
-        ...prev,
-      ];
-    });
 
-    setNotificationCount((prev) => prev + 1);
-    getUnreadNotificationCount()
-      .then((count) => setNotificationCount((prev) => Math.max(prev, count)))
-      .catch(() => {});
-  }, []);
+      setNotifications((prev) => {
+        if (prev.some((n) => n.id === normalized.ephemeralId)) {
+          return prev;
+        }
+        return [
+          {
+            id: normalized.ephemeralId,
+            type: normalized.kind,
+            title: formatNotificationSummaryLine({
+              type: normalized.kind,
+              title: normalized.title,
+              message: normalized.message,
+            }),
+            message: normalized.message,
+            createdAt: new Date(),
+            isRead: false,
+            ephemeral: true,
+          },
+          ...prev,
+        ];
+      });
+
+      setNotificationCount((prev) => prev + 1);
+      fetchUnreadCount();
+    },
+    [fetchUnreadCount]
+  );
 
   const handleIncomingNotification = useCallback(
     (payload) => {
@@ -193,7 +203,11 @@ const NotificationBell = ({ userInfo }) => {
 
     setPage(0);
     fetchNotifications(0, false);
-    fetchUnreadCount();
+    fetchUnreadCount().then((count) => {
+      if (typeof count === 'number') {
+        lastUnreadCountRef.current = count;
+      }
+    });
   }, [userInfo?.email, fetchNotifications, fetchUnreadCount]);
 
   useEffect(() => {
@@ -205,6 +219,43 @@ const NotificationBell = ({ userInfo }) => {
     return () => window.removeEventListener('notifications:refresh', onRefresh);
   }, [fetchUnreadCount, fetchNotifications]);
 
+  // REST fallback when WebSocket is down or misses a message.
+  useEffect(() => {
+    if (!userInfo?.email) return undefined;
+
+    const syncFromApi = async () => {
+      try {
+        const count = await getUnreadNotificationCount();
+        setNotificationCount(count);
+
+        if (count > lastUnreadCountRef.current) {
+          const res = await getAllNotifications({
+            page: 0,
+            size: pageSize,
+            sort: 'createdAt,desc',
+          });
+          const data = res?.content || res?.data || [];
+          const formatted = dedupeFactoryExitNotifications(
+            data.map(formatPersistentNotification)
+          );
+          setNotifications((prev) => mergeNotificationLists(prev, formatted));
+        }
+
+        lastUnreadCountRef.current = count;
+
+        if (anchorEl) {
+          await fetchNotifications(0, false);
+        }
+      } catch (err) {
+        console.warn('[NotificationBell] poll failed', err);
+      }
+    };
+
+    syncFromApi();
+    const intervalId = window.setInterval(syncFromApi, POLL_MS);
+    return () => window.clearInterval(intervalId);
+  }, [userInfo?.email, anchorEl, fetchUnreadCount, fetchNotifications, pageSize]);
+
   useEffect(() => {
     if (!userInfo?.email) return;
 
@@ -215,14 +266,16 @@ const NotificationBell = ({ userInfo }) => {
       handleIncomingNotificationRef.current?.(payload);
     };
 
-    try {
+    const connectAdmin = () => {
       adminWebsocketService.connect(adminWsUrl, () => {
         console.log('Admin WS connected, subscribing:', adminTopics);
         adminTopics.forEach((topic) => {
           adminWebsocketService.subscribe(topic, onNotification);
         });
       });
+    };
 
+    const connectCore = () => {
       websocketService.connect(coreWsUrl, () => {
         console.log('Core WS connected, subscribing:', coreTopics);
         coreTopics.forEach((topic) => {
@@ -230,6 +283,11 @@ const NotificationBell = ({ userInfo }) => {
         });
         setLoading(false);
       });
+    };
+
+    try {
+      connectAdmin();
+      connectCore();
     } catch (e) {
       console.error(e);
       setError('Failed to connect to WebSocket');
@@ -250,18 +308,22 @@ const NotificationBell = ({ userInfo }) => {
     userInfo?.tenantId,
   ]);
 
+  const isEphemeralNotificationId = (id) =>
+    typeof id === 'string' &&
+    (id.startsWith('arrival_') ||
+      id.startsWith('branch_reached_') ||
+      id.startsWith('factory_exit_'));
+
   const handleNotificationSelect = async (notificationId) => {
-    if (
-      typeof notificationId === 'string' &&
-      (notificationId.startsWith('arrival_') ||
-        notificationId.startsWith('pre_arrival_') ||
-        notificationId.startsWith('branch_reached_') ||
-        notificationId.startsWith('factory_exit_'))
-    ) {
+    const target = notifications.find((n) => n.id === notificationId);
+    if (!target || target.isRead) {
+      return;
+    }
+
+    if (isEphemeralNotificationId(notificationId)) {
       setNotifications((prev) =>
         prev.map((n) => (n.id === notificationId ? { ...n, isRead: true } : n))
       );
-      setNotificationCount((prev) => Math.max(0, prev - 1));
       return;
     }
 
@@ -274,6 +336,8 @@ const NotificationBell = ({ userInfo }) => {
       await fetchUnreadCount();
     } catch (err) {
       console.error('Error marking notification as read:', err);
+      await fetchUnreadCount();
+      await fetchNotifications(0, false);
     }
   };
 
@@ -305,6 +369,11 @@ const NotificationBell = ({ userInfo }) => {
   };
 
   const handleClose = () => setAnchorEl(null);
+
+  const handleViewAll = () => {
+    handleClose();
+    window.setActiveTab?.('Notifications');
+  };
 
   const formatDateLabel = (date) => {
     const today = new Date();
@@ -425,75 +494,87 @@ const NotificationBell = ({ userInfo }) => {
                     {date}
                   </Typography>
 
-                  {items.map((n) => (
-                    <ListItem key={n.id} disablePadding>
+                  {items.map((n) => {
+                    const { main } = getNotificationColors(n, tenantColors);
+                    const parts = parseNotificationSummaryParts(n);
+                    const itemSx = getNotificationBellItemSx(n, tenantColors, n.isRead);
+                    return (
+                    <ListItem key={n.id} disablePadding sx={{ display: 'block' }}>
                       <ListItemButton
                         onClick={() => handleNotificationSelect(n.id)}
-                        sx={{
-                          backgroundColor: n.isRead ? 'inherit' : '#f0f8ff',
-                        }}
+                        sx={itemSx}
                       >
-                        <ListItemText
-                          primary={n.message}
-                          // secondary={n.message}
-                          primaryTypographyProps={{
-                            fontWeight: n.isRead ? 'normal' : 'bold',
-                            fontSize: '13px',
-                          }}
-                        />
-                        <Typography variant="caption" sx={{ ml: 1 }}>
+                        <Box sx={{ flex: 1, minWidth: 0, pr: 1 }}>
+                          <Box component="span" sx={getNotificationBellTypeLabelSx(n, tenantColors)}>
+                            {getNotificationLabel(n)}
+                          </Box>
+                          <Typography
+                            variant="body2"
+                            sx={{
+                              fontSize: '13px',
+                              lineHeight: 1.35,
+                              color: n.isRead ? 'text.secondary' : 'text.primary',
+                            }}
+                            noWrap
+                          >
+                            <Box component="span" sx={{ fontWeight: n.isRead ? 600 : 800, color: main }}>
+                              {parts.eventPart}
+                            </Box>
+                            {parts.vehiclePart && (
+                              <>
+                                <Box component="span" sx={{ color: 'text.disabled', mx: 0.5 }}>·</Box>
+                                <Box component="span" sx={{ fontWeight: 700 }}>{parts.vehiclePart}</Box>
+                              </>
+                            )}
+                            {parts.detailPart && (
+                              <>
+                                <Box component="span" sx={{ color: 'text.disabled', mx: 0.5 }}>·</Box>
+                                <Box component="span" sx={{ fontWeight: 600 }}>{parts.detailPart}</Box>
+                              </>
+                            )}
+                            {!parts.vehiclePart && !parts.detailPart && parts.line !== parts.eventPart && (
+                              <Box component="span" sx={{ fontWeight: n.isRead ? 500 : 700 }}>
+                                {parts.line}
+                              </Box>
+                            )}
+                          </Typography>
+                        </Box>
+                        <Typography
+                          variant="caption"
+                          sx={{ flexShrink: 0, color: 'text.secondary', alignSelf: 'flex-start', pt: 0.25 }}
+                        >
                           {formatTime(n.createdAt)}
                         </Typography>
                       </ListItemButton>
                     </ListItem>
-                  ))}
+                    );
+                  })}
                 </Box>
               ))
             )}
           </List>
         </Box>
 
-        {hasMore && (
-          <Box
-            sx={{
-              p: 1,
-              borderTop: '1px solid #ddd',
-              textAlign: 'center',
-              flexShrink: 0,
-            }}
-          >
+        <Box
+          sx={{
+            p: 1,
+            borderTop: '1px solid #ddd',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            flexShrink: 0,
+          }}
+        >
+          <Button size="small" onClick={handleViewAll}>
+            View all
+          </Button>
+          {hasMore && (
             <Button size="small" onClick={handleLoadMore} disabled={loading}>
               Load More
             </Button>
-          </Box>
-        )}
+          )}
+        </Box>
       </Menu>
-
-      <Dialog
-        open={etaDialogOpen}
-        onClose={() => setEtaDialogOpen(false)}
-        fullWidth
-        maxWidth="sm"
-      >
-        <DialogTitle>Vehicle arrival update</DialogTitle>
-        <DialogContent>
-          <Typography variant="body1" gutterBottom>
-            {etaInfo.routeName
-              ? `${etaInfo.routeName} route vehicle is arriving in ${etaInfo.etaMinutes} minutes.`
-              : `Vehicle is arriving in ${etaInfo.etaMinutes} minutes.`}
-          </Typography>
-          {etaInfo.message ? (
-            <Typography variant="body2" color="text.secondary">
-              {etaInfo.message}
-            </Typography>
-          ) : null}
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setEtaDialogOpen(false)} variant="contained">
-            OK
-          </Button>
-        </DialogActions>
-      </Dialog>
     </>
   );
 };

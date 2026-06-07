@@ -50,6 +50,9 @@ const ERP_META_FIELDS = [
   'shiftName',
 ];
 
+/** Hidden from ERP preview table — branch is derived from matrix column headers */
+const HIDDEN_ERP_TABLE_COLUMNS = ['branchName', 'departmentName'];
+
 // Field configuration for different input types — memoized outside component
 const buildFieldConfig = (masterData, branchData = [], packageData = []) => ({
   branchName: {
@@ -708,6 +711,7 @@ const OrderExcelErpTable = ({
   uploadProgressMessage = '',
   uploadBatchIndex = 0,
   uploadBatchTotal = 0,
+  hideFooterActions = false,
 }) => {
   // ✅ Memoize field config so it's not rebuilt on every render
   const fieldConfigCache = useMemo(
@@ -768,7 +772,12 @@ const OrderExcelErpTable = ({
     previewData && previewData.length >= 2 ? previewData.slice(1) : [];
 
   const visibleHeaders = useMemo(
-    () => headers.filter((header) => !ERP_META_FIELDS.includes(header)),
+    () =>
+      headers.filter(
+        (header) =>
+          !ERP_META_FIELDS.includes(header) &&
+          !HIDDEN_ERP_TABLE_COLUMNS.includes(header)
+      ),
     [headers]
   );
 
@@ -892,6 +901,7 @@ const OrderExcelErpTable = ({
           batchIndex={uploadBatchIndex}
           batchTotal={uploadBatchTotal}
         />
+      {!hideFooterActions && (
       <Box
         display="flex"
         justifyContent="space-between"
@@ -938,6 +948,14 @@ const OrderExcelErpTable = ({
             : 'Save All'}
         </LoadingButton>
       </Box>
+      )}
+      {hideFooterActions && hasValidationErrors && (
+        <Typography variant="body2" color="error" sx={{ fontStyle: 'italic' }}>
+          {hasAnyErrors
+            ? 'Please fix all validation errors before saving. Warnings can be ignored.'
+            : 'Please fix metadata validation errors before saving.'}
+        </Typography>
+      )}
       </Box>
     </Box>
   );

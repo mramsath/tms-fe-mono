@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import {
   Alert,
   Box,
@@ -29,6 +29,12 @@ const OrderExcelErpModal = ({
 
   onBack,
   btnSx,
+  hidePreviewBack = false,
+  isUploadDisabled = false,
+  isValidatingRouteAssignment = false,
+  validationMessage = '',
+  validationError = false,
+  onAssignRoute,
 }) => {
   // const [showTableOnly, setShowTableOnly] = useState(false);
 
@@ -44,21 +50,58 @@ const OrderExcelErpModal = ({
     if (typeof onBack === 'function') {
       onBack();
     }
-
-    setShowTableOnly(false);
   };
 
   return (
     <>
       {!hasTable && (
-        <ExcelUpload
-          handleFileUpload={handleFileUpload}
-          uploadStatus={uploadStatus}
-          uploadMessage={uploadMessage}
-          uploading={uploading}
-          btnSx={btnSx}
-          multiple={true}
-        />
+        <>
+          {(validationMessage || isValidatingRouteAssignment) && (
+            <Box mb={2} display="flex" gap={1} alignItems="center" flexWrap="wrap">
+              <Alert
+                severity={validationError ? 'error' : 'warning'}
+                sx={{ flex: 1, minWidth: 240 }}
+              >
+                {isValidatingRouteAssignment
+                  ? 'Validating route assignment...'
+                  : validationMessage}
+              </Alert>
+              {!validationError && validationMessage && onAssignRoute && (
+                <Button
+                  variant="contained"
+                  size="small"
+                  onClick={onAssignRoute}
+                >
+                  Assign Route
+                </Button>
+              )}
+            </Box>
+          )}
+
+          <Box
+            sx={{
+              position: 'relative',
+              borderRadius: 1,
+              backgroundColor: isUploadDisabled ? '#f5f5f5' : 'transparent',
+              opacity: isUploadDisabled ? 0.65 : 1,
+            }}
+          >
+            <Box
+              sx={{
+                pointerEvents: isUploadDisabled ? 'none' : 'auto',
+              }}
+            >
+              <ExcelUpload
+                handleFileUpload={handleFileUpload}
+                uploadStatus={uploadStatus}
+                uploadMessage={uploadMessage}
+                uploading={uploading}
+                btnSx={btnSx}
+                multiple={true}
+              />
+            </Box>
+          </Box>
+        </>
       )}
 
       {hasTable && (
@@ -82,9 +125,11 @@ const OrderExcelErpModal = ({
               Preview uploaded data
             </Typography>
 
-            <Button variant="outlined" size="small" onClick={handleBackClick}>
-              Back
-            </Button>
+            {!hidePreviewBack && (
+              <Button variant="outlined" size="small" onClick={handleBackClick}>
+                Back
+              </Button>
+            )}
           </Box>
 
           {tableData && tableData.length > 0 && (

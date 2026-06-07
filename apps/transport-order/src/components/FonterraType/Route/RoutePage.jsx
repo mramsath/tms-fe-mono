@@ -26,6 +26,7 @@ import RouteCard from './RouteCard';
 import RouteForm from './RouteForm';
 import RouteExcelModal from './RouteExcelModal';
 import RouteExcelTable from './RouteExcelTable';
+import UnassignedBranchesBanner from '../../common/UnassignedBranchesBanner';
 
 import { getTenantColors } from '@tms/shared';
 import DeleteForeverIcon from '@mui/icons-material/DeleteForever';
@@ -610,18 +611,16 @@ const handleExportRoutesCSV = () => {
           boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
           display: 'flex',
           alignItems: 'center',
-          justifyContent: 'space-between',
           gap: '12px',
           flexWrap: 'wrap',
         }}
       >
-        {/* Left Section: Status Filters */}
         <Box
           sx={{
             display: 'flex',
             alignItems: 'center',
             gap: '12px',
-            minWidth: 'fit-content',
+            flexShrink: 0,
           }}
         >
           <Box sx={{ minWidth: 120 }}>
@@ -644,13 +643,21 @@ const handleExportRoutesCSV = () => {
           </Box>
         </Box>
 
-        {/* Right Section: Action Buttons */}
+        <UnassignedBranchesBanner
+          variant="inline"
+          refreshToken={`${loading}-${totalItems}-${searchQuery}-${selectedStatus}`}
+        />
+
         <Box
           sx={{
             display: 'flex',
             alignItems: 'center',
             gap: '8px',
-            minWidth: 'fit-content',
+            flexShrink: 0,
+            flexWrap: 'wrap',
+            ml: { xs: 0, md: 'auto' },
+            width: { xs: '100%', md: 'auto' },
+            justifyContent: { xs: 'flex-start', md: 'flex-end' },
           }}
         >
           {/* <Calendar

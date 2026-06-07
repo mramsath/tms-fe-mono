@@ -1,10 +1,8 @@
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useEffect, useState, useRef, useCallback } from 'react';
 import { loadGoogleMapsAPI } from '../../../utils/googleMapsLoader';
 
 const GoogleMapComponent = ({
   onLocationSelect,
-  locations = [],
-  setLocations,
   selectedLocation,
   setSelectedLocation,
   query,
@@ -19,6 +17,44 @@ const GoogleMapComponent = ({
   const markerRef = useRef(null);
   const geofenceShapeRef = useRef(null);
   const [mapLoaded, setMapLoaded] = useState(false);
+  const lastGeocodedRef = useRef({ lat: null, lng: null });
+
+  const fetchAddress = useCallback((lat, lng) => {
+    if (!window.google || !window.google.maps) return;
+
+    lastGeocodedRef.current = { lat, lng };
+
+    const geocoder = new window.google.maps.Geocoder();
+    geocoder.geocode({ location: { lat, lng } }, (results, status) => {
+      if (status === 'OK' && results[0]) {
+        const address = results[0].formatted_address;
+        const addrComp = results[0].address_components || [];
+        const get = (type) => {
+          const comp = addrComp.find((c) => c.types.includes(type));
+          return comp ? comp.long_name : '';
+        };
+        const newLoc = {
+          address,
+          street: get('route'),
+          area: get('sublocality') || get('locality'),
+          city: get('locality') || get('administrative_area_level_2'),
+          state: get('administrative_area_level_1'),
+          province: get('administrative_area_level_1'),
+          postalCode: get('postal_code'),
+          country: get('country'),
+          lat,
+          lng,
+          latitude: lat,
+          longitude: lng,
+        };
+        if (setSelectedLocation) setSelectedLocation(newLoc);
+        if (setQuery) setQuery(address);
+        if (onLocationSelect) onLocationSelect(newLoc);
+      } else {
+        console.error('Reverse geocoding failed with status:', status);
+      }
+    });
+  }, [onLocationSelect, setQuery, setSelectedLocation]);
 
   // Initialize map
   useEffect(() => {
@@ -102,39 +138,6 @@ const GoogleMapComponent = ({
         console.error('Failed to load Google Maps API:', error);
       });
 
-    function fetchAddress(lat, lng, placeObj) {
-      if (!window.google || !window.google.maps) return;
-      
-      const geocoder = new window.google.maps.Geocoder();
-      geocoder.geocode({ location: { lat, lng } }, (results, status) => {
-        if (status === 'OK' && results[0]) {
-          const address = results[0].formatted_address;
-          const addrComp = results[0].address_components || [];
-          const get = (type) => {
-            const comp = addrComp.find((c) => c.types.includes(type));
-            return comp ? comp.long_name : '';
-          };
-          const newLoc = {
-            address,
-            street: get('route'),
-            area: get('sublocality') || get('locality'),
-            city: get('locality') || get('administrative_area_level_2'),
-            state: get('administrative_area_level_1'),
-            province: get('administrative_area_level_1'),
-            postalCode: get('postal_code'),
-            country: get('country'),
-            lat,
-            lng,
-            latitude: lat,
-            longitude: lng,
-          };
-          setSelectedLocation && setSelectedLocation(newLoc);
-          setQuery && setQuery(address);
-          onLocationSelect && onLocationSelect(newLoc);
-        }
-      });
-    }
-
     // Cleanup
     return () => {
       isMounted = false;
@@ -148,6 +151,38 @@ const GoogleMapComponent = ({
       }
     };
   }, []);
+
+  useEffect(() => {
+    if (!mapLoaded || !mapInstance.current || !markerRef.current || !selectedLocation) {
+      return;
+    }
+
+    const lat = selectedLocation.lat ?? selectedLocation.latitude;
+    const lng = selectedLocation.lng ?? selectedLocation.longitude;
+
+    if (lat == null || lng == null) {
+      return;
+    }
+
+    const position = { lat, lng };
+    mapInstance.current.setCenter(position);
+    markerRef.current.setPosition(position);
+    markerRef.current.setVisible(true);
+
+    const isCoordsChanged =
+      Math.abs((lastGeocodedRef.current.lat || 0) - lat) > 0.00001 ||
+      Math.abs((lastGeocodedRef.current.lng || 0) - lng) > 0.00001;
+
+    const hasAddress = !!(selectedLocation.address || selectedLocation.street);
+
+    if (isCoordsChanged) {
+      if (hasAddress && !selectedLocation.isGeofenceSelect) {
+        lastGeocodedRef.current = { lat, lng };
+      } else {
+        fetchAddress(lat, lng);
+      }
+    }
+  }, [mapLoaded, selectedLocation]);
 
   // Geofence rendering effect
   useEffect(() => {

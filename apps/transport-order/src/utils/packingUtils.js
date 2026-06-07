@@ -145,7 +145,9 @@ export const planPackingFromImportedRows = (
   });
 
   validRows.forEach((row) => {
-    const orderKey = `${row.branchName || ''}_${row.deliveryDateFrom || ''}`;
+    const resolvedDeliveryDate =
+      row.deliveryDateFrom || row.deliveryDate || row.earliestDeliveryDate || '';
+    const orderKey = `${row.branchName || ''}_${resolvedDeliveryDate}`;
 
     const productId = getProductIdByName(row.productName, masterData);
     const uomId =
@@ -218,6 +220,7 @@ export const planPackingFromImportedRows = (
         orderStatus: 'PENDING',
         earliestDeliveryDate:
           row.deliveryDateFrom ||
+          row.deliveryDate ||
           row.earliestDeliveryDate ||
           new Date().toISOString(),
         ...(row.deliveryDateTo || row.latestDeliveryDate
@@ -228,7 +231,7 @@ export const planPackingFromImportedRows = (
       displayByOrder[orderKey] = {
         orderKey,
         branchName: row.branchName || 'Unknown Branch',
-        deliveryDateFrom: row.deliveryDateFrom,
+        deliveryDateFrom: resolvedDeliveryDate,
         branchId: orderGroups[orderKey].branchId,
         byTypeKey: {},
       };
@@ -302,12 +305,20 @@ export const buildOrdersPayloadFromEditablePlan = (
 ) => {
   if (!initialOrdersPayload?.length || !editableByBranch?.length)
     return initialOrdersPayload ?? [];
+  const branchNameFromOrder = (order) =>
+    order.orderName?.replace(/^Order from /, '') || '';
+
+  const deliveryDatesMatch = (a, b) => {
+    if (!a && !b) return true;
+    if (a === b) return true;
+    return String(a).slice(0, 10) === String(b).slice(0, 10);
+  };
+
   return initialOrdersPayload.map((order) => {
-    const orderKey = `${order.orderName?.replace(/Order from /, '') || ''}_${
-      order.earliestDeliveryDate || ''
-    }`;
     const branchPlan = editableByBranch.find(
-      (b) => `${b.branchName || ''}_${b.deliveryDateFrom || ''}` === orderKey
+      (b) =>
+        b.branchName === branchNameFromOrder(order) &&
+        deliveryDatesMatch(b.deliveryDateFrom, order.earliestDeliveryDate)
     );
     if (!branchPlan?.byPackageType?.length) return order;
 

@@ -7,7 +7,7 @@ import {
 import BranchInfoList from './BranchInfoList';
 import ContactSection from './ContactSection';
 import AddressSection from './AddressSection';
-import { useBranchForm } from './useBranchForm';
+import { useBranchForm, extractCityFromName, extractProvinceFromName } from './useBranchForm';
 
 const BranchForm = ({ branches, onAddBranch, onDeleteBranch, onUpdateBranch }) => {
   const { t } = useTranslation('entity');
@@ -29,6 +29,8 @@ const BranchForm = ({ branches, onAddBranch, onDeleteBranch, onUpdateBranch }) =
     handleGeofenceChange,
     handleToggleAddNewGeofence,
     clearFormState,
+    geofences,
+    setGeofences,
   } = useBranchForm();
 
   // Local form state
@@ -83,15 +85,67 @@ const BranchForm = ({ branches, onAddBranch, onDeleteBranch, onUpdateBranch }) =
     }));
   };
 
-  const handleGeofenceSelect = (geofenceId) => {
-    // Update form state immediately
+  const handleGeofenceSelect = (geofenceValue) => {
+    let geofenceObj = null;
+    let geofenceId = '';
+
+    if (typeof geofenceValue === 'object' && geofenceValue !== null) {
+      geofenceObj = geofenceValue;
+      geofenceId = geofenceValue.id || geofenceValue.geofenceId || '';
+    } else {
+      geofenceId = geofenceValue ? Number(geofenceValue) : '';
+      geofenceObj = geofences.find(g => g.id === geofenceId || String(g.id) === String(geofenceId));
+    }
+
     setBranchForm(prev => ({
       ...prev,
-      branchGeofence: geofenceId || ''
+      branchGeofence: geofenceId
     }));
-    
-    // Call the shared hook's geofence change handler
-    return handleGeofenceChange(geofenceId);
+
+    if (geofenceObj) {
+      handleGeofenceChange(geofenceId, [geofenceObj]);
+
+      if (geofenceObj.geofencePoints && geofenceObj.geofencePoints.length > 0) {
+        const points = geofenceObj.geofencePoints
+          .map((p) => ({
+            latitude: p.latitude ?? p.lat ?? p[1],
+            longitude: p.longitude ?? p.lng ?? p[0],
+          }))
+          .filter((p) => p.latitude != null && p.longitude != null);
+
+        if (points.length > 0) {
+          const sum = points.reduce(
+            (acc, p) => {
+              acc.lat += Number(p.latitude);
+              acc.lng += Number(p.longitude);
+              return acc;
+            },
+            { lat: 0, lng: 0 }
+          );
+          const centroid = {
+            latitude: sum.lat / points.length,
+            longitude: sum.lng / points.length,
+          };
+
+          handleLocationSelect({
+            address: geofenceObj.name || geofenceObj.description || '',
+            area: geofenceObj.description || '',
+            city: geofenceObj.city || extractCityFromName(geofenceObj.name) || '',
+            province: geofenceObj.state || extractProvinceFromName(geofenceObj.name) || '',
+            country: geofenceObj.country || '',
+            postalCode: geofenceObj.postalCode || '',
+            lat: centroid.latitude,
+            lng: centroid.longitude,
+            latitude: centroid.latitude,
+            longitude: centroid.longitude,
+            geofence: geofenceId,
+            isGeofenceSelect: true,
+          });
+        }
+      }
+    } else {
+      handleGeofenceChange(geofenceId);
+    }
   };
 
   const clearBranchFields = () => {
@@ -258,12 +312,14 @@ const BranchForm = ({ branches, onAddBranch, onDeleteBranch, onUpdateBranch }) =
 
       <AddressSection
         formValues={{
-          addressLine1: branchForm.branchAddressLine1,
-          addressLine2: branchForm.branchAddressLine2,
-          country: branchForm.branchCountry,
-          city: branchForm.branchCity,
-          province: branchForm.branchProvince,
-          zipCode: branchForm.branchZipCode,
+          branchAddressLine1: branchForm.branchAddressLine1,
+          branchAddressLine2: branchForm.branchAddressLine2,
+          branchCountry: branchForm.branchCountry,
+          branchCity: branchForm.branchCity,
+          branchProvince: branchForm.branchProvince,
+          branchZipCode: branchForm.branchZipCode,
+          branchLatitude: branchForm.branchLatitude,
+          branchLongitude: branchForm.branchLongitude,
         }}
         onFormChange={handleFormChange}
         isShowMap={isShowMap}
@@ -279,6 +335,7 @@ const BranchForm = ({ branches, onAddBranch, onDeleteBranch, onUpdateBranch }) =
         addNewGeofence={addNewGeofence}
         onToggleAddNewGeofence={handleToggleAddNewGeofence}
         selectedGeofence={selectedGeofence}
+        setGeofences={setGeofences}
       />
 
       <ContactSection

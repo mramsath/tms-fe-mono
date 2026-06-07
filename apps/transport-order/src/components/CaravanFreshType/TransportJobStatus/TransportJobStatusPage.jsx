@@ -132,8 +132,26 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
   const [selectedVehicleId, setSelectedVehicleId] = useState('ALL');
   const [branches, setBranches] = useState([]);
   const [selectedBranchId, setSelectedBranchId] = useState('ALL');
+  const getInitialJobStatus = () => {
+    if (typeof window === 'undefined') return DEFAULT_JOB_STATUS;
+
+    try {
+      const origin = window.sessionStorage.getItem(
+        'tms_job_tracking_origin'
+      );
+      if (origin === 'planning') {
+        window.sessionStorage.removeItem('tms_job_tracking_origin');
+        return 'PLANNED';
+      }
+    } catch {
+      // ignore storage access issues
+    }
+
+    return DEFAULT_JOB_STATUS;
+  };
+
   const [selectedJobStatus, setSelectedJobStatus] =
-    useState(DEFAULT_JOB_STATUS); // PENDING, CANCELLED
+    useState(getInitialJobStatus); // PENDING, CANCELLED
   const [refreshing, setRefreshing] = useState(false);
   // Get tenant theme colors
   const themeColors = getTenantColors(userEmail);
@@ -141,9 +159,13 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
   // Date navigation state
   const [anchorEl, setAnchorEl] = useState(null);
   const openCalendar = Boolean(anchorEl);
-  const getRouteTimeSchedule = (date = new Date()) => {
-    const hour = date.getHours();
-    return hour < 12 ? 'MORNING' : 'EVENING';
+  // const getRouteTimeSchedule = (date = new Date()) => {
+  //   const hour = date.getHours();
+  //   return hour < 12 ? 'MORNING' : 'EVENING';
+  // };
+
+    const getRouteTimeSchedule = (date = new Date()) => {
+    return 'ALL';
   };
 
   // ✅ Lazy initialization (best practice)
@@ -184,7 +206,7 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
             .split('T')[0]; // YYYY-MM-DD
           body.filterFields.push({ key: 'jobDate', keyValue: jobDate });
         }
-        if (scheduleTime) {
+        if (scheduleTime && scheduleTime !== 'ALL') {
           body.filterFields.push({
             key: 'routeScheduleTime',
             keyValue: scheduleTime,
@@ -246,6 +268,11 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
           const deliveryPoints = Object.values(deliveryPointGroups);
           const totalDeliveryPoints = deliveryPoints.length;
 
+          const routeScheduleTime =
+            job.routeScheduleTime ||
+            orders.find((order) => order.routeScheduleTime)?.routeScheduleTime ||
+            'ALL';
+
           return {
             id: job.id,
             vehicle: job.vehicleRegistration || job.vehicleName || '-',
@@ -264,6 +291,7 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
             driver: { name: job.driverName || '', avatar: null },
             status: job.transportJobStatus || 'PENDING',
             routeType: 'Standard',
+            routeScheduleTime,
             transportOrders: orders,
             deliveryPoints: deliveryPoints, // Add delivery points for tooltip
             totalDeliveryPoints: totalDeliveryPoints, // Add delivery point count
@@ -334,9 +362,14 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
           }
         });
         // dedupe by id
-        const unique = allBranches.filter(
-          (b, i, self) => i === self.findIndex((x) => x.id === b.id)
-        );
+        const unique = allBranches
+          .filter((b, i, self) => i === self.findIndex((x) => x.id === b.id))
+          .sort((a, b) =>
+            a.branchName.localeCompare(b.branchName, undefined, {
+              numeric: true,
+              sensitivity: 'base',
+            })
+          );
         setBranches(unique);
       } catch (e) {
         console.error('Error fetching branches:', e);
@@ -557,12 +590,16 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
 
     // ✅ Job-level route schedule filter
     const routeMatches =
-      job.transportOrders?.some(
-        (order) => order.routeScheduleTime === scheduleTime
-      ) ?? false;
+      scheduleTime === 'ALL' ||
+      job.routeScheduleTime === scheduleTime ||
+      job.transportOrders?.some((order) => order.routeScheduleTime === scheduleTime) ||
+      false;
 
-    // Include job if it matches search query AND route schedule
-    return (matchesSearch || orderMatchesSearch) && routeMatches;
+    // Exclude PENDING status jobs from display
+    const isNotPending = job.status !== 'PENDING';
+
+    // Include job if it matches search query AND route schedule AND is not PENDING
+    return (matchesSearch || orderMatchesSearch) && routeMatches && isNotPending;
   });
 
   const hasPlannedJobs = transportJobs?.some((job) => job.status === 'PLANNED');
