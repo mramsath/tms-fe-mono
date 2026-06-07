@@ -435,6 +435,7 @@ const Dashboard = ({ userInfo }) => {
                     subtitle="Deliveries planned"
                     icon={<LocalShippingIcon />}
                     userEmail={userInfo?.email}
+                    onClick={() => window.setActiveTab?.('Job Planning')}
                   />
                   <Card
                     variant="hero"
