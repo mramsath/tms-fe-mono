@@ -1,0 +1,305 @@
+{
+  "success": true,
+  "lastUpdated": "2026-05-31T14:34:45Z",
+  "summary": {
+    "totalUnits": 6,
+    "online": 4,
+    "offline": 2,
+    "maintenanceOverdue": 3,
+    "activeAlerts": 6
+  },
+  "vehicles": [
+    {
+      "id": "WUN-001",
+      "unitName": "LN-4256",
+      "registrationPlate": "LN-4256",
+      "lastSeenAgo": "3 s ago",
+      "lastMessageAt": "2026-05-31T14:34:41Z",
+      "connectionStatus": "ONLINE",
+      "location": {
+        "address": "Aluthmawatha Road, Modara, Colombo, Sri Lanka",
+        "latitude": 6.9482,
+        "longitude": 79.8615
+      },
+      "speedKmh": 0,
+      "sensors": {
+        "temperatureC": 0.0,
+        "engine": "Off",
+        "power": "Main",
+        "fuelLevelLiters": 36.73
+      },
+      "connectivity": {
+        "deviceType": "Teltonika FMB125",
+        "phone": "+94701839459",
+        "uniqueId": "353201351825275"
+      },
+      "parameters": {
+        "event_io_id": 0,
+        "gsm": 5,
+        "hdop": 0.8,
+        "io_1": 0,
+        "io_16": 164333126,
+        "io_179": 0,
+        "io_181": 11,
+        "io_182": 8,
+        "io_200": 0,
+        "io_201": 461,
+        "io_202": 42,
+        "io_203": 0,
+        "io_204": 0,
+        "io_21": 5,
+        "io_210": 0,
+        "io_239": 1,
+        "io_240": 0,
+        "io_241": 41301,
+        "io_66": 25886,
+        "io_67": 4047,
+        "io_68": 0,
+        "io_69": 1,
+        "io_72": 0,
+        "io_73": 0,
+        "io_9": 86,
+        "mcc": 413,
+        "mnc": 1,
+        "pdop": 1.1,
+        "prior": 0,
+        "pwr_ext": 25.886,
+        "pwr_int": 4.047,
+        "total_io": 22
+      },
+      "maintenance": [
+        { "name": "Engine oil change", "unitType": "KM", "status": "OK", "kmLeft": 12897 },
+        { "name": "Gear Box & Diff Oil Change", "unitType": "KM", "status": "OK", "kmLeft": 13021 },
+        { "name": "Hub Grease 54000 KM", "unitType": "KM", "status": "OK", "kmLeft": 31021 },
+        { "name": "Insurance Ex Date", "unitType": "DAYS", "status": "OK", "daysLeft": 170 },
+        { "name": "Licence Ex Date", "unitType": "DAYS", "status": "OK", "daysLeft": 164 }
+      ],
+      "drivers": [
+        { "name": "Nimal Perera", "phone": "+94771234501", "licenseNo": "B-1234567" },
+        { "name": "Sunil Fernando", "phone": "+94772345602", "licenseNo": "B-7654321" }
+      ],
+      "alerts": [
+        { "id": "ALT-001", "type": "SENSOR", "severity": "LOW", "message": "Temperature at 0.00 °C — verify reefer unit" }
+      ]
+    },
+    {
+      "id": "WUN-002",
+      "unitName": "LN-3891",
+      "registrationPlate": "LN-3891",
+      "lastSeenAgo": "12 s ago",
+      "lastMessageAt": "2026-05-31T14:34:32Z",
+      "connectionStatus": "ONLINE",
+      "location": {
+        "address": "Negombo Road, Wattala, Sri Lanka",
+        "latitude": 7.0064,
+        "longitude": 79.8892
+      },
+      "speedKmh": 52,
+      "sensors": {
+        "temperatureC": 4.2,
+        "engine": "On",
+        "power": "Main",
+        "fuelLevelLiters": 28.15
+      },
+      "connectivity": {
+        "deviceType": "Teltonika FMB920",
+        "phone": "+94771234567",
+        "uniqueId": "353201351825276"
+      },
+      "parameters": {
+        "gsm": 4,
+        "hdop": 1.0,
+        "io_66": 27120,
+        "io_67": 4100,
+        "pwr_ext": 27.12,
+        "pwr_int": 4.1,
+        "total_io": 18
+      },
+      "maintenance": [
+        { "name": "Engine oil change", "unitType": "KM", "status": "DUE_SOON", "kmLeft": 890 },
+        { "name": "Gear Box & Diff Oil Change", "unitType": "KM", "status": "OK", "kmLeft": 4520 },
+        { "name": "Hub Grease 54000 KM", "unitType": "KM", "status": "OK", "kmLeft": 22100 },
+        { "name": "Insurance Ex Date", "unitType": "DAYS", "status": "OK", "daysLeft": 245 },
+        { "name": "Licence Ex Date", "unitType": "DAYS", "status": "DUE_SOON", "daysLeft": 14 }
+      ],
+      "drivers": [
+        { "name": "Kamal Silva", "phone": "+94773456703", "licenseNo": "B-3344556" }
+      ],
+      "alerts": []
+    },
+    {
+      "id": "WUN-003",
+      "unitName": "LN-5102",
+      "registrationPlate": "LN-5102",
+      "lastSeenAgo": "1 min ago",
+      "lastMessageAt": "2026-05-31T14:33:40Z",
+      "connectionStatus": "ONLINE",
+      "location": {
+        "address": "Kandy Road, Kadawatha, Sri Lanka",
+        "latitude": 7.0012,
+        "longitude": 79.9523
+      },
+      "speedKmh": 0,
+      "sensors": {
+        "temperatureC": -2.5,
+        "engine": "On",
+        "power": "Backup",
+        "fuelLevelLiters": 45.80
+      },
+      "connectivity": {
+        "deviceType": "Teltonika FMB125",
+        "phone": "+94777654321",
+        "uniqueId": "353201351825277"
+      },
+      "parameters": {
+        "gsm": 3,
+        "hdop": 1.2,
+        "io_66": 24900,
+        "pwr_ext": 24.9,
+        "total_io": 20
+      },
+      "maintenance": [
+        { "name": "Engine oil change", "unitType": "KM", "status": "OK", "kmLeft": 6200 },
+        { "name": "Gear Box & Diff Oil Change", "unitType": "KM", "status": "OK", "kmLeft": 8100 },
+        { "name": "Hub Grease 54000 KM", "unitType": "KM", "status": "OK", "kmLeft": 38500 },
+        { "name": "Insurance Ex Date", "unitType": "DAYS", "status": "OK", "daysLeft": 320 },
+        { "name": "Licence Ex Date", "unitType": "DAYS", "status": "OK", "daysLeft": 298 }
+      ],
+      "drivers": [
+        { "name": "Ruwan Jayawardena", "phone": "+94774567804", "licenseNo": "B-9988776" }
+      ],
+      "alerts": [
+        { "id": "ALT-003", "type": "SENSOR", "severity": "MEDIUM", "message": "Temperature below threshold (-2.5 °C)" },
+        { "id": "ALT-004", "type": "POWER", "severity": "LOW", "message": "Running on backup power" }
+      ]
+    },
+    {
+      "id": "WUN-004",
+      "unitName": "LN-2788",
+      "registrationPlate": "LN-2788",
+      "lastSeenAgo": "45 min ago",
+      "lastMessageAt": "2026-05-31T13:49:12Z",
+      "connectionStatus": "OFFLINE",
+      "location": {
+        "address": "Galle Road, Dehiwala, Sri Lanka",
+        "latitude": 6.8567,
+        "longitude": 79.8612
+      },
+      "speedKmh": 0,
+      "sensors": {
+        "temperatureC": null,
+        "engine": "Off",
+        "power": "Main",
+        "fuelLevelLiters": 12.40
+      },
+      "connectivity": {
+        "deviceType": "Teltonika FMB125",
+        "phone": "+94701112233",
+        "uniqueId": "353201351825278"
+      },
+      "parameters": {
+        "gsm": 0,
+        "hdop": null,
+        "total_io": 22
+      },
+      "maintenance": [
+        { "name": "Engine oil change", "unitType": "KM", "status": "OVERDUE", "kmLeft": 0, "kmOverdue": 1200 },
+        { "name": "Gear Box & Diff Oil Change", "unitType": "KM", "status": "DUE_SOON", "kmLeft": 450 },
+        { "name": "Hub Grease 54000 KM", "unitType": "KM", "status": "OK", "kmLeft": 18200 },
+        { "name": "Insurance Ex Date", "unitType": "DAYS", "status": "OVERDUE", "daysOverdue": 120 },
+        { "name": "Licence Ex Date", "unitType": "DAYS", "status": "OVERDUE", "daysOverdue": 45 }
+      ],
+      "drivers": [],
+      "alerts": [
+        { "id": "ALT-005", "type": "CONNECTIVITY", "severity": "HIGH", "message": "No signal for 45 minutes" },
+        { "id": "ALT-006", "type": "MAINTENANCE", "severity": "MEDIUM", "message": "Insurance 120 days overdue" }
+      ]
+    },
+    {
+      "id": "WUN-005",
+      "unitName": "LN-6610",
+      "registrationPlate": "LN-6610",
+      "lastSeenAgo": "8 s ago",
+      "lastMessageAt": "2026-05-31T14:34:37Z",
+      "connectionStatus": "ONLINE",
+      "location": {
+        "address": "Baseline Road, Nugegoda, Sri Lanka",
+        "latitude": 6.8649,
+        "longitude": 79.8997
+      },
+      "speedKmh": 35,
+      "sensors": {
+        "temperatureC": 3.8,
+        "engine": "On",
+        "power": "Main",
+        "fuelLevelLiters": 62.10
+      },
+      "connectivity": {
+        "deviceType": "Teltonika FMB140",
+        "phone": "+94704455667",
+        "uniqueId": "353201351825279"
+      },
+      "parameters": {
+        "gsm": 5,
+        "hdop": 0.7,
+        "io_66": 26500,
+        "pwr_ext": 26.5,
+        "total_io": 24
+      },
+      "maintenance": [
+        { "name": "Engine oil change", "unitType": "KM", "status": "OK", "kmLeft": 9400 },
+        { "name": "Gear Box & Diff Oil Change", "unitType": "KM", "status": "OK", "kmLeft": 11200 },
+        { "name": "Hub Grease 54000 KM", "unitType": "KM", "status": "OK", "kmLeft": 42800 },
+        { "name": "Insurance Ex Date", "unitType": "DAYS", "status": "OK", "daysLeft": 410 },
+        { "name": "Licence Ex Date", "unitType": "DAYS", "status": "OK", "daysLeft": 395 }
+      ],
+      "drivers": [
+        { "name": "Ajith Kumara", "phone": "+94775678905", "licenseNo": "B-1122334" },
+        { "name": "Lasith Malinga", "phone": "+94776789016", "licenseNo": "B-5566778" }
+      ],
+      "alerts": []
+    },
+    {
+      "id": "WUN-006",
+      "unitName": "LN-9023",
+      "registrationPlate": "LN-9023",
+      "lastSeenAgo": "2 hr ago",
+      "lastMessageAt": "2026-05-31T12:30:00Z",
+      "connectionStatus": "OFFLINE",
+      "location": {
+        "address": "Malabe Road, Malabe, Sri Lanka",
+        "latitude": 6.9271,
+        "longitude": 79.9581
+      },
+      "speedKmh": 0,
+      "sensors": {
+        "temperatureC": 8.0,
+        "engine": "Off",
+        "power": "Main",
+        "fuelLevelLiters": 5.20
+      },
+      "connectivity": {
+        "deviceType": "Teltonika FMB125",
+        "phone": "+94708899001",
+        "uniqueId": "353201351825280"
+      },
+      "parameters": {
+        "gsm": 1,
+        "total_io": 22
+      },
+      "maintenance": [
+        { "name": "Engine oil change", "unitType": "KM", "status": "OK", "kmLeft": 5100 },
+        { "name": "Gear Box & Diff Oil Change", "unitType": "KM", "status": "OK", "kmLeft": 7800 },
+        { "name": "Hub Grease 54000 KM", "unitType": "KM", "status": "OK", "kmLeft": 29500 },
+        { "name": "Insurance Ex Date", "unitType": "DAYS", "status": "OK", "daysLeft": 88 },
+        { "name": "Licence Ex Date", "unitType": "DAYS", "status": "OK", "daysLeft": 92 }
+      ],
+      "drivers": [
+        { "name": "Dinesh Priyantha", "phone": "+94777890127", "licenseNo": "B-8899001" }
+      ],
+      "alerts": [
+        { "id": "ALT-007", "type": "FUEL", "severity": "HIGH", "message": "Fuel level critically low (5.2 l)" }
+      ]
+    }
+  ]
+}
