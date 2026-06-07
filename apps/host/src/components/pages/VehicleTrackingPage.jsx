@@ -22,6 +22,8 @@ import {
   mergeFleetStatusIntoVehicles,
   hydrateFleetGpsLocations,
   FLEET_STATUS_POLL_MS,
+  getVehicleTransportJobDetails,
+  summarizeOrdersByStatus,
 } from '../../services/VehicleTrackingService';
 import { getTenantColors, PageLoader } from '@tms/shared';
 import { getTrackingTypography } from '../vehicle-tracking/vehicleTrackingTheme';
@@ -31,7 +33,7 @@ const VehicleDetailPanel = lazy(() => import('../vehicle-tracking/VehicleDetailP
 const SIDEBAR_WIDTH = 240;
 const DETAIL_PANEL_WIDTH = 340;
 const LIST_ZOOM_LEVEL = 15;
-const SELECTED_VEHICLE_LIVE_POLL_MS = 2000;
+const SELECTED_VEHICLE_LIVE_POLL_MS = 10000;
 
 const VehicleTrackingPage = ({ userInfo }) => {
   const tenantColors = getTenantColors(userInfo?.tenantId);
@@ -51,6 +53,14 @@ const VehicleTrackingPage = ({ userInfo }) => {
   const [liveGpsLoading, setLiveGpsLoading] = useState(false);
   const [liveGpsError, setLiveGpsError] = useState(null);
   const [fleetGpsLoading, setFleetGpsLoading] = useState(false);
+  const [vehicleOrders, setVehicleOrders] = useState([]);
+  const [vehicleJobMeta, setVehicleJobMeta] = useState({
+    routeName: null,
+    jobStatus: null,
+    driverName: null,
+  });
+  const [ordersLoading, setOrdersLoading] = useState(false);
+  const [ordersError, setOrdersError] = useState(null);
 
   const liveTrackVehicleId = detailVehicleId ?? listFocusedVehicleId;
 
@@ -242,7 +252,76 @@ const VehicleTrackingPage = ({ userInfo }) => {
     };
   }, [liveTrackVehicleId, zoomTargetVehicleId]);
 
-  const detailVehicle = vehicles.find((v) => v.id === detailVehicleId) || null;
+  const detailVehicleForJobs = useMemo(
+    () => vehicles.find((entry) => entry.id === detailVehicleId) || null,
+    [vehicles, detailVehicleId]
+  );
+
+  useEffect(() => {
+    if (!detailVehicleForJobs) {
+      setVehicleOrders([]);
+      setVehicleJobMeta({ routeName: null, jobStatus: null, driverName: null });
+      setOrdersLoading(false);
+      setOrdersError(null);
+      return undefined;
+    }
+
+    let cancelled = false;
+
+    const loadVehicleJobDetails = async () => {
+      setOrdersLoading(true);
+      setOrdersError(null);
+
+      try {
+        const details = await getVehicleTransportJobDetails(detailVehicleForJobs);
+        if (cancelled) return;
+
+        setVehicleOrders(details.orders || []);
+        setVehicleJobMeta({
+          routeName: details.routeName,
+          jobStatus: details.jobStatus,
+          driverName: details.driverName,
+        });
+      } catch (err) {
+        if (cancelled) return;
+        console.warn('[VehicleTracking] transport job details failed', err);
+        setVehicleOrders([]);
+        setVehicleJobMeta({ routeName: null, jobStatus: null, driverName: null });
+        setOrdersError(
+          err?.response?.data?.message ||
+            err?.message ||
+            'Unable to load transport orders for this vehicle.'
+        );
+      } finally {
+        if (!cancelled) {
+          setOrdersLoading(false);
+        }
+      }
+    };
+
+    loadVehicleJobDetails();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [detailVehicleForJobs?.id]);
+
+  const detailVehicle = detailVehicleForJobs;
+  const detailVehicleWithOrders = detailVehicle
+    ? {
+        ...detailVehicle,
+        driver: {
+          ...(detailVehicle.driver || {}),
+          name:
+            detailVehicle.driver?.name ||
+            vehicleJobMeta.driverName ||
+            'Unassigned',
+        },
+        orders: vehicleOrders,
+        routeName: vehicleJobMeta.routeName,
+        transportJobStatus: vehicleJobMeta.jobStatus,
+      }
+    : null;
   const isDetailOpen = Boolean(detailVehicleId);
 
   const filteredVehicles = useMemo(() => {
@@ -269,6 +348,11 @@ const VehicleTrackingPage = ({ userInfo }) => {
     Boolean(detailVehicleId) &&
     Boolean(liveGpsError) &&
     (detailVehicle?.gps?.latitude == null || detailVehicle?.gps?.longitude == null);
+
+  const selectedOrderSummary = useMemo(
+    () => summarizeOrdersByStatus(vehicleOrders),
+    [vehicleOrders]
+  );
 
   if (loading) {
     return (
@@ -447,6 +531,9 @@ const VehicleTrackingPage = ({ userInfo }) => {
                 userEmail={userInfo?.email}
                 waitingForGps={waitingForGps}
                 gpsError={showGpsError ? liveGpsError : null}
+                ordersLoading={ordersLoading}
+                ordersError={ordersError}
+                selectedOrderSummary={selectedOrderSummary}
               />
             </Box>
 
@@ -489,11 +576,13 @@ const VehicleTrackingPage = ({ userInfo }) => {
                     }
                   >
                     <VehicleDetailPanel
-                      vehicle={detailVehicle}
+                      vehicle={detailVehicleWithOrders}
                       onClose={handleCloseDetail}
                       userEmail={userInfo?.email}
                       gpsLoading={waitingForGps}
                       gpsError={showGpsError ? liveGpsError : null}
+                      ordersLoading={ordersLoading}
+                      ordersError={ordersError}
                     />
                   </Suspense>
                 )}
@@ -512,11 +601,13 @@ const VehicleTrackingPage = ({ userInfo }) => {
                     }
                   >
                     <VehicleDetailPanel
-                      vehicle={detailVehicle}
+                      vehicle={detailVehicleWithOrders}
                       onClose={handleCloseDetail}
                       userEmail={userInfo?.email}
                       gpsLoading={waitingForGps}
                       gpsError={showGpsError ? liveGpsError : null}
+                      ordersLoading={ordersLoading}
+                      ordersError={ordersError}
                     />
                   </Suspense>
                 )}
