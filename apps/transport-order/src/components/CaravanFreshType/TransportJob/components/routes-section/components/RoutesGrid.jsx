@@ -110,24 +110,17 @@ const RoutesGrid = ({
               minWidth: 0,
               alignSelf: 'start',
               width: '100%',
-              // Slightly wider when expanded: 2 tracks from sm up (not full row); xs stays one track
-              gridColumn: isExpanded
-                ? {
-                    xs: 'auto',
-                    sm: 'span 2',
-                    md: 'span 2',
-                    lg: 'span 2',
-                  }
-                : 'auto',
+              maxWidth: '100%',
+              gridColumn: 'auto',
               transition: (theme) =>
                 theme.transitions.create(['transform', 'opacity', 'filter'], {
                   duration: 400,
                   easing: theme.transitions.easing.easeInOut,
                 }),
-              transform: isPeerShrunk ? 'scale(0.94)' : 'scale(1)',
+              transform: isPeerShrunk ? 'scale(0.98)' : 'scale(1)',
               transformOrigin: 'top center',
-              opacity: isPeerShrunk ? 0.88 : 1,
-              filter: isPeerShrunk ? 'saturate(0.92)' : 'none',
+              opacity: isPeerShrunk ? 0.92 : 1,
+              filter: isPeerShrunk ? 'saturate(0.95)' : 'none',
               zIndex: isExpanded ? 2 : 1,
             }}
           >

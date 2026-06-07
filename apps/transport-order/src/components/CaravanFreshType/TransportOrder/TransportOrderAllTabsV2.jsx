@@ -3401,15 +3401,14 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
         setSnackbar({
           open: true,
           message: hasUpdates
-            ? 'Transport orders updated successfully!'
+            ? 'Transport orders updated successfully. Opening Job Planning…'
             : routeCount > 0
-              ? `Transport orders created and ${routeCount} route schedule(s) assigned. Open Transport Job to execute routes.`
-              : 'Transport orders created successfully. Open Transport Job for route planning.',
+              ? `Transport orders created and ${routeCount} route schedule(s) assigned. Opening Job Planning…`
+              : 'Transport orders created successfully. Opening Job Planning…',
           severity: 'success',
         });
         setOrdersPageError('');
-        navigateToImportedDeliveryDate(erpMeta?.deliveryDate);
-        handleModalCloseERP();
+        navigateToJobPlanningAfterErpImport();
       } else {
         await showErpImportFailure(
           res?.message ||
@@ -3501,13 +3500,12 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
           open: true,
           message:
             routeCount > 0
-              ? `Transport orders created and ${routeCount} route schedule(s) assigned. Open Transport Job to execute routes.`
-              : 'Transport orders created successfully. Open Transport Job for route planning.',
+              ? `Transport orders created and ${routeCount} route schedule(s) assigned. Opening Job Planning…`
+              : 'Transport orders created successfully. Opening Job Planning…',
           severity: 'success',
         });
         setOrdersPageError('');
-        navigateToImportedDeliveryDate(erpMeta?.deliveryDate);
-        handleModalCloseERP();
+        navigateToJobPlanningAfterErpImport();
       } else {
         await showErpImportFailure(
           res?.message || 'Bulk transport order creation failed.'
@@ -3516,12 +3514,14 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
     } catch (error) {
       const status = error.response?.status;
 
-      // 👇 Fallback after retries failed
+      // 👇 Fallback after retries failed — request may still have succeeded server-side
       if ([502, 503, 504].includes(status)) {
-        handleModalCloseERP();
-        if (onNavigateToJob) {
-          onNavigateToJob();
-        }
+        setSnackbar({
+          open: true,
+          message: 'Orders may have been saved. Opening Job Planning…',
+          severity: 'warning',
+        });
+        navigateToJobPlanningAfterErpImport();
         return;
       }
 
@@ -3686,42 +3686,16 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
     setTransportOrders(pageItems);
   }, [allTransportOrders, currentPage, pageSize]);
 
-  const parseErpDateToLocal = (dateStr) => {
-    if (!dateStr) return null;
-    const s = String(dateStr).trim();
-    const ymd = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
-    if (ymd) {
-      const d = new Date(Number(ymd[1]), Number(ymd[2]) - 1, Number(ymd[3]));
-      return Number.isNaN(d.getTime()) ? null : d;
-    }
-    const d = new Date(s);
-    return Number.isNaN(d.getTime()) ? null : d;
-  };
+  const navigateToJobPlanningAfterErpImport = () => {
+    handleModalCloseERP();
 
-  /** Move date navigation to imported Production Date and refresh the orders list. */
-  const navigateToImportedDeliveryDate = (deliveryDateStr) => {
-    const target = parseErpDateToLocal(deliveryDateStr);
-    if (!target) {
-      fetchTransportOrders();
+    if (onNavigateToJob) {
+      onNavigateToJob();
       return;
     }
-    target.setHours(0, 0, 0, 0);
 
-    const current =
-      dateRange instanceof Date
-        ? new Date(dateRange)
-        : dateRange
-          ? new Date(dateRange)
-          : new Date();
-    current.setHours(0, 0, 0, 0);
-
-    const dateChanged = current.getTime() !== target.getTime();
-    setDateRange(new Date(target.getTime()));
-
-    if (currentPage !== 1) {
-      setCurrentPage(1);
-    } else if (!dateChanged) {
-      fetchTransportOrders();
+    if (typeof window !== 'undefined' && window.setActiveTab) {
+      window.setActiveTab('Job Planning');
     }
   };
 
