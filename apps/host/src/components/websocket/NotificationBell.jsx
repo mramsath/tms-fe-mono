@@ -21,10 +21,9 @@ import { getTenantColors } from '@tms/shared';
 import {
   formatNotificationSummaryLine,
   getNotificationBellItemSx,
-  getNotificationBellTypeLabelSx,
-  getNotificationColors,
-  getNotificationLabel,
-  parseNotificationSummaryParts,
+  getNotificationMessageHighlightColors,
+  getNotificationTitlePreview,
+  parseNotificationMessagePreviewParts,
 } from '../notifications/notificationTheme';
 import {
   getAllNotifications,
@@ -417,8 +416,8 @@ const NotificationBell = ({ userInfo }) => {
         PaperProps={{
           elevation: 4,
           sx: {
-            width: 350,
-            height: 400,
+            width: 440,
+            height: 750,
             mt: 1.5,
             borderRadius: 2,
             display: 'flex',
@@ -495,8 +494,9 @@ const NotificationBell = ({ userInfo }) => {
                   </Typography>
 
                   {items.map((n) => {
-                    const { main } = getNotificationColors(n, tenantColors);
-                    const parts = parseNotificationSummaryParts(n);
+                    const titleText = getNotificationTitlePreview(n);
+                    const messageParts = parseNotificationMessagePreviewParts(n);
+                    const messageColors = getNotificationMessageHighlightColors(n.isRead);
                     const itemSx = getNotificationBellItemSx(n, tenantColors, n.isRead);
                     return (
                     <ListItem key={n.id} disablePadding sx={{ display: 'block' }}>
@@ -505,37 +505,64 @@ const NotificationBell = ({ userInfo }) => {
                         sx={itemSx}
                       >
                         <Box sx={{ flex: 1, minWidth: 0, pr: 1 }}>
-                        <Box component="span" sx={{ fontWeight: n.isRead ? 600 : 800, color: tenantColors.dark }}>
-                              {parts.eventPart}
-                          </Box>
                           <Typography
                             variant="body2"
                             sx={{
                               fontSize: '13px',
+                              fontWeight: n.isRead ? 600 : 800,
                               lineHeight: 1.35,
-                              color: n.isRead ? 'text.secondary' : 'text.primary',
+                              color: tenantColors.dark,
                             }}
                             noWrap
                           >
-                           
-                            {parts.vehiclePart && (
-                              <>
-                                <Box component="span" sx={{ color: 'text.disabled', mx: 0.5 }}>·</Box>
-                                <Box component="span" sx={{ fontWeight: 700 }}>{parts.vehiclePart}</Box>
-                              </>
-                            )}
-                            {parts.detailPart && (
-                              <>
-                                <Box component="span" sx={{ color: 'text.disabled', mx: 0.5 }}>·</Box>
-                                <Box component="span" sx={{ fontWeight: 600 }}>{parts.detailPart}</Box>
-                              </>
-                            )}
-                            {!parts.vehiclePart && !parts.detailPart && parts.line !== parts.eventPart && (
-                              <Box component="span" sx={{ fontWeight: n.isRead ? 500 : 700 }}>
-                                {parts.line}
-                              </Box>
-                            )}
+                            {titleText}
                           </Typography>
+                          {messageParts?.text && (
+                            <Typography
+                              variant="body2"
+                              sx={{
+                                fontSize: '12px',
+                                lineHeight: 1.35,
+                                mt: 0.25,
+                                color: n.isRead ? 'text.secondary' : 'text.primary',
+                              }}
+                              noWrap
+                            >
+                              {messageParts.vehiclePart ? (
+                                <>
+                                  <Box
+                                    component="span"
+                                    sx={{
+                                      fontWeight: 700,
+                                      color: messageColors.vehicle,
+                                    }}
+                                  >
+                                    {messageParts.vehiclePart}
+                                  </Box>
+                                  {messageParts.actionPart && (
+                                    <Box component="span" sx={{ fontWeight: 400 }}>
+                                      {' '}
+                                      {messageParts.actionPart}
+                                    </Box>
+                                  )}
+                                  {messageParts.locationPart && (
+                                    <Box
+                                      component="span"
+                                      sx={{
+                                        fontWeight: 700,
+                                        color: messageColors.location,
+                                      }}
+                                    >
+                                      {' '}
+                                      {messageParts.locationPart}
+                                    </Box>
+                                  )}
+                                </>
+                              ) : (
+                                messageParts.text
+                              )}
+                            </Typography>
+                          )}
                         </Box>
                         <Typography
                           variant="caption"

@@ -58,3 +58,5 @@ apps/*/.env
 apps/*/.env.*
 packages/*/.env
 packages/*/.env.*
+apps/*/env.*.template
+apps/*/env.template
