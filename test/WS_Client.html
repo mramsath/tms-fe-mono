@@ -1,0 +1,941 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>TMS WebSocket / STOMP tester</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #fff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --ok: #dcfce7;
+      --err: #fee2e2;
+      --warn: #fef3c7;
+      --accent: #1e40af;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      max-width: 1100px;
+      margin: 24px auto;
+      padding: 0 16px 32px;
+      background: var(--bg);
+      color: var(--text);
+    }
+    h1 { margin: 0 0 8px; font-size: 1.5rem; }
+    h2 { margin: 0 0 12px; font-size: 1rem; color: var(--muted); font-weight: 600; }
+    .hint { color: var(--muted); font-size: 14px; margin-bottom: 20px; line-height: 1.5; }
+    code { background: #e2e8f0; padding: 2px 6px; border-radius: 4px; font-size: 13px; }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 800px) { .grid { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    label {
+      display: block;
+      margin-top: 10px;
+      font-weight: 600;
+      font-size: 13px;
+    }
+    label:first-child { margin-top: 0; }
+    input, select, textarea {
+      width: 100%;
+      padding: 8px 10px;
+      margin-top: 4px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font: inherit;
+    }
+    textarea { resize: vertical; font-family: ui-monospace, monospace; font-size: 12px; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
+    button {
+      padding: 8px 14px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #fff;
+      cursor: pointer;
+      font: inherit;
+      font-size: 13px;
+    }
+    button:hover { background: #f1f5f9; }
+    button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+    button.primary:hover { background: #1d4ed8; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    button.danger { color: #b91c1c; border-color: #fecaca; }
+    #status {
+      padding: 10px 14px;
+      border-radius: 8px;
+      margin-bottom: 16px;
+      background: #f1f5f9;
+      font-size: 14px;
+      border: 1px solid var(--border);
+    }
+    #status.ok { background: var(--ok); border-color: #86efac; }
+    #status.err { background: var(--err); border-color: #fca5a5; }
+    #status.warn { background: var(--warn); border-color: #fcd34d; }
+    .stats {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .stats strong { color: var(--text); }
+    #log {
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 12px;
+      min-height: 360px;
+      max-height: 520px;
+      overflow: auto;
+      border-radius: 8px;
+      font-family: ui-monospace, monospace;
+      font-size: 12px;
+      line-height: 1.45;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .log-in { color: #86efac; }
+    .log-out { color: #93c5fd; }
+    .log-err { color: #fca5a5; }
+    .log-sys { color: #94a3b8; }
+    .subs-list {
+      margin-top: 8px;
+      padding: 0;
+      list-style: none;
+    }
+    .subs-list li {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 8px;
+      background: #f8fafc;
+      border-radius: 6px;
+      margin-top: 6px;
+      font-size: 13px;
+      font-family: ui-monospace, monospace;
+    }
+    .topic-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .chip {
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #e0e7ff;
+      color: #3730a3;
+      cursor: pointer;
+      border: none;
+    }
+    .chip:hover { background: #c7d2fe; }
+    .inline { display: flex; gap: 8px; align-items: flex-end; }
+    .inline > * { flex: 1; }
+    .inline button { flex: 0 0 auto; margin-top: 4px; }
+    .tabs {
+      display: flex;
+      gap: 4px;
+      border-bottom: 2px solid var(--border);
+      margin-bottom: 16px;
+    }
+    .tab-btn {
+      padding: 10px 18px;
+      border: none;
+      border-bottom: 3px solid transparent;
+      margin-bottom: -2px;
+      background: transparent;
+      font-weight: 600;
+      font-size: 14px;
+      color: var(--muted);
+      border-radius: 8px 8px 0 0;
+    }
+    .tab-btn:hover { color: var(--text); background: #f1f5f9; }
+    .tab-btn.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+      background: var(--card);
+    }
+    .tab-btn .badge {
+      display: inline-block;
+      min-width: 20px;
+      padding: 1px 7px;
+      margin-left: 6px;
+      border-radius: 999px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .tab-btn .badge.empty { background: #cbd5e1; color: #64748b; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .msg-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .msg-toolbar select { width: auto; min-width: 220px; margin: 0; flex: 1; max-width: 360px; }
+    .msg-empty {
+      text-align: center;
+      padding: 48px 16px;
+      color: var(--muted);
+      border: 2px dashed var(--border);
+      border-radius: 10px;
+      background: #fafafa;
+    }
+    .msg-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-height: 620px;
+      overflow: auto;
+    }
+    .msg-card {
+      border: 1px solid var(--border);
+      border-left: 4px solid #22c55e;
+      border-radius: 8px;
+      background: #fff;
+      overflow: hidden;
+    }
+    .msg-card-header {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 16px;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      background: #f0fdf4;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+    }
+    .msg-card-header .topic {
+      font-family: ui-monospace, monospace;
+      font-weight: 600;
+      color: #166534;
+      word-break: break-all;
+    }
+    .msg-card-header .time { color: var(--muted); white-space: nowrap; }
+    .msg-card-header .idx { color: var(--muted); font-size: 12px; }
+    .msg-card-body {
+      margin: 0;
+      padding: 14px;
+      background: #0f172a;
+      color: #e2e8f0;
+      font-family: ui-monospace, monospace;
+      font-size: 12px;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-height: 320px;
+      overflow: auto;
+    }
+    .msg-card-actions {
+      display: flex;
+      gap: 8px;
+      padding: 8px 14px;
+      border-top: 1px solid var(--border);
+      background: #f8fafc;
+    }
+    .msg-card-actions button { padding: 4px 10px; font-size: 12px; }
+    .msg-latest-banner {
+      display: none;
+      padding: 8px 12px;
+      margin-bottom: 12px;
+      border-radius: 8px;
+      background: #dcfce7;
+      border: 1px solid #86efac;
+      font-size: 13px;
+    }
+    .msg-latest-banner.visible { display: block; }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/sockjs-client@1/dist/sockjs.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@stomp/stompjs@7/bundles/stomp.umd.min.js"></script>
+</head>
+<body>
+  <h1>TMS WebSocket / STOMP tester</h1>
+  <p class="hint">
+    Test SockJS + STOMP subscriptions (admin &amp; core) and trigger geofence callbacks.
+    Serve over HTTP — e.g. <code>python3 -m http.server 3000</code> from repo root, then open
+    <code>http://localhost:3000/test/WS_Client.html</code>.
+    Do not open as <code>file://</code>.
+  </p>
+
+  <div id="status">Status: idle</div>
+
+  <nav class="tabs" role="tablist">
+    <button type="button" class="tab-btn active" data-tab="setup" role="tab" aria-selected="true">Connect &amp; Subscribe</button>
+    <button type="button" class="tab-btn" data-tab="messages" role="tab" aria-selected="false">
+      Received Messages <span id="msgBadge" class="badge empty">0</span>
+    </button>
+    <button type="button" class="tab-btn" data-tab="activity" role="tab" aria-selected="false">Activity Log</button>
+  </nav>
+
+  <div id="tab-setup" class="tab-panel active" role="tabpanel">
+  <div class="grid">
+    <div class="card">
+      <h2>Connection</h2>
+      <label for="envPreset">Server environment</label>
+      <select id="envPreset">
+        <option value="admin-dev">Admin — Dev (api.admin.dev.tms.kainglobe.com)</option>
+        <option value="core-dev">Core — Dev (api.core.dev.tms.kainglobe.com)</option>
+        <option value="admin-local">Admin — Localhost (8084)</option>
+        <option value="core-local">Core — Localhost (8085)</option>
+        <option value="custom">Custom (edit URLs below)</option>
+      </select>
+
+      <label for="apiBaseUrl">REST API base (no trailing slash)</label>
+      <input id="apiBaseUrl" value="https://api.admin.dev.tms.kainglobe.com" />
+
+      <label for="wsUrl">SockJS / STOMP WebSocket URL</label>
+      <input id="wsUrl" value="https://api.admin.dev.tms.kainglobe.com/ws" />
+
+      <label for="authToken">Bearer token (optional — for callback POST)</label>
+      <input id="authToken" type="password" placeholder="Paste JWT from localStorage authToken" autocomplete="off" />
+
+      <div class="row">
+        <button id="connectBtn" type="button" class="primary">Connect</button>
+        <button id="disconnectBtn" type="button" class="danger" disabled>Disconnect</button>
+        <label style="margin: 0; font-weight: normal; display: flex; align-items: center; gap: 6px;">
+          <input type="checkbox" id="stompDebug" style="width: auto; margin: 0;" />
+          STOMP debug log
+        </label>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Subscribe to topic</h2>
+      <label for="topicPreset">Topic preset</label>
+      <select id="topicPreset">
+        <option value="/topic/admin/pre-arrival">Admin — pre-arrival</option>
+        <option value="/topic/admin/factory-exit">Admin — factory exit</option>
+        <option value="/topic/admin/branch-reached">Admin — branch reached</option>
+        <option value="branch-pre-arrival">Branch — /topic/{slug}/pre-arrival</option>
+        <option value="branch-factory-exit">Branch — /topic/{slug}/factory-exit</option>
+        <option value="branch-reached">Branch — /topic/{slug}/branch-reached</option>
+        <option value="branch-notifications">Branch — /topic/notifications/branch/{id}</option>
+        <option value="custom">Custom topic</option>
+      </select>
+
+      <div class="inline" id="branchSlugRow" style="display: none;">
+        <div>
+          <label for="branchSlug">Branch slug</label>
+          <input id="branchSlug" placeholder="castle-street" value="castle-street" />
+        </div>
+      </div>
+      <div class="inline" id="branchIdRow" style="display: none;">
+        <div>
+          <label for="branchId">Branch ID</label>
+          <input id="branchId" placeholder="42" value="42" />
+        </div>
+      </div>
+
+      <label for="topic">STOMP destination</label>
+      <input id="topic" value="/topic/admin/pre-arrival" />
+
+      <div class="topic-chips" id="quickTopics"></div>
+
+      <div class="row">
+        <button id="subscribeBtn" type="button" class="primary" disabled>Subscribe</button>
+        <button id="subscribeAllAdminBtn" type="button" disabled>Subscribe all admin topics</button>
+      </div>
+
+      <label>Active subscriptions</label>
+      <ul class="subs-list" id="subsList">
+        <li style="color: var(--muted); font-family: inherit;">None</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Trigger callback (REST → publishes to topic)</h2>
+    <p class="hint" style="margin: 0 0 12px;">Geofence callbacks are served by the <strong>Admin</strong> API. When connected to Core WS, REST base still points to Admin unless you change it.</p>
+    <label for="callbackType">Callback endpoint</label>
+    <select id="callbackType">
+      <option value="/notifications/geofence/pre-arrival/callback">Pre-arrival</option>
+      <option value="/notifications/geofence/callback">Unified geofence (ENTRY / EXIT)</option>
+      <option value="/notifications/geofence/factory-exit/callback">Factory exit (legacy)</option>
+      <option value="/notifications/geofence/entry/callback">Entry / delivery (legacy)</option>
+    </select>
+
+    <label for="callbackBody">Request body (text/plain)</label>
+    <textarea id="callbackBody" rows="4">NOTIFICATION_TYPE=PRE_ARRIVAL, UNIT=LM-0704, ZONE=Approach Zone, GeofenceId=15, tenantId=24, transportJobId=20895</textarea>
+
+    <div class="row">
+      <button id="sendCallbackBtn" type="button" class="primary" disabled>Send callback</button>
+      <button id="fillExitBtn" type="button">Sample EXIT body</button>
+      <button id="fillEntryBtn" type="button">Sample ENTRY body</button>
+    </div>
+  </div>
+  </div>
+
+  <div id="tab-messages" class="tab-panel" role="tabpanel">
+    <div class="card">
+      <h2>WebSocket messages from subscribed topics</h2>
+      <p class="hint" style="margin: 0 0 12px;">
+        Each STOMP frame received on an active subscription appears here. New messages auto-open this tab.
+      </p>
+      <div id="msgLatestBanner" class="msg-latest-banner"></div>
+      <div class="msg-toolbar">
+        <span>Subscriptions: <strong id="subCount">0</strong></span>
+        <span>Total received: <strong id="msgCount">0</strong></span>
+        <label for="msgTopicFilter" style="margin: 0;">Filter by topic</label>
+        <select id="msgTopicFilter">
+          <option value="">All topics</option>
+        </select>
+        <label style="margin: 0; font-weight: normal; display: flex; align-items: center; gap: 6px;">
+          <input type="checkbox" id="autoSwitchTab" checked style="width: auto; margin: 0;" />
+          Auto-switch to this tab
+        </label>
+        <button id="clearMessagesBtn" type="button">Clear messages</button>
+        <button id="copyMessagesBtn" type="button">Copy all messages</button>
+      </div>
+      <div id="msgEmpty" class="msg-empty">
+        No messages yet. Connect, subscribe to a topic, then trigger a callback or wait for backend events.
+      </div>
+      <div id="msgList" class="msg-list" hidden></div>
+    </div>
+  </div>
+
+  <div id="tab-activity" class="tab-panel" role="tabpanel">
+    <div class="card">
+      <h2>Activity log</h2>
+      <p class="hint" style="margin: 0 0 12px;">Connection events, subscriptions, callbacks, and STOMP debug output.</p>
+      <div class="row">
+        <button id="clearBtn" type="button">Clear log</button>
+        <button id="exportBtn" type="button">Copy log</button>
+      </div>
+      <div id="log"></div>
+    </div>
+  </div>
+
+  <script>
+    const { Client } = StompJs;
+
+    const ENV_PRESETS = {
+      'admin-dev': {
+        apiBase: 'https://api.admin.dev.tms.kainglobe.com',
+        wsUrl: 'https://api.admin.dev.tms.kainglobe.com/ws',
+      },
+      'core-dev': {
+        apiBase: 'https://api.admin.dev.tms.kainglobe.com',
+        wsUrl: 'https://api.core.dev.tms.kainglobe.com/ws',
+      },
+      'admin-local': {
+        apiBase: 'http://localhost:8084',
+        wsUrl: 'http://localhost:8084/ws',
+      },
+      'core-local': {
+        apiBase: 'http://localhost:8085',
+        wsUrl: 'http://localhost:8085/ws',
+      },
+    };
+
+    const ADMIN_TOPICS = [
+      '/topic/admin/pre-arrival',
+      '/topic/admin/factory-exit',
+      '/topic/admin/branch-reached',
+    ];
+
+    let client = null;
+    const subscriptions = new Map();
+    let messageCount = 0;
+    const receivedMessages = [];
+
+    const logEl = document.getElementById('log');
+    const msgListEl = document.getElementById('msgList');
+    const msgEmptyEl = document.getElementById('msgEmpty');
+    const msgBadgeEl = document.getElementById('msgBadge');
+    const msgTopicFilterEl = document.getElementById('msgTopicFilter');
+    const statusEl = document.getElementById('status');
+    const connectBtn = document.getElementById('connectBtn');
+    const disconnectBtn = document.getElementById('disconnectBtn');
+    const subscribeBtn = document.getElementById('subscribeBtn');
+    const subscribeAllAdminBtn = document.getElementById('subscribeAllAdminBtn');
+    const sendCallbackBtn = document.getElementById('sendCallbackBtn');
+
+    function log(msg, kind) {
+      const line = document.createElement('div');
+      line.className = kind ? 'log-' + kind : '';
+      line.textContent = '[' + new Date().toLocaleTimeString() + '] ' + msg;
+      logEl.appendChild(line);
+      logEl.scrollTop = logEl.scrollHeight;
+      console.log(line.textContent);
+    }
+
+    function setStatus(text, kind) {
+      statusEl.textContent = 'Status: ' + text;
+      statusEl.className = kind || '';
+    }
+
+    function updateStats() {
+      document.getElementById('msgCount').textContent = String(messageCount);
+      document.getElementById('subCount').textContent = String(subscriptions.size);
+      msgBadgeEl.textContent = String(messageCount);
+      msgBadgeEl.classList.toggle('empty', messageCount === 0);
+    }
+
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        const active = btn.dataset.tab === tabId;
+        btn.classList.toggle('active', active);
+        btn.setAttribute('aria-selected', active ? 'true' : 'false');
+      });
+      document.querySelectorAll('.tab-panel').forEach((panel) => {
+        panel.classList.toggle('active', panel.id === 'tab-' + tabId);
+      });
+    }
+
+    function updateTopicFilterOptions() {
+      const current = msgTopicFilterEl.value;
+      const topics = [...subscriptions.keys()].sort();
+      msgTopicFilterEl.innerHTML = '<option value="">All topics</option>';
+      topics.forEach((topic) => {
+        const opt = document.createElement('option');
+        opt.value = topic;
+        opt.textContent = topic;
+        msgTopicFilterEl.appendChild(opt);
+      });
+      if (topics.includes(current)) {
+        msgTopicFilterEl.value = current;
+      }
+    }
+
+    function renderMessages() {
+      const filter = msgTopicFilterEl.value;
+      const filtered = filter
+        ? receivedMessages.filter((m) => m.topic === filter)
+        : receivedMessages;
+
+      msgEmptyEl.hidden = filtered.length > 0;
+      msgListEl.hidden = filtered.length === 0;
+      msgListEl.innerHTML = '';
+
+      filtered.slice().reverse().forEach((entry) => {
+        const card = document.createElement('article');
+        card.className = 'msg-card';
+        card.dataset.id = String(entry.id);
+
+        const header = document.createElement('div');
+        header.className = 'msg-card-header';
+        header.innerHTML =
+          '<span class="idx">#' + entry.id + '</span>' +
+          '<span class="topic">' + entry.topic + '</span>' +
+          '<span class="time">' + entry.time + '</span>';
+
+        const body = document.createElement('pre');
+        body.className = 'msg-card-body';
+        body.textContent = entry.bodyFormatted;
+
+        const actions = document.createElement('div');
+        actions.className = 'msg-card-actions';
+        const copyBtn = document.createElement('button');
+        copyBtn.type = 'button';
+        copyBtn.textContent = 'Copy JSON';
+        copyBtn.onclick = () => copyText(entry.rawBody || entry.bodyFormatted);
+        const printBtn = document.createElement('button');
+        printBtn.type = 'button';
+        printBtn.textContent = 'Print to console';
+        printBtn.onclick = () => {
+          console.log('[WS message #' + entry.id + ']', entry.topic, entry.parsed ?? entry.rawBody);
+        };
+        actions.appendChild(copyBtn);
+        actions.appendChild(printBtn);
+
+        card.appendChild(header);
+        card.appendChild(body);
+        card.appendChild(actions);
+        msgListEl.appendChild(card);
+      });
+    }
+
+    function showLatestMessageBanner(entry) {
+      const banner = document.getElementById('msgLatestBanner');
+      banner.textContent = 'Latest: #' + entry.id + ' on ' + entry.topic + ' at ' + entry.time;
+      banner.classList.add('visible');
+    }
+
+    function addReceivedMessage(topic, rawBody, headers) {
+      messageCount += 1;
+      const parsed = tryParseJson(rawBody);
+      const entry = {
+        id: messageCount,
+        topic,
+        time: new Date().toLocaleTimeString(),
+        timestamp: Date.now(),
+        rawBody: rawBody ?? '',
+        bodyFormatted: formatMessageBody(rawBody),
+        parsed,
+        headers: headers ? { ...headers } : {},
+      };
+      receivedMessages.push(entry);
+      updateStats();
+      renderMessages();
+      showLatestMessageBanner(entry);
+
+      console.log('%c[WS RECEIVED] ' + topic, 'color:#22c55e;font-weight:bold', parsed ?? rawBody);
+
+      if (document.getElementById('autoSwitchTab').checked) {
+        switchTab('messages');
+      }
+
+      log('WS message #' + entry.id + ' on ' + topic, 'in');
+    }
+
+    function tryParseJson(body) {
+      if (!body) return null;
+      try {
+        return JSON.parse(body);
+      } catch (_) {
+        return null;
+      }
+    }
+
+    async function copyText(text) {
+      try {
+        await navigator.clipboard.writeText(text);
+        log('Copied to clipboard', 'sys');
+      } catch (_) {
+        log('Copy failed', 'err');
+      }
+    }
+
+    function renderSubsList() {
+      const list = document.getElementById('subsList');
+      list.innerHTML = '';
+      if (subscriptions.size === 0) {
+        const li = document.createElement('li');
+        li.style.color = 'var(--muted)';
+        li.style.fontFamily = 'inherit';
+        li.textContent = 'None';
+        list.appendChild(li);
+        updateStats();
+        updateTopicFilterOptions();
+        return;
+      }
+      subscriptions.forEach((sub, topic) => {
+        const li = document.createElement('li');
+        const span = document.createElement('span');
+        span.textContent = topic;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = 'Unsub';
+        btn.className = 'danger';
+        btn.onclick = () => unsubscribeTopic(topic);
+        li.appendChild(span);
+        li.appendChild(btn);
+        list.appendChild(li);
+      });
+      updateStats();
+      updateTopicFilterOptions();
+    }
+
+    function formatMessageBody(body) {
+      if (!body) return '(empty)';
+      try {
+        return JSON.stringify(JSON.parse(body), null, 2);
+      } catch (_) {
+        return body;
+      }
+    }
+
+    function applyEnvPreset() {
+      const preset = document.getElementById('envPreset').value;
+      if (preset === 'custom') return;
+      const cfg = ENV_PRESETS[preset];
+      if (!cfg) return;
+      document.getElementById('apiBaseUrl').value = cfg.apiBase;
+      document.getElementById('wsUrl').value = cfg.wsUrl;
+      log('Environment: ' + preset + ' → WS ' + cfg.wsUrl, 'sys');
+    }
+
+    function resolveTopicFromPreset() {
+      const preset = document.getElementById('topicPreset').value;
+      const slug = document.getElementById('branchSlug').value.trim().toLowerCase().replace(/\s+/g, '-');
+      const branchId = document.getElementById('branchId').value.trim();
+      switch (preset) {
+        case 'branch-pre-arrival':
+          return slug ? '/topic/' + slug + '/pre-arrival' : '';
+        case 'branch-factory-exit':
+          return slug ? '/topic/' + slug + '/factory-exit' : '';
+        case 'branch-reached':
+          return slug ? '/topic/' + slug + '/branch-reached' : '';
+        case 'branch-notifications':
+          return branchId ? '/topic/notifications/branch/' + branchId : '';
+        case 'custom':
+          return document.getElementById('topic').value.trim();
+        default:
+          return preset;
+      }
+    }
+
+    function syncTopicField() {
+      const preset = document.getElementById('topicPreset').value;
+      document.getElementById('branchSlugRow').style.display =
+        preset.startsWith('branch-') && preset !== 'branch-notifications' ? 'flex' : 'none';
+      document.getElementById('branchIdRow').style.display =
+        preset === 'branch-notifications' ? 'flex' : 'none';
+      if (preset !== 'custom') {
+        const resolved = resolveTopicFromPreset();
+        if (resolved) document.getElementById('topic').value = resolved;
+      }
+    }
+
+    function setConnectedUI(connected) {
+      connectBtn.disabled = connected;
+      disconnectBtn.disabled = !connected;
+      subscribeBtn.disabled = !connected;
+      subscribeAllAdminBtn.disabled = !connected;
+      sendCallbackBtn.disabled = !connected;
+    }
+
+    function connect() {
+      if (window.location.protocol === 'file:') {
+        setStatus('opened as file:// — serve over http://localhost first', 'err');
+        log('ERROR: file:// blocks SockJS. Run: python3 -m http.server 3000', 'err');
+        return;
+      }
+      if (client && client.active) {
+        log('Already connected', 'sys');
+        return;
+      }
+
+      const wsUrl = document.getElementById('wsUrl').value.trim();
+      const debug = document.getElementById('stompDebug').checked;
+
+      log('Connecting SockJS → ' + wsUrl, 'sys');
+      setStatus('connecting…', 'warn');
+
+      client = new Client({
+        webSocketFactory: () =>
+          new SockJS(wsUrl, null, {
+            transports: ['websocket', 'xhr-streaming', 'xhr-polling'],
+          }),
+        reconnectDelay: 0,
+        debug: debug ? (str) => log('STOMP: ' + str, 'sys') : () => {},
+        onConnect: (frame) => {
+          log('CONNECTED (' + (frame.headers.version || 'STOMP') + ')', 'in');
+          setStatus('connected — add subscriptions', 'ok');
+          setConnectedUI(true);
+        },
+        onStompError: (frame) => {
+          log('STOMP ERROR: ' + (frame.headers.message || JSON.stringify(frame.headers)), 'err');
+          setStatus('STOMP error', 'err');
+        },
+        onWebSocketError: () => {
+          log('WebSocket error — check console (F12) and CORS / mixed content', 'err');
+          setStatus('WebSocket error', 'err');
+        },
+        onWebSocketClose: (event) => {
+          log('CLOSED code=' + event.code + ' reason=' + (event.reason || '(none)'), 'sys');
+          subscriptions.clear();
+          renderSubsList();
+          setStatus('disconnected', 'err');
+          setConnectedUI(false);
+          client = null;
+        },
+      });
+
+      client.activate();
+    }
+
+    function disconnect() {
+      subscriptions.forEach((sub) => {
+        try { sub.unsubscribe(); } catch (_) {}
+      });
+      subscriptions.clear();
+      renderSubsList();
+      if (client) {
+        client.deactivate();
+        client = null;
+      }
+      setStatus('disconnected', '');
+      setConnectedUI(false);
+      log('Disconnected by user', 'sys');
+    }
+
+    function subscribeTopic(topic) {
+      if (!client || !client.connected) {
+        log('Not connected', 'err');
+        return;
+      }
+      const dest = (topic || '').trim();
+      if (!dest) {
+        log('Topic is empty', 'err');
+        return;
+      }
+      if (subscriptions.has(dest)) {
+        log('Already subscribed to ' + dest, 'sys');
+        return;
+      }
+
+      const sub = client.subscribe(dest, (message) => {
+        addReceivedMessage(dest, message.body, message.headers);
+        try {
+          const json = tryParseJson(message.body);
+          if (json && json.topic) {
+            document.getElementById('topic').value = json.topic;
+            document.getElementById('topicPreset').value = 'custom';
+            log('Hint: payload included topic ' + json.topic, 'sys');
+          }
+        } catch (_) {}
+      });
+
+      subscriptions.set(dest, sub);
+      renderSubsList();
+      log('SUBSCRIBED → ' + dest, 'out');
+      setStatus('subscribed to ' + subscriptions.size + ' topic(s)', 'ok');
+    }
+
+    function unsubscribeTopic(topic) {
+      const sub = subscriptions.get(topic);
+      if (sub) {
+        try { sub.unsubscribe(); } catch (_) {}
+        subscriptions.delete(topic);
+        log('UNSUBSCRIBED ' + topic, 'sys');
+        renderSubsList();
+      }
+    }
+
+    function subscribeAllAdmin() {
+      ADMIN_TOPICS.forEach((t) => subscribeTopic(t));
+    }
+
+    async function sendCallback() {
+      const apiBase = document.getElementById('apiBaseUrl').value.trim().replace(/\/$/, '');
+      const path = document.getElementById('callbackType').value;
+      const body = document.getElementById('callbackBody').value;
+      const token = document.getElementById('authToken').value.trim();
+      const url = apiBase + path;
+
+      log('POST ' + url, 'out');
+      const headers = { 'Content-Type': 'text/plain' };
+      if (token) headers.Authorization = 'Bearer ' + token;
+
+      try {
+        const response = await fetch(url, {
+          method: 'POST',
+          headers,
+          body,
+          credentials: 'include',
+        });
+        const text = await response.text();
+        log('CALLBACK HTTP ' + response.status + ':\n' + text, response.ok ? 'out' : 'err');
+        if (!response.ok) {
+          setStatus('callback failed (' + response.status + ')', 'err');
+          return;
+        }
+        try {
+          const json = JSON.parse(text);
+          if (json.topic) {
+            document.getElementById('topic').value = json.topic;
+            document.getElementById('topicPreset').value = 'custom';
+            log('API returned topic: ' + json.topic + ' — subscribe if not already', 'sys');
+            if (client && client.connected && !subscriptions.has(json.topic)) {
+              subscribeTopic(json.topic);
+            }
+          }
+        } catch (_) {}
+        setStatus('callback sent — check Received Messages tab', 'ok');
+      } catch (err) {
+        log('CALLBACK FAILED: ' + err.message, 'err');
+        setStatus('callback request failed (CORS?)', 'err');
+      }
+    }
+
+    function fillSampleExit() {
+      document.getElementById('callbackType').value = '/notifications/geofence/callback';
+      document.getElementById('callbackBody').value =
+        'NOTIFICATION_TYPE=EXIT, UNIT=LM-0704, ZONE=CARAVAN FRESH FACTORY WATTALA, POS_TIME=' +
+        new Date().toISOString() +
+        ', SPEED=25, LOCATION=6.9,79.9, GeofenceId=15, VehicleIds=[101], tenantId=24, transportJobId=20895';
+    }
+
+    function fillSampleEntry() {
+      document.getElementById('callbackType').value = '/notifications/geofence/callback';
+      document.getElementById('callbackBody').value =
+        'NOTIFICATION_TYPE=ENTRY, UNIT=LM-0704, ZONE=Castle Street Branch, POS_TIME=' +
+        new Date().toISOString() +
+        ', SPEED=15, LOCATION=6.92,79.86, GeofenceId=42, VehicleIds=[101], tenantId=24, transportJobId=20895, transportOrderId=501';
+    }
+
+    function buildQuickTopicChips() {
+      const container = document.getElementById('quickTopics');
+      ADMIN_TOPICS.forEach((t) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'chip';
+        btn.textContent = t.replace('/topic/', '');
+        btn.title = t;
+        btn.onclick = () => {
+          document.getElementById('topicPreset').value = t;
+          document.getElementById('topic').value = t;
+          if (client && client.connected) subscribeTopic(t);
+        };
+        container.appendChild(btn);
+      });
+    }
+
+    document.querySelectorAll('.tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+    msgTopicFilterEl.addEventListener('change', renderMessages);
+
+    document.getElementById('envPreset').addEventListener('change', applyEnvPreset);
+    document.getElementById('topicPreset').addEventListener('change', syncTopicField);
+    document.getElementById('branchSlug').addEventListener('input', syncTopicField);
+    document.getElementById('branchId').addEventListener('input', syncTopicField);
+
+    connectBtn.addEventListener('click', connect);
+    disconnectBtn.addEventListener('click', disconnect);
+    subscribeBtn.addEventListener('click', () => subscribeTopic(document.getElementById('topic').value.trim()));
+    subscribeAllAdminBtn.addEventListener('click', subscribeAllAdmin);
+    sendCallbackBtn.addEventListener('click', sendCallback);
+    document.getElementById('fillExitBtn').addEventListener('click', fillSampleExit);
+    document.getElementById('fillEntryBtn').addEventListener('click', fillSampleEntry);
+    document.getElementById('clearBtn').addEventListener('click', () => {
+      logEl.innerHTML = '';
+    });
+    document.getElementById('clearMessagesBtn').addEventListener('click', () => {
+      receivedMessages.length = 0;
+      messageCount = 0;
+      document.getElementById('msgLatestBanner').classList.remove('visible');
+      updateStats();
+      renderMessages();
+    });
+    document.getElementById('copyMessagesBtn').addEventListener('click', async () => {
+      if (receivedMessages.length === 0) {
+        log('No messages to copy', 'sys');
+        return;
+      }
+      const text = receivedMessages
+        .map((m) => '#' + m.id + ' [' + m.time + '] ' + m.topic + '\n' + m.bodyFormatted)
+        .join('\n\n---\n\n');
+      await copyText(text);
+    });
+    document.getElementById('exportBtn').addEventListener('click', async () => {
+      const text = logEl.innerText;
+      await copyText(text);
+    });
+
+    buildQuickTopicChips();
+    syncTopicField();
+    updateStats();
+
+    if (window.location.protocol === 'file:') {
+      setStatus('opened as file:// — use a local HTTP server', 'err');
+    }
+  </script>
+</body>
+</html>

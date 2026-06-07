@@ -37,8 +37,9 @@ export const getMenuItems = (t, setActiveMenuItem, userInfo = {}) => {
     },
   ];
 
+  const vehicleChildren = [];
   if (showWialonMonitoring) {
-    dashboardChildren.push({
+    vehicleChildren.push({
       text: t('menu.vehicleMonitoring'),
       icon: <SensorsIcon />,
       onClick: () => setActiveMenuItem(t('menu.vehicleMonitoring')),
@@ -87,6 +88,7 @@ export const getMenuItems = (t, setActiveMenuItem, userInfo = {}) => {
       icon: <LocalShippingOutlinedIcon />,
       onClick: () => setActiveMenuItem(t('menu.vehicles')),
       route: 'vehicles',
+      ...(vehicleChildren.length > 0 ? { children: vehicleChildren } : {}),
     },
     {
       text: t('menu.drivers'),
