@@ -505,8 +505,8 @@ const NotificationBell = ({ userInfo }) => {
                         sx={itemSx}
                       >
                         <Box sx={{ flex: 1, minWidth: 0, pr: 1 }}>
-                          <Box component="span" sx={getNotificationBellTypeLabelSx(n, tenantColors)}>
-                            {getNotificationLabel(n)}
+                        <Box component="span" sx={{ fontWeight: n.isRead ? 600 : 800, color: tenantColors.dark }}>
+                              {parts.eventPart}
                           </Box>
                           <Typography
                             variant="body2"
@@ -517,9 +517,7 @@ const NotificationBell = ({ userInfo }) => {
                             }}
                             noWrap
                           >
-                            <Box component="span" sx={{ fontWeight: n.isRead ? 600 : 800, color: main }}>
-                              {parts.eventPart}
-                            </Box>
+                           
                             {parts.vehiclePart && (
                               <>
                                 <Box component="span" sx={{ color: 'text.disabled', mx: 0.5 }}>·</Box>
