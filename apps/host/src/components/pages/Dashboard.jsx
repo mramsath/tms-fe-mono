@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import MainContent from '../main_content/MainContent';
 import Card from '../main_content/Card';
 import Chart from '../main_content/Chart';
-import Table from '../main_content/Table';
 import RecentOrdersTable from '../main_content/RecentOrdersTable';
 import ActionRequiredBanner from '../main_content/ActionRequiredBanner';
 import DashboardSection from '../main_content/DashboardSection';
@@ -12,7 +11,7 @@ import PerformanceMetricsCard from '../main_content/PerformanceMetricsCard';
 // import Notifications from './main_content/Notifications';
 // import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Box, Typography, Button, CircularProgress, Alert, Snackbar, Chip, useMediaQuery } from '@mui/material';
+import { Box, Typography, Button, CircularProgress, Alert, Snackbar, Chip, Tabs, Tab } from '@mui/material';
 import LocalShippingIcon from '@mui/icons-material/LocalShipping';
 import DirectionsCarIcon from '@mui/icons-material/DirectionsCar';
 import PersonIcon from '@mui/icons-material/Person';
@@ -22,20 +21,18 @@ import WorkIcon from '@mui/icons-material/Work';
 import ScheduleIcon from '@mui/icons-material/Schedule';
 import PeopleIcon from '@mui/icons-material/People';
 import { getDashboardData } from '../../services/DashboardService';
-import { getTenantColors, PageLoader, LoadingOverlay } from '@tms/shared';
+import { getTenantColors, PageLoader } from '@tms/shared';
+
+const DASHBOARD_TABS = {
+  OVERVIEW: 0,
+  RECENT_ORDERS: 1,
+  CUSTOMERS: 2,
+  ANALYTICS: 3,
+};
 
 const Dashboard = ({ userInfo }) => {
   const tenantColors = getTenantColors(userInfo?.tenantId);
   const { t } = useTranslation();
-  // const navigate = useNavigate();
-  
-  // Responsive breakpoints
-  const isMobile = useMediaQuery('(max-width: 850px)');
-  const isTablet = useMediaQuery('(min-width: 851px) and (max-width: 1199px)');
-  const isTabletLandscape = useMediaQuery('(min-width: 851px) and (max-width: 1199px) and (orientation: landscape)');
-  const isDesktop = useMediaQuery('(min-width: 1200px)');
-  
-  
   // State management
   const [dashboardData, setDashboardData] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -43,6 +40,7 @@ const Dashboard = ({ userInfo }) => {
   const [refreshing, setRefreshing] = useState(false);
   const [snackbarOpen, setSnackbarOpen] = useState(false);
   const [snackbarMessage, setSnackbarMessage] = useState('');
+  const [activeTab, setActiveTab] = useState(DASHBOARD_TABS.OVERVIEW);
 
   // Fetch dashboard data
   const fetchDashboardData = async (showRefreshIndicator = false) => {
@@ -168,52 +166,6 @@ const Dashboard = ({ userInfo }) => {
     (!orderStatusBreakdown || orderStatusBreakdown.length === 0) &&
     (!branchDistribution || branchDistribution.length === 0);
 
-  const deliveryPerformanceData = {
-    labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
-    datasets: [
-      {
-        label: 'On-time Deliveries',
-        data: [85, 88, 90, 87, 92, 95],
-        backgroundColor: 'rgba(75, 192, 192, 0.2)',
-        borderColor: 'rgba(75, 192, 192, 1)',
-        borderWidth: 2
-      },
-      {
-        label: 'Delayed Deliveries',
-        data: [15, 12, 10, 13, 8, 5],
-        backgroundColor: 'rgba(255, 99, 132, 0.2)',
-        borderColor: 'rgba(255, 99, 132, 1)',
-        borderWidth: 2
-      }
-    ]
-  };
-
-  const vehicleUtilizationData = {
-    labels: ['VH-001', 'VH-002', 'VH-003', 'VH-004', 'VH-005', 'VH-006'],
-    datasets: [
-      {
-        label: 'Utilization Rate (%)',
-        data: [85, 92, 78, 88, 95, 82],
-        backgroundColor: 'rgba(54, 162, 235, 0.2)',
-        borderColor: 'rgba(54, 162, 235, 1)',
-        borderWidth: 2
-      }
-    ]
-  };
-
-  const driverPerformanceData = {
-    labels: ['John Doe', 'Sarah Smith', 'Mike Johnson', 'Emma Wilson', 'David Brown', 'Lisa Anderson'],
-    datasets: [
-      {
-        label: 'On-time Delivery Rate (%)',
-        data: [95, 88, 92, 85, 90, 87],
-        backgroundColor: 'rgba(75, 192, 192, 0.2)',
-        borderColor: 'rgba(75, 192, 192, 1)',
-        borderWidth: 2
-      }
-    ]
-  };
-
   // Prepare order status breakdown chart data
   const orderStatusChartData = orderStatusBreakdown && orderStatusBreakdown.length > 0 ? {
     labels: orderStatusBreakdown.map(item => item.status),
@@ -304,6 +256,18 @@ const Dashboard = ({ userInfo }) => {
   const driverActive = drivers.activeDrivers || drivers.availableDrivers || 0;
   const completionRate = performanceMetrics?.completionRate ?? 0;
 
+  const hasCustomersTabContent =
+    customerMetrics ||
+    performanceMetrics ||
+    (branchDistribution && branchDistribution.length > 0);
+
+  const hasAnalyticsTabContent =
+    orderStatusChartData || priorityChartData || timeBasedStatsData;
+
+  const handleTabChange = (_event, newValue) => {
+    setActiveTab(newValue);
+  };
+
   return (
     <MainContent scrollable={false}>
       <Box
@@ -313,20 +277,11 @@ const Dashboard = ({ userInfo }) => {
           flexDirection: 'column',
           minHeight: '100%',
           height: '100%',
-          overflowY: 'auto',
+          overflow: 'hidden',
         }}
       >
-      {/* Backend Down Warning */}
-      {isBackendDown && (
-        <Box sx={{ ...pageSx, mt: 1 }}>
-          <Alert severity="warning">
-            Backend service is currently unavailable.
-          </Alert>
-        </Box>
-      )}
-
       {/* Page Header */}
-      <Box sx={{ ...pageSx, mt: 1.5, mb: 2, flexShrink: 0 }}>
+      <Box sx={{ ...pageSx, mt: 1.5, mb: 1.5, flexShrink: 0 }}>
         <Box sx={{
           display: 'flex',
           justifyContent: 'space-between',
@@ -343,7 +298,7 @@ const Dashboard = ({ userInfo }) => {
                 fontSize: { xs: '1.1rem', sm: '1.25rem' },
               }}
             >
-              Dashboard Overview
+              Dashboard
             </Typography>
             {!isBackendDown && (
               <Chip
@@ -379,305 +334,300 @@ const Dashboard = ({ userInfo }) => {
         </Box>
       </Box>
 
-      {/* Action Required Banner */}
-      {alertIndicators && (
-        <Box sx={{ ...pageSx, mb: 2.5, flexShrink: 0 }}>
-          <ActionRequiredBanner
-            alertIndicators={alertIndicators}
-            userEmail={userInfo?.email}
-          />
-        </Box>
-      )}
-
-      {/* Hero KPIs */}
-      <Box sx={{
-        ...pageSx,
-        mb: 3,
-        p: { xs: 1.5, sm: 2 },
-        backgroundColor: tenantColors.cardsContainerBackground,
-        borderRadius: '12px',
-        flexShrink: 0,
-      }}>
-        <DashboardSection
-          title="Today's Snapshot"
-          subtitle="Key metrics at a glance"
-          userEmail={userInfo?.email}
+      {/* Top navigation tabs */}
+      <Box sx={{ ...pageSx, flexShrink: 0, mb: 1.5 }}>
+        <Box
+          sx={{
+            bgcolor: tenantColors.cardsContainerBackground || '#f4f6f8',
+            borderRadius: '12px',
+            p: 0.5,
+            border: `1px solid ${tenantColors.primary}12`,
+          }}
         >
-          <Box sx={{
-            ...metricGridSx,
-            gridTemplateColumns: {
-              xs: 'repeat(2, 1fr)',
-              sm: 'repeat(3, 1fr)',
-              lg: 'repeat(5, 1fr)',
-            },
-          }}>
-            <Card
-              variant="hero"
-              title={t('activeOrders')}
-              content={todaysOrderCount.toString()}
-              subtitle="Created today"
-              icon={<AssignmentIcon />}
-              userEmail={userInfo?.email}
-              onClick={() => window.setActiveTab?.('Transport Order')}
-            />
-            <Card
-              variant="hero"
-              title="Scheduled Today"
-              content={(deliveryMetrics?.scheduledForToday ?? 0).toString()}
-              subtitle="Deliveries planned"
-              icon={<LocalShippingIcon />}
-              userEmail={userInfo?.email}
-            />
-            <Card
-              variant="hero"
-              title={t('vehicle')}
-              content={`${vehicleActive}/${vehicles.totalVehicles || 0}`}
-              subtitle={`${Math.round(vehicles.utilizationRate || 0)}% in use`}
-              icon={<DirectionsCarIcon />}
-              userEmail={userInfo?.email}
-              onClick={() => window.setActiveTab?.('Vehicles')}
-            />
-            <Card
-              variant="hero"
-              title={t('drivers')}
-              content={`${driverActive}/${drivers.totalDrivers || 0}`}
-              subtitle={`${Math.round(drivers.utilizationRate || 0)}% active`}
-              icon={<PersonIcon />}
-              userEmail={userInfo?.email}
-              onClick={() => window.setActiveTab?.('Driver')}
-            />
-            <Card
-              variant="hero"
-              title="Completion Rate"
-              content={`${completionRate.toFixed(0)}%`}
-              subtitle={`${performanceMetrics?.ordersCompletedToday ?? 0} completed today`}
-              icon={<AssignmentIcon />}
-              userEmail={userInfo?.email}
-            />
-          </Box>
-        </DashboardSection>
+          <Tabs
+            value={activeTab}
+            onChange={handleTabChange}
+            variant="scrollable"
+            scrollButtons="auto"
+            allowScrollButtonsMobile
+            sx={{
+              minHeight: 44,
+              '& .MuiTabs-flexContainer': { gap: 0.5 },
+              '& .MuiTab-root': {
+                textTransform: 'none',
+                fontWeight: 600,
+                fontSize: { xs: '0.8rem', sm: '0.875rem' },
+                minHeight: 40,
+                borderRadius: '10px',
+                px: { xs: 1.5, sm: 2 },
+                color: tenantColors.textMuted || 'text.secondary',
+                transition: 'background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease',
+              },
+              '& .Mui-selected': {
+                color: tenantColors.primary,
+                bgcolor: '#fff',
+                boxShadow: '0 1px 4px rgba(0,0,0,0.08)',
+              },
+              '& .MuiTabs-indicator': { display: 'none' },
+            }}
+          >
+            <Tab label="Overview" />
+            <Tab label={t('recentOrders')} />
+            <Tab label="Customers & Branches" />
+            <Tab label="Analytics & Trends" />
+          </Tabs>
+        </Box>
       </Box>
 
-      {/* Deliveries & Transport Jobs — combined */}
-      {(deliveryMetrics || transportJobMetrics) && (
-        <Box sx={{ ...pageSx, mb: 3, flexShrink: 0 }}>
-          <DashboardSection
-            title="Deliveries & Transport Jobs"
-            subtitle="Upcoming deliveries and current job status"
-            userEmail={userInfo?.email}
-          >
-            <Box sx={{
-              display: 'grid',
-              gridTemplateColumns: { xs: '1fr', md: 'repeat(2, 1fr)' },
-              gap: { xs: 1.5, md: 2 },
-            }}>
-              {deliveryMetrics && (
-                <MetricPanel
-                  title="Upcoming Deliveries"
-                  icon={<ScheduleIcon />}
-                  userEmail={userInfo?.email}
-                  items={[
-                    { label: 'Next 24 Hours', value: deliveryMetrics.upcomingDeliveries24h || 0 },
-                    { label: 'Next 7 Days', value: deliveryMetrics.upcomingDeliveries7Days || 0 },
-                  ]}
-                />
-              )}
-              {transportJobMetrics && (
-                <MetricPanel
-                  title="Job Status"
-                  icon={<WorkIcon />}
-                  userEmail={userInfo?.email}
-                  items={[
-                    { label: 'Total Jobs', value: transportJobMetrics.totalJobs || 0 },
-                    { label: 'Active', value: transportJobMetrics.activeJobs || 0 },
-                    { label: 'In Progress', value: transportJobMetrics.inProgressJobs || 0 },
-                    { label: 'Pending', value: transportJobMetrics.pendingJobs || 0 },
-                    { label: 'Completed Today', value: transportJobMetrics.completedJobsToday || 0 },
-                  ]}
-                />
-              )}
-            </Box>
-          </DashboardSection>
-        </Box>
-      )}
+      {/* Tab panels — scroll only within active tab */}
+      <Box
+        sx={{
+          ...pageSx,
+          flex: '1 1 auto',
+          minHeight: 0,
+          overflowY: 'auto',
+          pb: 2,
+        }}
+      >
+        {activeTab === DASHBOARD_TABS.OVERVIEW && (
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+            {isBackendDown && (
+              <Alert severity="warning">
+                Backend service is currently unavailable.
+              </Alert>
+            )}
 
-      {/* Recent Orders — fills remaining viewport space */}
-      <Box sx={{
-        ...pageSx,
-        mb: 3,
-        flex: '1 1 auto',
-        minHeight: { xs: 420, sm: 'calc(100dvh - 500px)' },
-        display: 'flex',
-        flexDirection: 'column',
-      }}>
-        <DashboardSection
-          title={t('recentOrders')}
-          subtitle="Latest transport orders across all branches"
-          userEmail={userInfo?.email}
-          fillHeight
-        >
-          <Box sx={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
-            <RecentOrdersTable
-              userEmail={userInfo?.email}
-              hideTitle
-            />
-          </Box>
-        </DashboardSection>
-      </Box>
+            {alertIndicators && (
+              <ActionRequiredBanner
+                alertIndicators={alertIndicators}
+                userEmail={userInfo?.email}
+              />
+            )}
 
-      {/* Customers & Branches */}
-      {(customerMetrics || performanceMetrics || (branchDistribution && branchDistribution.length > 0)) && (
-        <Box sx={{ ...pageSx, mb: 3, flexShrink: 0 }}>
-          <DashboardSection
-            title="Customers & Branches"
-            subtitle="Customer activity and branch distribution"
-            userEmail={userInfo?.email}
-          >
             <Box sx={{
-              display: 'flex',
-              flexDirection: { xs: 'column', md: 'row' },
-              gap: { xs: 1.5, md: 2 },
-              alignItems: 'stretch',
+              p: { xs: 1.25, sm: 1.5 },
+              backgroundColor: tenantColors.cardsContainerBackground,
+              borderRadius: '12px',
             }}>
-              <Box sx={{
-                flex: { md: '1 1 55%' },
-                display: 'grid',
-                gridTemplateColumns: {
-                  xs: 'repeat(2, 1fr)',
-                  sm: 'repeat(3, 1fr)',
-                },
-                gap: { xs: 1, sm: 1.25 },
-              }}>
-                {customerMetrics && (
-                  <>
-                    <Card
-                      title="Total Customers"
-                      content={(customerMetrics.totalUniqueCustomers || 0).toString()}
-                      icon={<PeopleIcon sx={{ fontSize: 18 }} />}
-                      userEmail={userInfo?.email}
-                    />
-                    <Card
-                      title="Customers with Active Orders"
-                      content={(customerMetrics.customersWithActiveOrders || 0).toString()}
-                      icon={<PeopleIcon sx={{ fontSize: 18 }} />}
-                      userEmail={userInfo?.email}
-                    />
-                  </>
-                )}
-                {performanceMetrics && (
-                  <PerformanceMetricsCard
-                    metrics={performanceMetrics}
+              <DashboardSection userEmail={userInfo?.email} compact>
+                <Box sx={{
+                  ...metricGridSx,
+                  gap: { xs: 0.75, sm: 1 },
+                  gridTemplateColumns: {
+                    xs: 'repeat(2, 1fr)',
+                    sm: 'repeat(3, 1fr)',
+                    lg: 'repeat(5, 1fr)',
+                  },
+                }}>
+                  <Card
+                    variant="hero"
+                    title={t('activeOrders')}
+                    content={todaysOrderCount.toString()}
+                    subtitle="Created today"
+                    icon={<AssignmentIcon />}
+                    userEmail={userInfo?.email}
+                    onClick={() => window.setActiveTab?.('Transport Order')}
+                  />
+                  <Card
+                    variant="hero"
+                    title="Scheduled Today"
+                    content={(deliveryMetrics?.scheduledForToday ?? 0).toString()}
+                    subtitle="Deliveries planned"
+                    icon={<LocalShippingIcon />}
                     userEmail={userInfo?.email}
                   />
+                  <Card
+                    variant="hero"
+                    title={t('vehicle')}
+                    content={`${vehicleActive}/${vehicles.totalVehicles || 0}`}
+                    subtitle={`${Math.round(vehicles.utilizationRate || 0)}% in use`}
+                    icon={<DirectionsCarIcon />}
+                    userEmail={userInfo?.email}
+                    onClick={() => window.setActiveTab?.('Vehicles')}
+                  />
+                  <Card
+                    variant="hero"
+                    title={t('drivers')}
+                    content={`${driverActive}/${drivers.totalDrivers || 0}`}
+                    subtitle={`${Math.round(drivers.utilizationRate || 0)}% active`}
+                    icon={<PersonIcon />}
+                    userEmail={userInfo?.email}
+                    onClick={() => window.setActiveTab?.('Driver')}
+                  />
+                  <Card
+                    variant="hero"
+                    title="Completion Rate"
+                    content={`${completionRate.toFixed(0)}%`}
+                    subtitle={`${performanceMetrics?.ordersCompletedToday ?? 0} completed today`}
+                    icon={<AssignmentIcon />}
+                    userEmail={userInfo?.email}
+                  />
+                </Box>
+              </DashboardSection>
+            </Box>
+
+            {(deliveryMetrics || transportJobMetrics) && (
+              <DashboardSection userEmail={userInfo?.email} compact>
+                <Box sx={{
+                  display: 'grid',
+                  gridTemplateColumns: { xs: '1fr', md: 'repeat(2, 1fr)' },
+                  gap: { xs: 1, md: 1.25 },
+                }}>
+                  {deliveryMetrics && (
+                    <MetricPanel
+                      title="Upcoming Deliveries"
+                      icon={<ScheduleIcon />}
+                      userEmail={userInfo?.email}
+                      items={[
+                        { label: 'Next 24 Hours', value: deliveryMetrics.upcomingDeliveries24h || 0 },
+                        { label: 'Next 7 Days', value: deliveryMetrics.upcomingDeliveries7Days || 0 },
+                      ]}
+                    />
+                  )}
+                  {transportJobMetrics && (
+                    <MetricPanel
+                      title="Job Status"
+                      icon={<WorkIcon />}
+                      userEmail={userInfo?.email}
+                      items={[
+                        { label: 'Total Jobs', value: transportJobMetrics.totalJobs || 0 },
+                        { label: 'Active', value: transportJobMetrics.activeJobs || 0 },
+                        { label: 'In Progress', value: transportJobMetrics.inProgressJobs || 0 },
+                        { label: 'Pending', value: transportJobMetrics.pendingJobs || 0 },
+                        { label: 'Completed Today', value: transportJobMetrics.completedJobsToday || 0 },
+                      ]}
+                    />
+                  )}
+                </Box>
+              </DashboardSection>
+            )}
+          </Box>
+        )}
+
+        {activeTab === DASHBOARD_TABS.RECENT_ORDERS && (
+          <DashboardSection
+            title={t('recentOrders')}
+            subtitle="Latest transport orders across all branches"
+            userEmail={userInfo?.email}
+          >
+            <Box sx={{ minHeight: { xs: 360, md: 480 } }}>
+              <RecentOrdersTable
+                userEmail={userInfo?.email}
+                hideTitle
+              />
+            </Box>
+          </DashboardSection>
+        )}
+
+        {activeTab === DASHBOARD_TABS.CUSTOMERS && (
+          hasCustomersTabContent ? (
+            <DashboardSection
+              title="Customers & Branches"
+              subtitle="Customer activity and branch distribution"
+              userEmail={userInfo?.email}
+            >
+              <Box sx={{
+                display: 'flex',
+                flexDirection: { xs: 'column', md: 'row' },
+                gap: { xs: 1.5, md: 2 },
+                alignItems: 'stretch',
+              }}>
+                <Box sx={{
+                  flex: { md: '1 1 55%' },
+                  display: 'grid',
+                  gridTemplateColumns: {
+                    xs: 'repeat(2, 1fr)',
+                    sm: 'repeat(3, 1fr)',
+                  },
+                  gap: { xs: 1, sm: 1.25 },
+                }}>
+                  {customerMetrics && (
+                    <>
+                      <Card
+                        title="Total Customers"
+                        content={(customerMetrics.totalUniqueCustomers || 0).toString()}
+                        icon={<PeopleIcon sx={{ fontSize: 18 }} />}
+                        userEmail={userInfo?.email}
+                      />
+                      <Card
+                        title="Customers with Active Orders"
+                        content={(customerMetrics.customersWithActiveOrders || 0).toString()}
+                        icon={<PeopleIcon sx={{ fontSize: 18 }} />}
+                        userEmail={userInfo?.email}
+                      />
+                    </>
+                  )}
+                  {performanceMetrics && (
+                    <PerformanceMetricsCard
+                      metrics={performanceMetrics}
+                      userEmail={userInfo?.email}
+                    />
+                  )}
+                </Box>
+                {branchDistribution && branchDistribution.length > 0 && (
+                  <Box sx={{ flex: { md: '1 1 45%' } }}>
+                    <BranchDistributionTable
+                      data={branchDistribution}
+                      userEmail={userInfo?.email}
+                    />
+                  </Box>
                 )}
               </Box>
-              {branchDistribution && branchDistribution.length > 0 && (
-                <Box sx={{ flex: { md: '1 1 45%' } }}>
-                  <BranchDistributionTable
-                    data={branchDistribution}
-                    userEmail={userInfo?.email}
-                  />
-                </Box>
-              )}
-            </Box>
-          </DashboardSection>
-        </Box>
-      )}
+            </DashboardSection>
+          ) : (
+            <Alert severity="info">No customer or branch data available.</Alert>
+          )
+        )}
 
-      {/* Analytics */}
-      {(orderStatusChartData || priorityChartData || timeBasedStatsData) && (
-        <Box sx={{ ...pageSx, mb: 3, flexShrink: 0 }}>
-          <DashboardSection
-            title="Analytics & Trends"
-            subtitle="Order status, priority, and volume over time"
-            userEmail={userInfo?.email}
-            collapsible
-            defaultExpanded={false}
-          >
-            <Box sx={{
-              display: 'flex',
-              flexWrap: 'wrap',
-              gap: { xs: 1.5, sm: 2 },
-            }}>
-              {orderStatusChartData && (
-                <Box sx={{ flex: '1 1 280px', minWidth: '260px' }}>
-                  <Chart
-                    title="Order Status Breakdown"
-                    data={orderStatusChartData}
-                    type="pie"
-                    userEmail={userInfo?.email}
-                  />
-                </Box>
-              )}
-              {priorityChartData && (
-                <Box sx={{ flex: '1 1 280px', minWidth: '260px' }}>
-                  <Chart
-                    title="Priority Distribution"
-                    data={priorityChartData}
-                    type="doughnut"
-                    userEmail={userInfo?.email}
-                  />
-                </Box>
-              )}
-              {timeBasedStatsData && (
-                <Box sx={{ flex: '1 1 280px', minWidth: '260px' }}>
-                  <Chart
-                    title="Orders Created Over Time"
-                    data={timeBasedStatsData}
-                    type="bar"
-                    userEmail={userInfo?.email}
-                  />
-                </Box>
-              )}
-            </Box>
-          </DashboardSection>
-        </Box>
-      )}
-
-      {/* Performance Charts - 3 Column Layout */}
-      {/* <Box sx={{ 
-        display: 'flex', 
-        flexWrap: 'wrap', 
-        gap: 2, 
-        mt: 2,
-        width: '100%',
-        gridColumn: '1 / -1',
-        '& > *': { 
-          flex: { 
-            xs: '1 1 100%', 
-            md: '1 1 calc(33.333% - 16px)' 
-          },
-          minWidth: { xs: '100%', md: 'calc(33.333% - 16px)' }
-        }
-      }}> */}
-        {/* Delivery Performance Chart */}
-        {/* <Box sx={{ width: '100%' }}>
-          <Chart 
-            title={t("deliveryPerformance")} 
-            data={deliveryPerformanceData} 
-            type="line"
-          />
-        </Box> */}
-        
-        {/* Vehicle Utilization Chart */}
-        {/* <Box sx={{ width: '100%' }}>
-          <Chart 
-            title={t("vehicleUtilization")} 
-            data={vehicleUtilizationData} 
-            type="bar"
-          />
-        </Box> */}
-
-        {/* Driver Performance Chart */}
-        {/* <Box sx={{ width: '100%' }}>
-          <Chart 
-            title={t("driverPerformance")} 
-            data={driverPerformanceData} 
-            type="bar"
-          />
-        </Box> */}
-      {/* </Box> */}
-      
+        {activeTab === DASHBOARD_TABS.ANALYTICS && (
+          hasAnalyticsTabContent ? (
+            <DashboardSection
+              title="Analytics & Trends"
+              subtitle="Order status, priority, and volume over time"
+              userEmail={userInfo?.email}
+            >
+              <Box sx={{
+                display: 'flex',
+                flexWrap: 'wrap',
+                gap: { xs: 1.5, sm: 2 },
+              }}>
+                {orderStatusChartData && (
+                  <Box sx={{ flex: '1 1 280px', minWidth: '260px' }}>
+                    <Chart
+                      title="Order Status Breakdown"
+                      data={orderStatusChartData}
+                      type="pie"
+                      userEmail={userInfo?.email}
+                    />
+                  </Box>
+                )}
+                {priorityChartData && (
+                  <Box sx={{ flex: '1 1 280px', minWidth: '260px' }}>
+                    <Chart
+                      title="Priority Distribution"
+                      data={priorityChartData}
+                      type="doughnut"
+                      userEmail={userInfo?.email}
+                    />
+                  </Box>
+                )}
+                {timeBasedStatsData && (
+                  <Box sx={{ flex: '1 1 280px', minWidth: '260px' }}>
+                    <Chart
+                      title="Orders Created Over Time"
+                      data={timeBasedStatsData}
+                      type="bar"
+                      userEmail={userInfo?.email}
+                    />
+                  </Box>
+                )}
+              </Box>
+            </DashboardSection>
+          ) : (
+            <Alert severity="info">No analytics data available.</Alert>
+          )
+        )}
+      </Box>
       {/* Snackbar for notifications */}
       <Snackbar
         open={snackbarOpen}
