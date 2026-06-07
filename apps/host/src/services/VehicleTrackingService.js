@@ -96,6 +96,53 @@ export const mergeFleetStatusIntoVehicles = (vehicles, fleetStatuses = [], selec
   });
 };
 
+/**
+ * Fetch live GPS for all Wialon-synced vehicles (parallel, failures ignored per vehicle).
+ */
+export const hydrateFleetGpsLocations = async (vehicles = []) => {
+  if (USE_MOCK) {
+    return vehicles;
+  }
+
+  const trackable = vehicles.filter((vehicle) => vehicle.syncedWithWialon);
+  if (!trackable.length) {
+    return vehicles;
+  }
+
+  const results = await Promise.allSettled(
+    trackable.map(async (vehicle) => {
+      const location = await getVehicleLiveLocation(vehicle.id);
+      return {
+        vehicleId: vehicle.id,
+        gps: mapLiveLocationToGps(location),
+      };
+    })
+  );
+
+  const gpsByVehicleId = new Map();
+  results.forEach((result) => {
+    if (result.status === 'fulfilled' && result.value?.gps) {
+      gpsByVehicleId.set(result.value.vehicleId, result.value.gps);
+    }
+  });
+
+  if (!gpsByVehicleId.size) {
+    return vehicles;
+  }
+
+  return vehicles.map((vehicle) => {
+    const gps = gpsByVehicleId.get(vehicle.id);
+    if (!gps) {
+      return vehicle;
+    }
+
+    return {
+      ...vehicle,
+      gps,
+    };
+  });
+};
+
 export const getVehicleTrackingData = async (params = {}) => {
   try {
     if (!USE_MOCK) {

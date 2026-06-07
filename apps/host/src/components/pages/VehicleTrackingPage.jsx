@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, Suspense, lazy } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, Suspense, lazy } from 'react';
 import {
   Box,
   Typography,
@@ -11,7 +11,7 @@ import {
 import RefreshIcon from '@mui/icons-material/Refresh';
 import MyLocationIcon from '@mui/icons-material/MyLocation';
 import MainContent from '../main_content/MainContent';
-import VehicleTrackingMap, { STATUS_LABELS } from '../vehicle-tracking/VehicleTrackingMap';
+import VehicleTrackingMap from '../vehicle-tracking/VehicleTrackingMap';
 import VehicleListSidebar from '../vehicle-tracking/VehicleListSidebar';
 import {
   getVehicleTrackingData,
@@ -20,16 +20,18 @@ import {
   mapLiveLocationToGps,
   deriveTrackingStatus,
   mergeFleetStatusIntoVehicles,
-  LIVE_LOCATION_POLL_MS,
+  hydrateFleetGpsLocations,
   FLEET_STATUS_POLL_MS,
 } from '../../services/VehicleTrackingService';
 import { getTenantColors, PageLoader } from '@tms/shared';
-import { getStatusColorForTenant, getTrackingTypography } from '../vehicle-tracking/vehicleTrackingTheme';
+import { getTrackingTypography } from '../vehicle-tracking/vehicleTrackingTheme';
 
 const VehicleDetailPanel = lazy(() => import('../vehicle-tracking/VehicleDetailPanel'));
 
 const SIDEBAR_WIDTH = 240;
 const DETAIL_PANEL_WIDTH = 340;
+const LIST_ZOOM_LEVEL = 15;
+const SELECTED_VEHICLE_LIVE_POLL_MS = 2000;
 
 const VehicleTrackingPage = ({ userInfo }) => {
   const tenantColors = getTenantColors(userInfo?.tenantId);
@@ -40,20 +42,81 @@ const VehicleTrackingPage = ({ userInfo }) => {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState(null);
   const [fleetRefreshKey, setFleetRefreshKey] = useState(0);
-  const [selectedVehicleId, setSelectedVehicleId] = useState(null);
+  const [listFocusedVehicleId, setListFocusedVehicleId] = useState(null);
+  const [detailVehicleId, setDetailVehicleId] = useState(null);
+  const [zoomTargetVehicleId, setZoomTargetVehicleId] = useState(null);
+  const [zoomTriggerKey, setZoomTriggerKey] = useState(0);
+  const [statusFilter, setStatusFilter] = useState(null);
+  const [mapFitKey, setMapFitKey] = useState(0);
   const [liveGpsLoading, setLiveGpsLoading] = useState(false);
   const [liveGpsError, setLiveGpsError] = useState(null);
+  const [fleetGpsLoading, setFleetGpsLoading] = useState(false);
 
-  const handleVehicleSelect = useCallback((vehicleId) => {
-    setSelectedVehicleId(vehicleId);
+  const liveTrackVehicleId = detailVehicleId ?? listFocusedVehicleId;
+
+  const handleListVehicleSelect = useCallback((vehicleId) => {
+    setListFocusedVehicleId(vehicleId);
+    setDetailVehicleId(vehicleId);
+    setZoomTargetVehicleId(vehicleId);
+    setZoomTriggerKey((key) => key + 1);
+    setLiveGpsError(null);
+
+    if (!vehicleId) {
+      setLiveGpsLoading(false);
+      return;
+    }
+
+    const target = vehicles.find((vehicle) => vehicle.id === vehicleId);
+    setLiveGpsLoading(target?.gps?.latitude == null || target?.gps?.longitude == null);
+  }, [vehicles]);
+
+  const handleMapVehicleSelect = useCallback((vehicleId) => {
+    setDetailVehicleId(vehicleId);
+    setListFocusedVehicleId(vehicleId);
     setLiveGpsLoading(Boolean(vehicleId));
     setLiveGpsError(null);
-    setVehicles((prev) =>
-      prev.map((vehicle) => ({
-        ...vehicle,
-        gps: null,
-      }))
-    );
+  }, []);
+
+  const handleCloseDetail = useCallback(() => {
+    setDetailVehicleId(null);
+    setLiveGpsError(null);
+
+    if (!listFocusedVehicleId) {
+      setLiveGpsLoading(false);
+      return;
+    }
+
+    const target = vehicles.find((vehicle) => vehicle.id === listFocusedVehicleId);
+    setLiveGpsLoading(target?.gps?.latitude == null || target?.gps?.longitude == null);
+  }, [listFocusedVehicleId, vehicles]);
+
+  const handleStatusFilterChange = useCallback((filter) => {
+    setStatusFilter(filter);
+
+    if (filter == null) {
+      setListFocusedVehicleId(null);
+      setDetailVehicleId(null);
+      setZoomTargetVehicleId(null);
+      setMapFitKey((key) => key + 1);
+    }
+  }, []);
+
+  const loadFleetGps = useCallback(async (vehicleList) => {
+    if (!vehicleList.length) {
+      return vehicleList;
+    }
+
+    setFleetGpsLoading(true);
+    try {
+      const hydrated = await hydrateFleetGpsLocations(vehicleList);
+      setVehicles(hydrated);
+      return hydrated;
+    } catch (err) {
+      console.warn('[VehicleTracking] fleet GPS hydrate failed', err);
+      return vehicleList;
+    } finally {
+      setFleetGpsLoading(false);
+    }
   }, []);
 
   const fetchData = useCallback(async (isRefresh = false) => {
@@ -63,9 +126,21 @@ const VehicleTrackingPage = ({ userInfo }) => {
       setError(null);
 
       const data = await getVehicleTrackingData();
-      setVehicles(data.vehicles || []);
+      const baseVehicles = data.vehicles || [];
       setLastUpdated(data.lastUpdated);
       setFleetRefreshKey((key) => key + 1);
+
+      try {
+        const fleetData = await getFleetTrackingStatus();
+        const merged = mergeFleetStatusIntoVehicles(baseVehicles, fleetData.vehicles, null);
+        setVehicles(merged);
+        setLastUpdated(fleetData.lastUpdated || data.lastUpdated);
+        await loadFleetGps(merged);
+      } catch (fleetErr) {
+        console.warn('[VehicleTracking] initial fleet status failed', fleetErr);
+        setVehicles(baseVehicles);
+        await loadFleetGps(baseVehicles);
+      }
     } catch (err) {
       console.error(err);
       setError('Failed to load vehicle tracking data.');
@@ -73,7 +148,7 @@ const VehicleTrackingPage = ({ userInfo }) => {
       setLoading(false);
       setRefreshing(false);
     }
-  }, []);
+  }, [loadFleetGps]);
 
   useEffect(() => {
     fetchData();
@@ -87,9 +162,9 @@ const VehicleTrackingPage = ({ userInfo }) => {
         const data = await getFleetTrackingStatus();
         if (cancelled) return;
 
-        setVehicles((prev) => mergeFleetStatusIntoVehicles(prev, data.vehicles, selectedVehicleId));
+        setVehicles((prev) => mergeFleetStatusIntoVehicles(prev, data.vehicles, liveTrackVehicleId));
         setLastUpdated((current) => {
-          if (selectedVehicleId) {
+          if (liveTrackVehicleId) {
             return current;
           }
           return data.lastUpdated || current;
@@ -106,10 +181,11 @@ const VehicleTrackingPage = ({ userInfo }) => {
       cancelled = true;
       window.clearInterval(intervalId);
     };
-  }, [selectedVehicleId]);
+  }, [liveTrackVehicleId]);
 
   useEffect(() => {
-    if (!selectedVehicleId) {
+    if (!liveTrackVehicleId) {
+      setLiveGpsLoading(false);
       return undefined;
     }
 
@@ -121,7 +197,7 @@ const VehicleTrackingPage = ({ userInfo }) => {
 
     const pollLiveLocation = async () => {
       try {
-        const location = await getVehicleLiveLocation(selectedVehicleId);
+        const location = await getVehicleLiveLocation(liveTrackVehicleId);
         if (cancelled) return;
 
         hasGpsFix = true;
@@ -130,7 +206,7 @@ const VehicleTrackingPage = ({ userInfo }) => {
         setLiveGpsError(null);
         setVehicles((prev) =>
           prev.map((vehicle) =>
-            vehicle.id === selectedVehicleId
+            vehicle.id === liveTrackVehicleId
               ? {
                   ...vehicle,
                   gps,
@@ -139,6 +215,9 @@ const VehicleTrackingPage = ({ userInfo }) => {
               : vehicle
           )
         );
+        if (liveTrackVehicleId === zoomTargetVehicleId) {
+          setZoomTriggerKey((key) => key + 1);
+        }
         setLastUpdated(gps.lastUpdated);
       } catch (err) {
         if (cancelled) return;
@@ -155,32 +234,41 @@ const VehicleTrackingPage = ({ userInfo }) => {
     };
 
     pollLiveLocation();
-    const intervalId = window.setInterval(pollLiveLocation, LIVE_LOCATION_POLL_MS);
+    const intervalId = window.setInterval(pollLiveLocation, SELECTED_VEHICLE_LIVE_POLL_MS);
 
     return () => {
       cancelled = true;
       window.clearInterval(intervalId);
     };
-  }, [selectedVehicleId]);
+  }, [liveTrackVehicleId, zoomTargetVehicleId]);
 
-  const selectedVehicle = vehicles.find((v) => v.id === selectedVehicleId) || null;
-  const isDetailOpen = Boolean(selectedVehicleId);
-  const waitingForGps =
-    Boolean(selectedVehicleId) &&
-    liveGpsLoading &&
-    (selectedVehicle?.gps?.latitude == null || selectedVehicle?.gps?.longitude == null);
-  const showGpsError =
-    Boolean(selectedVehicleId) &&
-    Boolean(liveGpsError) &&
-    (selectedVehicle?.gps?.latitude == null || selectedVehicle?.gps?.longitude == null);
+  const detailVehicle = vehicles.find((v) => v.id === detailVehicleId) || null;
+  const isDetailOpen = Boolean(detailVehicleId);
 
-  const statusCounts = vehicles.reduce(
-    (acc, v) => {
-      acc[v.status] = (acc[v.status] || 0) + 1;
-      return acc;
-    },
-    {}
+  const filteredVehicles = useMemo(() => {
+    if (!statusFilter) {
+      return vehicles;
+    }
+    return vehicles.filter((vehicle) => vehicle.status === statusFilter);
+  }, [vehicles, statusFilter]);
+
+  const statusCounts = useMemo(
+    () =>
+      vehicles.reduce((acc, vehicle) => {
+        acc[vehicle.status] = (acc[vehicle.status] || 0) + 1;
+        return acc;
+      }, {}),
+    [vehicles]
   );
+
+  const waitingForGps =
+    Boolean(detailVehicleId) &&
+    liveGpsLoading &&
+    (detailVehicle?.gps?.latitude == null || detailVehicle?.gps?.longitude == null);
+  const showGpsError =
+    Boolean(detailVehicleId) &&
+    Boolean(liveGpsError) &&
+    (detailVehicle?.gps?.latitude == null || detailVehicle?.gps?.longitude == null);
 
   if (loading) {
     return (
@@ -249,14 +337,20 @@ const VehicleTrackingPage = ({ userInfo }) => {
             </Typography>
             <Chip
               label={
-                waitingForGps
-                  ? 'Acquiring GPS…'
-                  : selectedVehicleId
-                    ? `Live GPS · every ${LIVE_LOCATION_POLL_MS / 1000}s`
-                    : `Fleet status · every ${FLEET_STATUS_POLL_MS / 1000}s`
+                fleetGpsLoading
+                  ? 'Loading fleet GPS…'
+                  : waitingForGps
+                    ? 'Acquiring GPS…'
+                    : detailVehicleId
+                      ? `Live GPS · every ${SELECTED_VEHICLE_LIVE_POLL_MS / 1000}s`
+                      : `Fleet status · every ${FLEET_STATUS_POLL_MS / 1000}s`
               }
               size="small"
-              icon={waitingForGps ? <CircularProgress size={12} sx={{ color: 'inherit !important' }} /> : undefined}
+              icon={
+                fleetGpsLoading || waitingForGps ? (
+                  <CircularProgress size={12} sx={{ color: 'inherit !important' }} />
+                ) : undefined
+              }
               variant="outlined"
               sx={{
                 fontSize: '0.7rem',
@@ -265,34 +359,16 @@ const VehicleTrackingPage = ({ userInfo }) => {
               }}
             />
           </Box>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
-            {Object.entries(statusCounts).map(([status, count]) => {
-              const statusColor = getStatusColorForTenant(status, tenantColors);
-              return (
-              <Chip
-                key={status}
-                label={`${STATUS_LABELS[status] || status}: ${count}`}
-                size="small"
-                sx={{
-                  fontSize: '0.7rem',
-                  fontWeight: 600,
-                  backgroundColor: `${statusColor}18`,
-                  color: statusColor,
-                }}
-              />
-              );
-            })}
-            <Button
-              variant="outlined"
-              size="small"
-              startIcon={refreshing ? <CircularProgress size={14} /> : <RefreshIcon />}
-              onClick={() => fetchData(true)}
-              disabled={refreshing}
-              sx={{ fontSize: '0.8rem' }}
-            >
-              Refresh
-            </Button>
-          </Box>
+          <Button
+            variant="outlined"
+            size="small"
+            startIcon={refreshing ? <CircularProgress size={14} /> : <RefreshIcon />}
+            onClick={() => fetchData(true)}
+            disabled={refreshing || fleetGpsLoading}
+            sx={{ fontSize: '0.8rem' }}
+          >
+            Refresh
+          </Button>
         </Box>
 
         {lastUpdated && (
@@ -304,7 +380,7 @@ const VehicleTrackingPage = ({ userInfo }) => {
           </Typography>
         )}
 
-        {/* Layout: [Fleet list] [Detail panel — slides in] [Map — flexes] */}
+        {/* Layout: [Fleet list] [Map + detail panel on the right] */}
         <Box
           sx={{
             flex: 1,
@@ -326,106 +402,126 @@ const VehicleTrackingPage = ({ userInfo }) => {
           >
             <VehicleListSidebar
               vehicles={vehicles}
-              selectedVehicleId={selectedVehicleId}
-              onVehicleSelect={handleVehicleSelect}
+              selectedVehicleId={listFocusedVehicleId}
+              statusFilter={statusFilter}
+              statusCounts={statusCounts}
+              onStatusFilterChange={handleStatusFilterChange}
+              onVehicleSelect={handleListVehicleSelect}
               userEmail={userInfo?.email}
             />
           </Box>
 
-          {/* Detail panel — opens beside fleet list, pushes map right */}
-          <Collapse
-            in={isDetailOpen}
-            orientation="horizontal"
-            timeout={300}
-            sx={{
-              display: { xs: 'none', md: 'flex' },
-              flexShrink: 0,
-              '& .MuiCollapse-wrapperInner': {
-                width: DETAIL_PANEL_WIDTH,
-              },
-            }}
-          >
-            <Box
-              sx={{
-                width: DETAIL_PANEL_WIDTH,
-                height: '100%',
-                flexShrink: 0,
-              }}
-            >
-              {selectedVehicle && (
-                <Suspense
-                  fallback={
-                    <Box
-                      sx={{
-                        height: '100%',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        borderRadius: '10px',
-                        border: `1px solid ${tenantColors.borderLight}`,
-                        backgroundColor: tenantColors.cardBackground,
-                      }}
-                    >
-                      <CircularProgress size={28} sx={{ color: tenantColors.primary }} />
-                    </Box>
-                  }
-                >
-                  <VehicleDetailPanel
-                    vehicle={selectedVehicle}
-                    onClose={() => handleVehicleSelect(null)}
-                    userEmail={userInfo?.email}
-                    gpsLoading={waitingForGps}
-                    gpsError={showGpsError ? liveGpsError : null}
-                  />
-                </Suspense>
-              )}
-            </Box>
-          </Collapse>
-
-          {/* Mobile detail panel — stacked between list and map */}
-          <Collapse in={isDetailOpen} timeout={300} sx={{ display: { xs: 'block', md: 'none' }, flexShrink: 0 }}>
-            <Box sx={{ minHeight: 280 }}>
-              {selectedVehicle && (
-                <Suspense
-                  fallback={
-                    <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
-                      <CircularProgress size={28} sx={{ color: tenantColors.primary }} />
-                    </Box>
-                  }
-                >
-                  <VehicleDetailPanel
-                    vehicle={selectedVehicle}
-                    onClose={() => handleVehicleSelect(null)}
-                    userEmail={userInfo?.email}
-                    gpsLoading={waitingForGps}
-                    gpsError={showGpsError ? liveGpsError : null}
-                  />
-                </Suspense>
-              )}
-            </Box>
-          </Collapse>
-
-          {/* Map — expands when detail panel closes, shrinks when it opens */}
+          {/* Map + detail panel */}
           <Box
             sx={{
               flex: 1,
               minWidth: 0,
               minHeight: { xs: 360, md: 0 },
               height: { md: '100%' },
-              transition: 'flex 0.3s ease',
+              display: 'flex',
+              flexDirection: { xs: 'column', md: 'row' },
+              gap: 1.5,
+              overflow: 'hidden',
             }}
           >
-            <VehicleTrackingMap
-              vehicles={vehicles}
-              selectedVehicleId={selectedVehicleId}
-              selectedVehicle={selectedVehicle}
-              onVehicleSelect={handleVehicleSelect}
-              layoutKey={isDetailOpen ? `open-${selectedVehicleId}` : 'closed'}
-              fleetRefreshKey={fleetRefreshKey}
-              userEmail={userInfo?.email}
-              waitingForGps={waitingForGps}
-              gpsError={showGpsError ? liveGpsError : null}
-            />
+            <Box
+              sx={{
+                flex: 1,
+                minWidth: 0,
+                minHeight: { xs: 360, md: 0 },
+                height: { md: '100%' },
+                transition: 'flex 0.3s ease',
+              }}
+            >
+              <VehicleTrackingMap
+                vehicles={filteredVehicles}
+                selectedVehicleId={detailVehicleId}
+                selectedVehicle={detailVehicle}
+                zoomTargetVehicleId={zoomTargetVehicleId}
+                zoomTriggerKey={zoomTriggerKey}
+                zoomLevel={LIST_ZOOM_LEVEL}
+                onVehicleSelect={handleMapVehicleSelect}
+                layoutKey={isDetailOpen ? `open-${detailVehicleId}` : 'closed'}
+                fleetRefreshKey={`${fleetRefreshKey}-${mapFitKey}`}
+                statusFilter={statusFilter}
+                userEmail={userInfo?.email}
+                waitingForGps={waitingForGps}
+                gpsError={showGpsError ? liveGpsError : null}
+              />
+            </Box>
+
+            {/* Desktop detail panel — right of map */}
+            <Collapse
+              in={isDetailOpen}
+              orientation="horizontal"
+              timeout={300}
+              sx={{
+                display: { xs: 'none', md: 'flex' },
+                flexShrink: 0,
+                '& .MuiCollapse-wrapperInner': {
+                  width: DETAIL_PANEL_WIDTH,
+                },
+              }}
+            >
+              <Box
+                sx={{
+                  width: DETAIL_PANEL_WIDTH,
+                  height: '100%',
+                  flexShrink: 0,
+                }}
+              >
+                {detailVehicle && (
+                  <Suspense
+                    fallback={
+                      <Box
+                        sx={{
+                          height: '100%',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          borderRadius: '10px',
+                          border: `1px solid ${tenantColors.borderLight}`,
+                          backgroundColor: tenantColors.cardBackground,
+                        }}
+                      >
+                        <CircularProgress size={28} sx={{ color: tenantColors.primary }} />
+                      </Box>
+                    }
+                  >
+                    <VehicleDetailPanel
+                      vehicle={detailVehicle}
+                      onClose={handleCloseDetail}
+                      userEmail={userInfo?.email}
+                      gpsLoading={waitingForGps}
+                      gpsError={showGpsError ? liveGpsError : null}
+                    />
+                  </Suspense>
+                )}
+              </Box>
+            </Collapse>
+
+            {/* Mobile detail panel — below map */}
+            <Collapse in={isDetailOpen} timeout={300} sx={{ display: { xs: 'block', md: 'none' }, flexShrink: 0 }}>
+              <Box sx={{ minHeight: 280 }}>
+                {detailVehicle && (
+                  <Suspense
+                    fallback={
+                      <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
+                        <CircularProgress size={28} sx={{ color: tenantColors.primary }} />
+                      </Box>
+                    }
+                  >
+                    <VehicleDetailPanel
+                      vehicle={detailVehicle}
+                      onClose={handleCloseDetail}
+                      userEmail={userInfo?.email}
+                      gpsLoading={waitingForGps}
+                      gpsError={showGpsError ? liveGpsError : null}
+                    />
+                  </Suspense>
+                )}
+              </Box>
+            </Collapse>
           </Box>
         </Box>
       </Box>
