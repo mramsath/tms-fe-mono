@@ -63,7 +63,7 @@ const ErpMetadataForm = React.memo(
             InputLabelProps={{ shrink: true }}
           />
 
-          {/* Production Date */}
+          {/* Delivery Date — required after import; not taken from Excel Production Date */}
           <TextField
             label="Delivery Date"
             type="date"
@@ -71,8 +71,12 @@ const ErpMetadataForm = React.memo(
             onChange={(e) => handleChange('deliveryDate', e.target.value)}
             size="small"
             fullWidth
+            required
             error={Boolean(erpMetaErrors.deliveryDate)}
-            helperText={erpMetaErrors.deliveryDate || ''}
+            helperText={
+              erpMetaErrors.deliveryDate ||
+              'Required — choose the delivery date for all imported orders'
+            }
             InputLabelProps={{ shrink: true }}
           />
 

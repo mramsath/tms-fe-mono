@@ -82,7 +82,7 @@ export const erpExcelValidationSchema = Yup.object({
 
   orderDate: Yup.string().required('Request date is required'),
 
-  deliveryDate: Yup.string().required('Production date is required'),
+  deliveryDate: Yup.string().required('Delivery date is required'),
 
   restaurantName: Yup.string().required('Restaurant name is required'),
 
