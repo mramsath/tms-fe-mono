@@ -1,11 +1,10 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Badge,
   Button,
   IconButton,
   ListItemButton,
   Menu,
-  List,
   ListItem,
   Typography,
   CircularProgress,
@@ -46,19 +45,32 @@ import {
   notificationEventKey,
 } from '../../utils/notificationWebSocketUtils';
 
+const DATE_HEADER_HEIGHT = 33;
+const NOTIFICATION_ROW_HEIGHT = 62;
+const VIRTUAL_OVERSCAN = 4;
+const INFINITE_SCROLL_THRESHOLD = 120;
+
 const NotificationBell = ({ userInfo }) => {
   const tenantColors = getTenantColors(userInfo?.tenantId);
   const [notifications, setNotifications] = useState([]);
   const [notificationCount, setNotificationCount] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState(null);
   const [anchorEl, setAnchorEl] = useState(null);
   const [page, setPage] = useState(0);
   const [pageSize] = useState(10);
   const [hasMore, setHasMore] = useState(true);
+  const [scrollTop, setScrollTop] = useState(0);
+  const [viewportHeight, setViewportHeight] = useState(0);
   const seenEventKeysRef = useRef(new Set());
   const handleIncomingNotificationRef = useRef(null);
   const lastUnreadCountRef = useRef(0);
+  const scrollContainerRef = useRef(null);
+  const loadingMoreRef = useRef(false);
+  const pageRef = useRef(0);
+  const shouldResetScrollRef = useRef(false);
+  const scrollTopRef = useRef(0);
 
   const POLL_MS = 10000;
 
@@ -79,7 +91,15 @@ const NotificationBell = ({ userInfo }) => {
   const fetchNotifications = useCallback(
     async (pageNumber = 0, append = false) => {
       try {
-        setLoading(true);
+        if (append) {
+          if (loadingMoreRef.current) {
+            return;
+          }
+          loadingMoreRef.current = true;
+          setLoadingMore(true);
+        } else {
+          setLoading(true);
+        }
         setError(null);
 
         const res = await getAllNotifications({
@@ -97,11 +117,19 @@ const NotificationBell = ({ userInfo }) => {
           append ? mergeNotificationLists(prev, formatted) : formatted
         );
         setHasMore(data.length === pageSize);
+        setPage(pageNumber);
+        pageRef.current = pageNumber;
       } catch (err) {
         console.error(err);
         setError('Failed to load notifications');
       } finally {
-        setLoading(false);
+        if (append) {
+          loadingMoreRef.current = false;
+          setLoadingMore(false);
+          setScrollTop(scrollTopRef.current);
+        } else {
+          setLoading(false);
+        }
       }
     },
     [pageSize]
@@ -242,7 +270,7 @@ const NotificationBell = ({ userInfo }) => {
 
         lastUnreadCountRef.current = count;
 
-        if (anchorEl) {
+        if (anchorEl && pageRef.current === 0 && !loadingMoreRef.current) {
           await fetchNotifications(0, false);
         }
       } catch (err) {
@@ -357,15 +385,18 @@ const NotificationBell = ({ userInfo }) => {
   const handleOpen = (event) => {
     setAnchorEl(event.currentTarget);
     setPage(0);
+    pageRef.current = 0;
+    shouldResetScrollRef.current = true;
     fetchNotifications(0, false);
     fetchUnreadCount();
   };
 
-  const handleLoadMore = () => {
-    const nextPage = page + 1;
-    setPage(nextPage);
-    fetchNotifications(nextPage, true);
-  };
+  const loadNextPage = useCallback(() => {
+    if (loading || loadingMore || !hasMore) {
+      return;
+    }
+    fetchNotifications(page + 1, true);
+  }, [fetchNotifications, hasMore, loading, loadingMore, page]);
 
   const handleClose = () => setAnchorEl(null);
 
@@ -393,12 +424,198 @@ const NotificationBell = ({ userInfo }) => {
       minute: '2-digit',
     });
 
-  const groupedNotifications = notifications.reduce((acc, n) => {
-    const key = formatDateLabel(n.createdAt);
-    if (!acc[key]) acc[key] = [];
-    acc[key].push(n);
-    return acc;
-  }, {});
+  const groupedNotifications = useMemo(
+    () =>
+      notifications.reduce((acc, n) => {
+        const key = formatDateLabel(n.createdAt);
+        if (!acc[key]) acc[key] = [];
+        acc[key].push(n);
+        return acc;
+      }, {}),
+    [notifications]
+  );
+
+  const virtualRows = useMemo(() => {
+    const rows = [];
+    Object.entries(groupedNotifications).forEach(([date, items]) => {
+      rows.push({ type: 'header', id: `header-${date}`, date });
+      items.forEach((notification) => {
+        rows.push({ type: 'item', id: notification.id, notification });
+      });
+    });
+    return rows;
+  }, [groupedNotifications]);
+
+  const rowMetrics = useMemo(() => {
+    let offset = 0;
+    return virtualRows.map((row) => {
+      const height = row.type === 'header' ? DATE_HEADER_HEIGHT : NOTIFICATION_ROW_HEIGHT;
+      const metric = { offset, height };
+      offset += height;
+      return metric;
+    });
+  }, [virtualRows]);
+
+  const totalListHeight = rowMetrics.length
+    ? rowMetrics[rowMetrics.length - 1].offset + rowMetrics[rowMetrics.length - 1].height
+    : 0;
+
+  const visibleRowRange = useMemo(() => {
+    if (!virtualRows.length || viewportHeight === 0) {
+      return { start: 0, end: virtualRows.length };
+    }
+
+    const currentScrollTop = scrollTopRef.current;
+    const overscanPx = VIRTUAL_OVERSCAN * NOTIFICATION_ROW_HEIGHT;
+    const visibleTop = Math.max(0, currentScrollTop - overscanPx);
+    const visibleBottom = currentScrollTop + viewportHeight + overscanPx;
+
+    let start = 0;
+    for (let i = 0; i < rowMetrics.length; i += 1) {
+      const { offset, height } = rowMetrics[i];
+      if (offset + height > visibleTop) {
+        start = i;
+        break;
+      }
+    }
+
+    let end = virtualRows.length;
+    for (let i = start; i < rowMetrics.length; i += 1) {
+      if (rowMetrics[i].offset >= visibleBottom) {
+        end = i;
+        break;
+      }
+    }
+
+    return { start, end };
+  }, [rowMetrics, scrollTop, viewportHeight, virtualRows.length]);
+
+  useEffect(() => {
+    if (!anchorEl) {
+      return undefined;
+    }
+
+    if (shouldResetScrollRef.current && scrollContainerRef.current) {
+      scrollContainerRef.current.scrollTop = 0;
+      scrollTopRef.current = 0;
+      setScrollTop(0);
+      shouldResetScrollRef.current = false;
+    }
+
+    const updateViewportHeight = () => {
+      if (scrollContainerRef.current) {
+        setViewportHeight(scrollContainerRef.current.clientHeight);
+      }
+    };
+
+    updateViewportHeight();
+    window.addEventListener('resize', updateViewportHeight);
+    return () => window.removeEventListener('resize', updateViewportHeight);
+  }, [anchorEl]);
+
+  const handleScroll = (event) => {
+    const target = event.currentTarget;
+    const nextScrollTop = target.scrollTop;
+    scrollTopRef.current = nextScrollTop;
+
+    if (Math.abs(nextScrollTop - scrollTop) > 8) {
+      setScrollTop(nextScrollTop);
+    }
+
+    const distanceFromBottom =
+      target.scrollHeight - nextScrollTop - target.clientHeight;
+    if (distanceFromBottom <= INFINITE_SCROLL_THRESHOLD) {
+      loadNextPage();
+    }
+  };
+
+  const renderNotificationItem = (n) => {
+    const titleText = getNotificationTitlePreview(n);
+    const messageParts = parseNotificationMessagePreviewParts(n);
+    const messageColors = getNotificationMessageHighlightColors(n.isRead);
+    const itemSx = getNotificationBellItemSx(n, tenantColors, n.isRead);
+
+    return (
+      <ListItem disablePadding sx={{ display: 'block', height: NOTIFICATION_ROW_HEIGHT }}>
+        <ListItemButton
+          onClick={() => handleNotificationSelect(n.id)}
+          sx={{ ...itemSx, height: '100%', alignItems: 'flex-start' }}
+        >
+          <Box sx={{ flex: 1, minWidth: 0, pr: 1 }}>
+            <Typography
+              variant="body2"
+              sx={{
+                fontSize: '14px',
+                fontWeight: n.isRead ? 600 : 800,
+                lineHeight: 1.35,
+                color: tenantColors.dark,
+              }}
+              noWrap
+            >
+              {titleText}
+            </Typography>
+            {messageParts?.text && (
+              <Typography
+                variant="body2"
+                sx={{
+                  fontSize: '13px',
+                  lineHeight: 1.35,
+                  mt: 0.25,
+                  color: n.isRead ? 'text.secondary' : 'text.primary',
+                }}
+                noWrap
+              >
+                {messageParts.vehiclePart ? (
+                  <>
+                    <Box
+                      component="span"
+                      sx={{
+                        fontWeight: 700,
+                        color: messageColors.vehicle,
+                      }}
+                    >
+                      {messageParts.vehiclePart}
+                    </Box>
+                    {messageParts.actionPart && (
+                      <Box component="span" sx={{ fontWeight: 400 }}>
+                        {' '}
+                        {messageParts.actionPart}
+                      </Box>
+                    )}
+                    {messageParts.locationPart && (
+                      <Box
+                        component="span"
+                        sx={{
+                          fontWeight: 700,
+                          color: messageColors.location,
+                        }}
+                      >
+                        {' '}
+                        {messageParts.locationPart}
+                      </Box>
+                    )}
+                  </>
+                ) : (
+                  messageParts.text
+                )}
+              </Typography>
+            )}
+          </Box>
+          <Typography
+            variant="caption"
+            sx={{
+              flexShrink: 0,
+              color: 'text.secondary',
+              alignSelf: 'flex-start',
+              pt: 0.25,
+            }}
+          >
+            {formatTime(n.createdAt)}
+          </Typography>
+        </ListItemButton>
+      </ListItem>
+    );
+  };
 
   return (
     <>
@@ -442,161 +659,109 @@ const NotificationBell = ({ userInfo }) => {
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
+            gap: 1,
             flexShrink: 0,
           }}
         >
-          <Typography variant="subtitle1" fontWeight="bold">
+          
+          <Typography variant="subtitle1" fontWeight="bold" noWrap>
             Notifications
           </Typography>
-          <Button
-            size="small"
-            onClick={handleMarkAllAsRead}
-            disabled={notificationCount === 0 || loading}
-          >
-            Mark all as read
-          </Button>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0 }}>
+            <Button size="small" onClick={handleViewAll} sx={{ flexShrink: 0 }}>
+                View all
+              </Button>
+            <Button
+              size="small"
+              onClick={handleMarkAllAsRead}
+              disabled={notificationCount === 0 || loading}
+              sx={{ flexShrink: 0 }}
+            >
+              Mark all as read
+            </Button>
+          </Box>
         </Box>
 
         <Box
+          ref={scrollContainerRef}
+          onScroll={handleScroll}
           sx={{
             flex: 1,
             overflowY: 'auto',
             minHeight: 0,
           }}
         >
-          <List sx={{ p: 0 }}>
-            {loading && notifications.length === 0 ? (
-              <ListItem sx={{ justifyContent: 'center', py: 3 }}>
-                <CircularProgress size={24} />
-              </ListItem>
-            ) : error ? (
-              <ListItem sx={{ justifyContent: 'center', py: 3 }}>
-                <Typography color="error">{error}</Typography>
-              </ListItem>
-            ) : notifications.length === 0 ? (
-              <ListItem sx={{ justifyContent: 'center', py: 3 }}>
-                <Typography color="text.secondary">No notifications</Typography>
-              </ListItem>
-            ) : (
-              Object.entries(groupedNotifications).map(([date, items]) => (
-                <Box key={date}>
-                  <Typography
-                    variant="caption"
+          {loading && notifications.length === 0 ? (
+            <ListItem sx={{ justifyContent: 'center', py: 3 }}>
+              <CircularProgress size={24} />
+            </ListItem>
+          ) : error ? (
+            <ListItem sx={{ justifyContent: 'center', py: 3 }}>
+              <Typography color="error">{error}</Typography>
+            </ListItem>
+          ) : notifications.length === 0 ? (
+            <ListItem sx={{ justifyContent: 'center', py: 3 }}>
+              <Typography color="text.secondary">No notifications</Typography>
+            </ListItem>
+          ) : (
+            <Box
+              sx={{
+                height: totalListHeight + (loadingMore ? 40 : 0),
+                position: 'relative',
+              }}
+            >
+              {virtualRows.slice(visibleRowRange.start, visibleRowRange.end).map((row, index) => {
+                const rowIndex = visibleRowRange.start + index;
+                const { offset, height } = rowMetrics[rowIndex];
+
+                return (
+                  <Box
+                    key={row.id}
                     sx={{
-                      px: 2,
-                      py: 1,
-                      display: 'block',
-                      background: '#f5f5f5',
-                      fontWeight: 600,
+                      position: 'absolute',
+                      top: offset,
+                      left: 0,
+                      right: 0,
+                      height,
                     }}
                   >
-                    {date}
-                  </Typography>
-
-                  {items.map((n) => {
-                    const titleText = getNotificationTitlePreview(n);
-                    const messageParts = parseNotificationMessagePreviewParts(n);
-                    const messageColors = getNotificationMessageHighlightColors(n.isRead);
-                    const itemSx = getNotificationBellItemSx(n, tenantColors, n.isRead);
-                    return (
-                    <ListItem key={n.id} disablePadding sx={{ display: 'block' }}>
-                      <ListItemButton
-                        onClick={() => handleNotificationSelect(n.id)}
-                        sx={itemSx}
+                    {row.type === 'header' ? (
+                      <Typography
+                        variant="caption"
+                        sx={{
+                          px: 2,
+                          py: 1,
+                          display: 'block',
+                          background: '#f5f5f5',
+                          fontWeight: 600,
+                          height: DATE_HEADER_HEIGHT,
+                          boxSizing: 'border-box',
+                        }}
                       >
-                        <Box sx={{ flex: 1, minWidth: 0, pr: 1 }}>
-                          <Typography
-                            variant="body2"
-                            sx={{
-                              fontSize: '13px',
-                              fontWeight: n.isRead ? 600 : 800,
-                              lineHeight: 1.35,
-                              color: tenantColors.dark,
-                            }}
-                            noWrap
-                          >
-                            {titleText}
-                          </Typography>
-                          {messageParts?.text && (
-                            <Typography
-                              variant="body2"
-                              sx={{
-                                fontSize: '12px',
-                                lineHeight: 1.35,
-                                mt: 0.25,
-                                color: n.isRead ? 'text.secondary' : 'text.primary',
-                              }}
-                              noWrap
-                            >
-                              {messageParts.vehiclePart ? (
-                                <>
-                                  <Box
-                                    component="span"
-                                    sx={{
-                                      fontWeight: 700,
-                                      color: messageColors.vehicle,
-                                    }}
-                                  >
-                                    {messageParts.vehiclePart}
-                                  </Box>
-                                  {messageParts.actionPart && (
-                                    <Box component="span" sx={{ fontWeight: 400 }}>
-                                      {' '}
-                                      {messageParts.actionPart}
-                                    </Box>
-                                  )}
-                                  {messageParts.locationPart && (
-                                    <Box
-                                      component="span"
-                                      sx={{
-                                        fontWeight: 700,
-                                        color: messageColors.location,
-                                      }}
-                                    >
-                                      {' '}
-                                      {messageParts.locationPart}
-                                    </Box>
-                                  )}
-                                </>
-                              ) : (
-                                messageParts.text
-                              )}
-                            </Typography>
-                          )}
-                        </Box>
-                        <Typography
-                          variant="caption"
-                          sx={{ flexShrink: 0, color: 'text.secondary', alignSelf: 'flex-start', pt: 0.25 }}
-                        >
-                          {formatTime(n.createdAt)}
-                        </Typography>
-                      </ListItemButton>
-                    </ListItem>
-                    );
-                  })}
+                        {row.date}
+                      </Typography>
+                    ) : (
+                      renderNotificationItem(row.notification)
+                    )}
+                  </Box>
+                );
+              })}
+              {loadingMore && (
+                <Box
+                  sx={{
+                    position: 'absolute',
+                    top: totalListHeight,
+                    left: 0,
+                    right: 0,
+                    display: 'flex',
+                    justifyContent: 'center',
+                    py: 1.5,
+                  }}
+                >
+                  <CircularProgress size={20} />
                 </Box>
-              ))
-            )}
-          </List>
-        </Box>
-
-        <Box
-          sx={{
-            p: 1,
-            borderTop: '1px solid #ddd',
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            flexShrink: 0,
-          }}
-        >
-          <Button size="small" onClick={handleViewAll}>
-            View all
-          </Button>
-          {hasMore && (
-            <Button size="small" onClick={handleLoadMore} disabled={loading}>
-              Load More
-            </Button>
+              )}
+            </Box>
           )}
         </Box>
       </Menu>
