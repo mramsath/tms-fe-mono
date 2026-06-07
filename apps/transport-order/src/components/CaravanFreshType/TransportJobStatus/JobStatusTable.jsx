@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   TableContainer,
   Table,
@@ -6,6 +6,7 @@ import {
   TableBody,
   TableRow,
   TableCell,
+  TableSortLabel,
   Paper,
   Typography,
   Chip,
@@ -26,6 +27,51 @@ import {
   getScheduleColor,
 } from '../../../constants/transportOrderConstants';
 
+const SORT_COLUMNS = {
+  jobNo: {
+    labelKey: 'jobTrack.jobNo',
+    getValue: (job) => Number(job.id) || 0,
+  },
+  vehicle: {
+    labelKey: 'jobTrack.vehicle',
+    getValue: (job) => (job.vehicle || '').toLowerCase(),
+  },
+  route: {
+    labelKey: 'jobTrack.route',
+    getValue: (job) => (job.route || '').toLowerCase(),
+  },
+  shift: {
+    labelKey: 'orders.shift',
+    getValue: (job) => (job.routeScheduleTime || '').toLowerCase(),
+  },
+  branches: {
+    labelKey: 'jobTrack.branches',
+    getValue: (job) => Number(job.totalDeliveryPoints) || 0,
+  },
+  progress: {
+    labelKey: 'jobTrack.progress',
+    getValue: (job) => Number(job.progress) || 0,
+  },
+  driver: {
+    labelKey: 'jobTrack.driver',
+    getValue: (job) => (job.driver?.name || '').toLowerCase(),
+  },
+  status: {
+    labelKey: 'jobTrack.status',
+    getValue: (job) => (job.status || '').toLowerCase(),
+  },
+};
+
+const compareValues = (a, b) => {
+  if (typeof a === 'number' && typeof b === 'number') {
+    return a - b;
+  }
+  return String(a).localeCompare(String(b), undefined, {
+    numeric: true,
+    sensitivity: 'base',
+  });
+};
+
 const JobStatusTable = ({
   filteredJobs,
   getRouteTypeColor,
@@ -34,6 +80,50 @@ const JobStatusTable = ({
   openDetails,
 }) => {
   const { t } = useTranslation('transportOrder');
+  const [orderBy, setOrderBy] = useState('jobNo');
+  const [order, setOrder] = useState('asc');
+
+  const handleSort = (columnKey) => {
+    if (orderBy === columnKey) {
+      setOrder((prev) => (prev === 'asc' ? 'desc' : 'asc'));
+      return;
+    }
+    setOrderBy(columnKey);
+    setOrder('asc');
+  };
+
+  const sortedJobs = useMemo(() => {
+    const column = SORT_COLUMNS[orderBy];
+    if (!column) return filteredJobs;
+
+    return [...filteredJobs].sort((a, b) => {
+      const result = compareValues(column.getValue(a), column.getValue(b));
+      return order === 'asc' ? result : -result;
+    });
+  }, [filteredJobs, order, orderBy]);
+
+  const renderSortableHeader = (columnKey, align) => {
+    const column = SORT_COLUMNS[columnKey];
+    const isActive = orderBy === columnKey;
+
+    return (
+      <TableCell
+        key={columnKey}
+        align={align}
+        sortDirection={isActive ? order : false}
+        sx={{ fontWeight: 'bold' }}
+      >
+        <TableSortLabel
+          active={isActive}
+          direction={isActive ? order : 'asc'}
+          onClick={() => handleSort(columnKey)}
+        >
+          {t(column.labelKey)}
+        </TableSortLabel>
+      </TableCell>
+    );
+  };
+
   return (
     <TableContainer
       component={Paper}
@@ -42,38 +132,21 @@ const JobStatusTable = ({
       <Table stickyHeader>
         <TableHead>
           <TableRow sx={{ backgroundColor: '#fafafa' }}>
-            <TableCell sx={{ fontWeight: 'bold' }}>
-              {t('jobTrack.jobNo')}
-            </TableCell>
-            <TableCell sx={{ fontWeight: 'bold' }}>
-              {t('jobTrack.vehicle')}
-            </TableCell>
-            <TableCell sx={{ fontWeight: 'bold' }}>
-              {t('jobTrack.route')}
-            </TableCell>
-            <TableCell align="center" sx={{ fontWeight: 'bold' }}>
-              {t('orders.shift')}
-            </TableCell>
-            <TableCell sx={{ fontWeight: 'bold' }}>
-              {t('jobTrack.branches')}
-            </TableCell>
-            <TableCell sx={{ fontWeight: 'bold' }}>
-              {t('jobTrack.progress')}
-            </TableCell>
-            {/* <TableCell sx={{ fontWeight: 'bold' }}>Current Location</TableCell> */}
-            <TableCell sx={{ fontWeight: 'bold' }}>
-              {t('jobTrack.driver')}
-            </TableCell>
-            <TableCell sx={{ fontWeight: 'bold' }}>
-              {t('jobTrack.status')}
-            </TableCell>
+            {renderSortableHeader('jobNo')}
+            {renderSortableHeader('vehicle')}
+            {renderSortableHeader('route')}
+            {renderSortableHeader('shift', 'center')}
+            {renderSortableHeader('branches')}
+            {renderSortableHeader('progress')}
+            {renderSortableHeader('driver')}
+            {renderSortableHeader('status')}
             <TableCell sx={{ fontWeight: 'bold' }}>
               {t('jobTrack.actions')}
             </TableCell>
           </TableRow>
         </TableHead>
         <TableBody>
-          {filteredJobs.map((job, index) => (
+          {sortedJobs.map((job, index) => (
             <TableRow key={job.id} hover>
               <TableCell>
                 <Typography
@@ -297,38 +370,33 @@ const JobStatusTable = ({
 
               <TableCell>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                  {/* Info Icon */}
                   <Tooltip title="Info">
                     <IconButton size="medium" onClick={() => openDetails(job)}>
                       <VisibilityIcon sx={{ color: '#4A4A4A', fontSize: 20 }} />
                     </IconButton>
                   </Tooltip>
 
-                  {/* Load Icon */}
                   <Tooltip title="Load">
                     <IconButton
                       size="medium"
                       disabled={job.status === 'PENDING'}
                       onClick={() => {
                         try {
-                          // Persist the current ordered job ids and selected index for Load screen navigation
-                          const ids = filteredJobs
-                            .filter((job) => job.status !== 'PENDING')
+                          const ids = sortedJobs
+                            .filter((item) => item.status !== 'PENDING')
                             .map((j) => j.id);
-                          const index = ids.findIndex((id) => id === job.id);
+                          const jobIndex = ids.findIndex((id) => id === job.id);
                           sessionStorage.setItem(
                             'tms_job_ids',
                             JSON.stringify(ids)
                           );
                           sessionStorage.setItem(
                             'tms_job_index',
-                            String(index)
+                            String(jobIndex)
                           );
 
-                          // Always use tab-based navigation when in host application context
                           window.location.href = `/?tab=Job Tracking/load/${job.id}`;
                         } catch {
-                          // Fallback to tab-based navigation
                           window.location.href = `/?tab=Job Tracking/load/${job.id}`;
                         }
                       }}
