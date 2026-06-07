@@ -21,6 +21,12 @@ import {
 
 const STATUS_FILTERS = ['IN_TRANSIT', 'IDLE', 'OFFLINE'];
 
+const STATUS_FILTER_LABELS = {
+  IN_TRANSIT: 'Transit',
+  IDLE: 'Idle',
+  OFFLINE: 'Offline',
+};
+
 const VehicleListSidebar = ({
   vehicles = [],
   selectedVehicleId,
@@ -54,9 +60,46 @@ const VehicleListSidebar = ({
     return sortVehiclesByTrackingStatus(list);
   }, [vehicles, search, statusFilter]);
 
-  const handleStatusToggle = (status) => {
-    onStatusFilterChange?.(statusFilter === status ? null : status);
+  const handleStatusSelect = (status) => {
+    onStatusFilterChange?.(status);
   };
+
+  const renderFilterChip = (key, label, count, isActive, onClick, activeColor) => (
+    <Chip
+      key={key}
+      label={
+        <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', lineHeight: 1.1 }}>
+          <Box component="span" sx={{ fontSize: '0.62rem', fontWeight: 700 }}>
+            {label}
+          </Box>
+          <Box component="span" sx={{ fontSize: '0.68rem', fontWeight: 800 }}>
+            {count}
+          </Box>
+        </Box>
+      }
+      size="small"
+      clickable
+      onClick={onClick}
+      sx={{
+        flex: 1,
+        minWidth: 0,
+        height: 40,
+        borderRadius: '8px',
+        fontWeight: 700,
+        backgroundColor: isActive ? `${activeColor}28` : `${activeColor}10`,
+        color: activeColor,
+        border: `1px solid ${isActive ? activeColor : `${activeColor}35`}`,
+        boxShadow: isActive ? `0 0 0 1px ${activeColor}30` : 'none',
+        '& .MuiChip-label': {
+          px: 0.5,
+          width: '100%',
+        },
+        '&:hover': {
+          backgroundColor: `${activeColor}20`,
+        },
+      }}
+    />
+  );
 
   return (
     <Paper
@@ -84,34 +127,32 @@ const VehicleListSidebar = ({
           Fleet ({vehicles.length})
         </Typography>
 
-        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75, mb: 1 }}>
-          {STATUS_FILTERS.map((status) => {
-            const count = statusCounts[status] || 0;
-            const statusColor = getStatusColorForTenant(status, tenantColors);
-            const isActive = statusFilter === status;
-
-            return (
-              <Chip
-                key={status}
-                label={`${STATUS_LABELS[status]}: ${count}`}
-                size="small"
-                clickable
-                onClick={() => handleStatusToggle(status)}
-                sx={{
-                  fontSize: '0.68rem',
-                  fontWeight: 700,
-                  height: 26,
-                  backgroundColor: isActive ? `${statusColor}28` : `${statusColor}12`,
-                  color: statusColor,
-                  border: `1px solid ${isActive ? statusColor : `${statusColor}40`}`,
-                  boxShadow: isActive ? `0 0 0 1px ${statusColor}30` : 'none',
-                  '&:hover': {
-                    backgroundColor: `${statusColor}22`,
-                  },
-                }}
-              />
-            );
-          })}
+        <Box
+          sx={{
+            display: 'flex',
+            flexWrap: 'nowrap',
+            gap: 0.5,
+            mb: 1,
+          }}
+        >
+          {renderFilterChip(
+            'all',
+            'All',
+            vehicles.length,
+            statusFilter == null,
+            () => handleStatusSelect(null),
+            tenantColors.primaryDark || tenantColors.primary
+          )}
+          {STATUS_FILTERS.map((status) =>
+            renderFilterChip(
+              status,
+              STATUS_FILTER_LABELS[status],
+              statusCounts[status] || 0,
+              statusFilter === status,
+              () => handleStatusSelect(status),
+              getStatusColorForTenant(status, tenantColors)
+            )
+          )}
         </Box>
 
         <TextField

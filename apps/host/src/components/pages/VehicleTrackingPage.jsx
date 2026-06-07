@@ -21,7 +21,6 @@ import {
   deriveTrackingStatus,
   mergeFleetStatusIntoVehicles,
   hydrateFleetGpsLocations,
-  LIVE_LOCATION_POLL_MS,
   FLEET_STATUS_POLL_MS,
 } from '../../services/VehicleTrackingService';
 import { getTenantColors, PageLoader } from '@tms/shared';
@@ -32,6 +31,7 @@ const VehicleDetailPanel = lazy(() => import('../vehicle-tracking/VehicleDetailP
 const SIDEBAR_WIDTH = 240;
 const DETAIL_PANEL_WIDTH = 340;
 const LIST_ZOOM_LEVEL = 15;
+const SELECTED_VEHICLE_LIVE_POLL_MS = 2000;
 
 const VehicleTrackingPage = ({ userInfo }) => {
   const tenantColors = getTenantColors(userInfo?.tenantId);
@@ -47,6 +47,7 @@ const VehicleTrackingPage = ({ userInfo }) => {
   const [zoomTargetVehicleId, setZoomTargetVehicleId] = useState(null);
   const [zoomTriggerKey, setZoomTriggerKey] = useState(0);
   const [statusFilter, setStatusFilter] = useState(null);
+  const [mapFitKey, setMapFitKey] = useState(0);
   const [liveGpsLoading, setLiveGpsLoading] = useState(false);
   const [liveGpsError, setLiveGpsError] = useState(null);
   const [fleetGpsLoading, setFleetGpsLoading] = useState(false);
@@ -88,6 +89,17 @@ const VehicleTrackingPage = ({ userInfo }) => {
     const target = vehicles.find((vehicle) => vehicle.id === listFocusedVehicleId);
     setLiveGpsLoading(target?.gps?.latitude == null || target?.gps?.longitude == null);
   }, [listFocusedVehicleId, vehicles]);
+
+  const handleStatusFilterChange = useCallback((filter) => {
+    setStatusFilter(filter);
+
+    if (filter == null) {
+      setListFocusedVehicleId(null);
+      setDetailVehicleId(null);
+      setZoomTargetVehicleId(null);
+      setMapFitKey((key) => key + 1);
+    }
+  }, []);
 
   const loadFleetGps = useCallback(async (vehicleList) => {
     if (!vehicleList.length) {
@@ -222,7 +234,7 @@ const VehicleTrackingPage = ({ userInfo }) => {
     };
 
     pollLiveLocation();
-    const intervalId = window.setInterval(pollLiveLocation, LIVE_LOCATION_POLL_MS);
+    const intervalId = window.setInterval(pollLiveLocation, SELECTED_VEHICLE_LIVE_POLL_MS);
 
     return () => {
       cancelled = true;
@@ -330,7 +342,7 @@ const VehicleTrackingPage = ({ userInfo }) => {
                   : waitingForGps
                     ? 'Acquiring GPS…'
                     : detailVehicleId
-                      ? `Live GPS · every ${LIVE_LOCATION_POLL_MS / 1000}s`
+                      ? `Live GPS · every ${SELECTED_VEHICLE_LIVE_POLL_MS / 1000}s`
                       : `Fleet status · every ${FLEET_STATUS_POLL_MS / 1000}s`
               }
               size="small"
@@ -393,7 +405,7 @@ const VehicleTrackingPage = ({ userInfo }) => {
               selectedVehicleId={listFocusedVehicleId}
               statusFilter={statusFilter}
               statusCounts={statusCounts}
-              onStatusFilterChange={setStatusFilter}
+              onStatusFilterChange={handleStatusFilterChange}
               onVehicleSelect={handleListVehicleSelect}
               userEmail={userInfo?.email}
             />
@@ -430,7 +442,7 @@ const VehicleTrackingPage = ({ userInfo }) => {
                 zoomLevel={LIST_ZOOM_LEVEL}
                 onVehicleSelect={handleMapVehicleSelect}
                 layoutKey={isDetailOpen ? `open-${detailVehicleId}` : 'closed'}
-                fleetRefreshKey={fleetRefreshKey}
+                fleetRefreshKey={`${fleetRefreshKey}-${mapFitKey}`}
                 statusFilter={statusFilter}
                 userEmail={userInfo?.email}
                 waitingForGps={waitingForGps}
