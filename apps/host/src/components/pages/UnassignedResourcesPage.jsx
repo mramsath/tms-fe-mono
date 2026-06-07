@@ -127,8 +127,8 @@ const PAGE_CONFIG = {
       'Active drivers not paired with any vehicle. Assign them from the Drivers page.',
     emptyTitle: 'All drivers have a vehicle',
     emptyMessage: 'Every active driver is paired with a vehicle.',
-    actionLabel: 'Open Drivers',
-    actionTab: 'Drivers',
+    actionLabel: 'Open Vehicles',
+    actionTab: 'Vehicles',
     paginated: true,
     fetch: ({ page, size }) => getUnassignedDrivers({ page, size }),
     showDate: false,
@@ -379,6 +379,16 @@ const UnassignedResourcesPage = ({ type = 'branches', userInfo }) => {
             >
               Refresh
             </Button>
+            {(config.secondaryActions || []).map((action) => (
+              <Button
+                key={action.tab}
+                variant="outlined"
+                size="small"
+                onClick={() => navigateTo(action.tab)}
+              >
+                {action.label}
+              </Button>
+            ))}
             <Button
               variant="contained"
               size="small"
