@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   Box,
   Typography,
@@ -13,23 +13,50 @@ import {
 import SearchIcon from '@mui/icons-material/Search';
 import { getTenantColors } from '@tms/shared';
 import { STATUS_LABELS } from './VehicleTrackingMap';
-import { getTrackingTypography, getStatusColorForTenant } from './vehicleTrackingTheme';
+import {
+  getTrackingTypography,
+  getStatusColorForTenant,
+  sortVehiclesByTrackingStatus,
+} from './vehicleTrackingTheme';
 
-const VehicleListSidebar = ({ vehicles = [], selectedVehicleId, onVehicleSelect, userEmail }) => {
+const STATUS_FILTERS = ['IN_TRANSIT', 'IDLE', 'OFFLINE'];
+
+const VehicleListSidebar = ({
+  vehicles = [],
+  selectedVehicleId,
+  statusFilter = null,
+  statusCounts = {},
+  onStatusFilterChange,
+  onVehicleSelect,
+  userEmail,
+}) => {
   const tenantColors = getTenantColors(userEmail);
   const text = getTrackingTypography(tenantColors);
   const [search, setSearch] = useState('');
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return vehicles;
-    return vehicles.filter(
-      (v) =>
-        v.registrationPlate?.toLowerCase().includes(q) ||
-        v.name?.toLowerCase().includes(q) ||
-        v.driver?.name?.toLowerCase().includes(q)
-    );
-  }, [vehicles, search]);
+    let list = vehicles;
+
+    if (statusFilter) {
+      list = list.filter((vehicle) => vehicle.status === statusFilter);
+    }
+
+    if (q) {
+      list = list.filter(
+        (vehicle) =>
+          vehicle.registrationPlate?.toLowerCase().includes(q) ||
+          vehicle.name?.toLowerCase().includes(q) ||
+          vehicle.driver?.name?.toLowerCase().includes(q)
+      );
+    }
+
+    return sortVehiclesByTrackingStatus(list);
+  }, [vehicles, search, statusFilter]);
+
+  const handleStatusToggle = (status) => {
+    onStatusFilterChange?.(statusFilter === status ? null : status);
+  };
 
   return (
     <Paper
@@ -56,6 +83,37 @@ const VehicleListSidebar = ({ vehicles = [], selectedVehicleId, onVehicleSelect,
         <Typography variant="subtitle2" sx={{ ...text.accent, fontSize: '0.9rem', mb: 1 }}>
           Fleet ({vehicles.length})
         </Typography>
+
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75, mb: 1 }}>
+          {STATUS_FILTERS.map((status) => {
+            const count = statusCounts[status] || 0;
+            const statusColor = getStatusColorForTenant(status, tenantColors);
+            const isActive = statusFilter === status;
+
+            return (
+              <Chip
+                key={status}
+                label={`${STATUS_LABELS[status]}: ${count}`}
+                size="small"
+                clickable
+                onClick={() => handleStatusToggle(status)}
+                sx={{
+                  fontSize: '0.68rem',
+                  fontWeight: 700,
+                  height: 26,
+                  backgroundColor: isActive ? `${statusColor}28` : `${statusColor}12`,
+                  color: statusColor,
+                  border: `1px solid ${isActive ? statusColor : `${statusColor}40`}`,
+                  boxShadow: isActive ? `0 0 0 1px ${statusColor}30` : 'none',
+                  '&:hover': {
+                    backgroundColor: `${statusColor}22`,
+                  },
+                }}
+              />
+            );
+          })}
+        </Box>
+
         <TextField
           size="small"
           fullWidth
@@ -162,7 +220,7 @@ const VehicleListSidebar = ({ vehicles = [], selectedVehicleId, onVehicleSelect,
         {filtered.length === 0 && (
           <Box sx={{ p: 2, textAlign: 'center' }}>
             <Typography variant="caption" sx={text.muted}>
-              No vehicles match your search
+              No vehicles match your filters
             </Typography>
           </Box>
         )}

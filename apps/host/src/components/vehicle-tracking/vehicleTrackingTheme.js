@@ -54,6 +54,18 @@ export const getTrackingTypography = (tenantColors = {}) => {
   };
 };
 
+export const STATUS_SORT_ORDER = {
+  IN_TRANSIT: 0,
+  IDLE: 1,
+  OFFLINE: 2,
+};
+
+export const sortVehiclesByTrackingStatus = (vehicles = []) =>
+  [...vehicles].sort(
+    (a, b) =>
+      (STATUS_SORT_ORDER[a.status] ?? 99) - (STATUS_SORT_ORDER[b.status] ?? 99)
+  );
+
 export const getStatusColorForTenant = (status, tenantColors = {}) => {
   const primary = tenantColors.primary || '#2e7d32';
   const map = {
