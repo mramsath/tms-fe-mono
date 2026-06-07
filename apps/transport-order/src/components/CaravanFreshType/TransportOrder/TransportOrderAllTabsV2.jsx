@@ -300,14 +300,14 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
 
     if (rowErrorCount === 0 && !hasMetaErrors) {
       setUploadStatus('success');
-      setUploadMessage('ERP upload successful. All rows are valid.');
+      setUploadMessage('Imported data looks good. All rows are valid.');
       return;
     }
 
     if (rowErrorCount === 0 && hasMetaErrors) {
       setUploadStatus('error');
       setUploadMessage(
-        'Validation errors found. No data rows have issues. Please review metadata.'
+        'Imported data looks good. Please select a delivery date and review metadata before continuing.'
       );
       return;
     }
@@ -325,31 +325,71 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
 
   const handleErpMetaChange = useCallback(
     (field, value) => {
-      // ✅ remove error for this field
-      setErpMetaErrors((prev) => {
-        if (!prev[field]) return prev;
-        const next = { ...prev };
-        delete next[field];
-        return next;
-      });
-
-      // ✅ update erpMeta only — NO iteration over previewData/tableData rows.
-      // Meta fields (orderDate, deliveryDate, restaurantName, departmentName, shiftName)
-      // are hidden from the preview table (filtered by ERP_META_FIELDS in OrderExcelErpTable)
-      // and applied at submit time in handleSendERPToBackend.
       setErpMeta((prev) => ({ ...prev, [field]: value }));
 
-      // ✅ recompute upload status with updated meta errors
       setErpMetaErrors((prevErrors) => {
         const nextMetaErrors = { ...prevErrors };
         delete nextMetaErrors[field];
-        // Use functional form to get latest previewData
+
+        if (field === 'deliveryDate' && (!value || !String(value).trim())) {
+          nextMetaErrors.deliveryDate = 'Delivery date is required';
+        }
+
         refreshUploadStatus(previewData, nextMetaErrors);
         return nextMetaErrors;
       });
     },
     [previewData, refreshUploadStatus]
   );
+
+  const validateErpMetaForNext = useCallback(() => {
+    const nextMetaErrors = { ...erpMetaErrors };
+
+    if (!erpMeta.orderDate?.trim()) {
+      nextMetaErrors.orderDate = 'Request date is required';
+    }
+    if (!erpMeta.deliveryDate?.trim()) {
+      nextMetaErrors.deliveryDate = 'Delivery date is required';
+    }
+    if (!erpMeta.departmentName?.trim()) {
+      nextMetaErrors.departmentName = 'Department name is required';
+    }
+    if (!erpMeta.shiftName?.trim()) {
+      nextMetaErrors.shiftName = 'Shift name is required';
+    } else {
+      const normalizedShift = erpMeta.shiftName.toString().trim().toUpperCase();
+      if (!['MORNING', 'EVENING'].includes(normalizedShift)) {
+        nextMetaErrors.shiftName = 'Shift name must be MORNING or EVENING';
+      }
+    }
+
+    setErpMetaErrors(nextMetaErrors);
+    refreshUploadStatus(previewData, nextMetaErrors);
+    return Object.keys(nextMetaErrors).length === 0;
+  }, [erpMeta, erpMetaErrors, previewData, refreshUploadStatus]);
+
+  const erpImportSummary = useMemo(() => {
+    if (!tableData || tableData.length < 2) return null;
+
+    const headers = tableData[0];
+    const branchIdx = headers.indexOf('branchName');
+    if (branchIdx === -1) return null;
+
+    const branches = new Set();
+    tableData.slice(1).forEach((row) => {
+      const branchName = row[branchIdx]?.toString?.().trim();
+      if (branchName) branches.add(branchName);
+    });
+
+    const branchCount = branches.size;
+    const lineItemCount = tableData.length - 1;
+
+    return {
+      branchCount,
+      orderCount: branchCount,
+      lineItemCount,
+    };
+  }, [tableData]);
 
   useEffect(() => {
     if (isMobile) {
@@ -1769,7 +1809,7 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
 
         const currentMeta = {
           orderDate: getSafeValue(getMetaValue('Request Date')) || today,
-          deliveryDate: getSafeValue(getMetaValue('Production Date')) || today,
+          deliveryDate: '',
           restaurantName:
             getSafeValue(getMetaValue('Restaurant Name')) || 'PRODUCTION',
           departmentName:
@@ -1889,7 +1929,7 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
         metaValidationErrors.orderDate = 'Request date is required';
       }
       if (!erpMeta.deliveryDate) {
-        metaValidationErrors.deliveryDate = 'Production date is required';
+        metaValidationErrors.deliveryDate = 'Delivery date is required';
       }
       // restaurantName (Branch Name UI) hidden — defaulted from ERP file as PRODUCTION
       if (!erpMeta.departmentName) {
@@ -2029,6 +2069,13 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
         setErpMetaErrors(metaValidationErrors);
       }
 
+      const lineItemCount = explodedRows.length;
+      const importSummaryText = `${branchCount} branch${
+        branchCount !== 1 ? 'es' : ''
+      }, ${branchCount} order${branchCount !== 1 ? 's' : ''}, ${lineItemCount} product line${
+        lineItemCount !== 1 ? 's' : ''
+      }`;
+
       if (hasError || hasMetaErrors) {
         setUploadStatus('error');
         const rowIssueMessage =
@@ -2040,16 +2087,18 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
             ? hasMetaErrors
               ? 'Please review metadata and row details.'
               : 'Please review row details.'
-            : 'Please review metadata.';
+            : hasMetaErrors
+              ? 'Please select a delivery date and review metadata.'
+              : 'Please review metadata.';
         setUploadMessage(
-          `Validation errors found. ${rowIssueMessage} ${reviewMessage}`
+          `Imported ${importSummaryText}. Validation errors found. ${rowIssueMessage} ${reviewMessage}`
         );
       } else {
         setUploadStatus('success');
         setUploadMessage(
-          `ERP upload successful. ${branchCount} branch${
-            branchCount !== 1 ? 'es' : ''
-          } merged from ${files.length} file${files.length !== 1 ? 's' : ''}.`
+          `Imported ${importSummaryText} from ${files.length} file${
+            files.length !== 1 ? 's' : ''
+          }. All rows are valid.`
         );
       }
     } catch (err) {
@@ -2729,7 +2778,7 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
       }
 
       if (!cleanRowObj.deliveryDate) {
-        errors.deliveryDate = 'Production date is required';
+        errors.deliveryDate = 'Delivery date is required';
       }
 
       if (!cleanRowObj.shiftName) {
@@ -4148,6 +4197,7 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
     onBack,
     primary,
     onClose,
+    showClose = true,
   }) => (
     <Box
       sx={{
@@ -4182,14 +4232,16 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
           {primary.label}
         </LoadingButton>
       )}
-      <Button
-        size="small"
-        onClick={onClose}
-        disabled={uploading}
-        sx={modalCloseButtonSx}
-      >
-        Close
-      </Button>
+      {showClose && (
+        <Button
+          size="small"
+          onClick={onClose}
+          disabled={uploading}
+          sx={modalCloseButtonSx}
+        >
+          Close
+        </Button>
+      )}
     </Box>
   );
 
@@ -4223,6 +4275,7 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
     showBack:
       erpStep === 'packing' ||
       Boolean(tableData && tableData.length > 0),
+    showClose: !(tableData && tableData.length > 0),
     onBack:
       erpStep === 'packing'
         ? () => setErpStep('preview')
@@ -4246,7 +4299,10 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
           }
         : tableData && tableData.length > 0
           ? {
-              onClick: () => setErpStep('packing'),
+              onClick: () => {
+                if (!validateErpMetaForNext()) return;
+                setErpStep('packing');
+              },
               disabled:
                 !previewData ||
                 previewData.length < 2 ||
@@ -4738,6 +4794,7 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
             erpMeta={erpMeta}
             erpMetaErrors={erpMetaErrors}
             onErpMetaChange={handleErpMetaChange}
+            importSummary={erpImportSummary}
             hidePreviewBack
             isUploadDisabled={
               isValidatingRouteAssignment || !isRouteAssignmentValid
