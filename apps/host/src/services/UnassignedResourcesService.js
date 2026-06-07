@@ -14,11 +14,19 @@ const normalizeList = (data) => {
   return [];
 };
 
-const fetchPaginatedList = async (path, params = {}) => {
-  const response = await adminApiClient.get(path, {
-    params: { page: 0, size: 2000, ...params },
-  });
-  return normalizeList(getPaginatedContent(response));
+const fetchPaginatedPage = async (path, params = {}) => {
+  const response = await adminApiClient.get(path, { params });
+  return getPaginatedContent(response);
+};
+
+export const formatDriverDisplayName = (driver = {}) => {
+  if (driver.name || driver.driverName) {
+    return (driver.name || driver.driverName).toString().trim();
+  }
+  const parts = [driver.firstName, driver.lastName]
+    .filter((part) => part != null && String(part).trim() !== '')
+    .map((part) => String(part).trim());
+  return parts.join(' ') || '—';
 };
 
 export const getUnassignedBranches = async () => {
@@ -36,68 +44,34 @@ export const getUnassignedBranches = async () => {
 };
 
 /** Active vehicles with no transport job on the given date (defaults to today). */
-export const getUnassignedVehiclesForDate = async (date = new Date()) => {
-  const list = await fetchPaginatedList('/vehicles/unassigned', {
+export const getUnassignedVehiclesForDate = async (
+  date = new Date(),
+  { page = 0, size = 20 } = {}
+) =>
+  fetchPaginatedPage('/vehicles/unassigned', {
     date: formatDateForAPI(date),
+    page,
+    size,
   });
-
-  return list.sort((a, b) =>
-    (a.registrationPlate || a.registrationNo || a.name || '')
-      .toString()
-      .localeCompare(
-        (b.registrationPlate || b.registrationNo || b.name || '').toString(),
-        undefined,
-        { sensitivity: 'base' }
-      )
-  );
-};
 
 /** Active vehicles on a transport job for the given date (defaults to today). */
-export const getAssignedVehiclesForDate = async (date = new Date()) => {
-  const list = await fetchPaginatedList('/vehicles/assigned', {
+export const getAssignedVehiclesForDate = async (
+  date = new Date(),
+  { page = 0, size = 20 } = {}
+) =>
+  fetchPaginatedPage('/vehicles/assigned', {
     date: formatDateForAPI(date),
+    page,
+    size,
   });
 
-  return list.sort((a, b) =>
-    (a.registrationPlate || a.registrationNo || a.name || '')
-      .toString()
-      .localeCompare(
-        (b.registrationPlate || b.registrationNo || b.name || '').toString(),
-        undefined,
-        { sensitivity: 'base' }
-      )
-  );
-};
-
 /** Active drivers not paired with any vehicle. */
-export const getUnassignedDrivers = async () => {
-  const list = await fetchPaginatedList('/drivers/unassigned');
-
-  return list.sort((a, b) =>
-    (a.name || a.driverName || '')
-      .toString()
-      .localeCompare(
-        (b.name || b.driverName || '').toString(),
-        undefined,
-        { sensitivity: 'base' }
-      )
-  );
-};
+export const getUnassignedDrivers = async ({ page = 0, size = 20 } = {}) =>
+  fetchPaginatedPage('/drivers/unassigned', { page, size });
 
 /** Drivers paired with a vehicle. */
-export const getAssignedDrivers = async () => {
-  const list = await fetchPaginatedList('/drivers/assigned');
-
-  return list.sort((a, b) =>
-    (a.name || a.driverName || '')
-      .toString()
-      .localeCompare(
-        (b.name || b.driverName || '').toString(),
-        undefined,
-        { sensitivity: 'base' }
-      )
-  );
-};
+export const getAssignedDrivers = async ({ page = 0, size = 20 } = {}) =>
+  fetchPaginatedPage('/drivers/assigned', { page, size });
 
 /** @deprecated Use getUnassignedDrivers — drivers are vehicle-paired, not date-based. */
 export const getUnassignedDriversForDate = getUnassignedDrivers;
