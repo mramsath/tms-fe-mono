@@ -5,6 +5,7 @@ import ListItemIcon from '@mui/material/ListItemIcon';
 import ListItemText from '@mui/material/ListItemText';
 import { Box, IconButton, useTheme } from '@mui/material';
 import { getTenantColors } from '@tms/shared';
+import { resolveMenuRouteKey } from '@tms/shared';
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
@@ -27,12 +28,16 @@ const Sidebar = ({
   // Track which parent is expanded (for children)
   const [expandedParent, setExpandedParent] = useState(null);
 
+  const isChildActive = (child) =>
+    activeMenuItem === child.text ||
+    activeMenuItem === child.route ||
+    resolveMenuRouteKey(activeMenuItem) === child.route;
+
   // Auto-expand parent if any child is active
   useEffect(() => {
     const activeParent = menuItems.find(
       (item) =>
-        item.children &&
-        item.children.some((child) => activeMenuItem === child.text)
+        item.children && item.children.some((child) => isChildActive(child))
     );
     if (activeParent) {
       setExpandedParent(activeParent.text);
@@ -128,8 +133,7 @@ const Sidebar = ({
         {menuItems.map((item) => {
           // Check if any child is active
           const hasActiveChild =
-            item.children &&
-            item.children.some((child) => activeMenuItem === child.text);
+            item.children && item.children.some((child) => isChildActive(child));
           const isParentActive = activeMenuItem === item.text;
           const shouldHighlightParent = isParentActive || hasActiveChild;
 
@@ -225,7 +229,9 @@ const Sidebar = ({
               </ListItem>
               {item.children && !collapsed && expandedParent === item.text && (
                 <List sx={{ pl: 2, mt: -0.5, mb: -0.5 }}>
-                  {item.children.map((child) => (
+                  {item.children.map((child) => {
+                    const childActive = isChildActive(child);
+                    return (
                     <ListItem
                       key={child.text}
                       button
@@ -236,12 +242,12 @@ const Sidebar = ({
                       }}
                       sx={{
                         backgroundColor:
-                          activeMenuItem === child.text
+                          childActive
                             ? tenantColors.primary + '25' ||
                             theme.palette.primary.main + '25'
                             : 'transparent',
                         color:
-                          activeMenuItem === child.text
+                          childActive
                             ? tenantColors.primary || theme.palette.primary.main
                             : tenantColors.textPrimary ||
                             theme.palette.text.primary,
@@ -252,14 +258,14 @@ const Sidebar = ({
                         transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
                         boxShadow: 'none',
                         borderLeft:
-                          activeMenuItem === child.text
+                          childActive
                             ? `2px solid ${tenantColors.primary ||
                             theme.palette.primary.main
                             }`
                             : '2px solid transparent',
                         '&:hover': {
                           backgroundColor:
-                            activeMenuItem === child.text
+                            childActive
                               ? tenantColors.primary + '35' ||
                               theme.palette.primary.main + '35'
                               : tenantColors.hover ||
@@ -285,12 +291,13 @@ const Sidebar = ({
                         primary={child.text}
                         primaryTypographyProps={{
                           fontSize: '0.8125rem',
-                          fontWeight: activeMenuItem === child.text ? 600 : 400,
+                          fontWeight: childActive ? 600 : 400,
                           color: 'inherit',
                         }}
                       />
                     </ListItem>
-                  ))}
+                    );
+                  })}
                 </List>
               )}
             </React.Fragment>
