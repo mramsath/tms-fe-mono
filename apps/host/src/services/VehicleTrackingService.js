@@ -1,9 +1,177 @@
-import { adminApiClient } from '@tms/shared';
+import { adminApiClient, coreApiClient } from '@tms/shared';
 import vehicleTrackingMock from './mockResponses/vehicleTrackingData.json';
 
 const USE_MOCK = import.meta.env.VITE_VEHICLE_TRACKING_USE_MOCK === 'true';
 export const LIVE_LOCATION_POLL_MS = Number(import.meta.env.VITE_VEHICLE_LIVE_POLL_MS) || 20000;
 export const FLEET_STATUS_POLL_MS = Number(import.meta.env.VITE_VEHICLE_FLEET_STATUS_POLL_MS) || 30000;
+
+const formatJobDate = (date = new Date()) => {
+  const d = date instanceof Date ? date : new Date(date);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+};
+
+const getOrderPackages = (order) => {
+  const raw =
+    order.packageDTOS ||
+    order.packageDefinitionDTO ||
+    order.packageDefinitionDTOS ||
+    order.packageDefinitions ||
+    [];
+  if (Array.isArray(raw)) {
+    return raw;
+  }
+  return raw ? [raw] : [];
+};
+
+const mapTransportItemToTracking = (item, orderId, index) => ({
+  itemId: item.id || item.productId || `${orderId}-item-${index}`,
+  name:
+    item.productName ||
+    item.product?.name ||
+    item.itemName ||
+    item.name ||
+    'Item',
+  quantity: item.totalItemQty ?? item.quantity ?? item.qty ?? 0,
+  unit: item.uomName || item.uomCode || item.uom || item.unit || '',
+  weightKg: item.totalWeight ?? item.weightKg ?? item.weight ?? null,
+});
+
+export const mapTransportOrderToTrackingOrder = (order) => {
+  const transportItems = [];
+
+  getOrderPackages(order).forEach((pkg) => {
+    const items = pkg.transportItemDTOS || pkg.transportItemCreateDTOS || [];
+    items.forEach((item, index) => {
+      transportItems.push(mapTransportItemToTracking(item, order.id, index));
+    });
+  });
+
+  const deliveryDate =
+    order.earliestDeliveryDate || order.deliveryDateFrom || order.deliveryDate;
+
+  return {
+    orderId: order.id,
+    orderNumber: order.orderNumber || order.orderNo || String(order.id),
+    status: order.orderStatus || order.status || 'UNKNOWN',
+    priority: order.priority || order.orderPriority || 'MEDIUM',
+    customerName: order.customerName || '-',
+    branchName: order.branchName || order.deliveryLocationName || '-',
+    pickupAddress:
+      order.pickupAddress ||
+      order.startLocation ||
+      order.warehouseName ||
+      order.pickupLocationName ||
+      '-',
+    deliveryAddress:
+      order.deliveryAddress ||
+      order.branchAddress ||
+      order.deliveryLocationName ||
+      order.branchName ||
+      '-',
+    scheduledDelivery: deliveryDate || null,
+    eta: deliveryDate
+      ? new Date(deliveryDate).toLocaleString('en-US', {
+          month: 'short',
+          day: 'numeric',
+          hour: 'numeric',
+          minute: '2-digit',
+          hour12: true,
+        })
+      : '-',
+    transportItems,
+    routeName: order.routeName,
+  };
+};
+
+export const mapTransportJobsToVehicleOrders = (jobs = []) => {
+  const seen = new Set();
+  const orders = [];
+
+  jobs.forEach((job) => {
+    (job.transportOrders || []).forEach((order) => {
+      const key = order.id ?? order.orderNumber;
+      if (key != null && seen.has(key)) {
+        return;
+      }
+      if (key != null) {
+        seen.add(key);
+      }
+      orders.push(mapTransportOrderToTrackingOrder(order));
+    });
+  });
+
+  return orders;
+};
+
+export const summarizeOrdersByStatus = (orders = []) => {
+  const byStatus = orders.reduce((acc, order) => {
+    const key = String(order.status || 'UNKNOWN').toUpperCase();
+    acc[key] = (acc[key] || 0) + 1;
+    return acc;
+  }, {});
+
+  return {
+    total: orders.length,
+    byStatus,
+  };
+};
+
+const resolveVehicleFilterId = (vehicle) => {
+  const id = vehicle?.id;
+  if (id == null || id === '') {
+    return null;
+  }
+  return String(id);
+};
+
+/**
+ * Fetch transport job(s) and nested orders for one vehicle (selected vehicle only).
+ * Uses POST /transport-jobs/filter — same API as Job Tracking.
+ */
+export const getVehicleTransportJobDetails = async (vehicle, jobDate = new Date()) => {
+  const vehicleId = resolveVehicleFilterId(vehicle);
+  if (!vehicleId) {
+    return { jobs: [], orders: [], routeName: null, jobStatus: null, driverName: null };
+  }
+
+  if (USE_MOCK) {
+    const mockVehicle = vehicleTrackingMock.vehicles.find(
+      (entry) => String(entry.id) === vehicleId
+    );
+    return {
+      jobs: [],
+      orders: mockVehicle?.orders || [],
+      routeName: mockVehicle?.orders?.[0]?.routeName || null,
+      jobStatus: null,
+      driverName: mockVehicle?.driver?.name || null,
+    };
+  }
+
+  const body = {
+    filterFields: [
+      { key: 'jobDate', keyValue: formatJobDate(jobDate) },
+      { key: 'vehicleId', keyValue: vehicleId },
+    ],
+    page: 0,
+    size: 20,
+    sort: 'id,desc',
+  };
+
+  const response = await coreApiClient.post('/transport-jobs/filter', body);
+  const jobs = Array.isArray(response.data) ? response.data : response.data?.content || [];
+  const primaryJob = jobs[0] || null;
+
+  return {
+    jobs,
+    orders: mapTransportJobsToVehicleOrders(jobs),
+    routeName: primaryJob?.routeName || null,
+    jobStatus: primaryJob?.transportJobStatus || null,
+    driverName: primaryJob?.driverName || null,
+  };
+};
 
 const mapVehicleDtoToTracking = (vehicle) => ({
   id: vehicle.id,

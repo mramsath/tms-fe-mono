@@ -24,6 +24,7 @@ const OrderExcelErpModal = ({
   erpMeta = {},
   erpMetaErrors = {},
   onErpMetaChange,
+  importSummary = null,
 
   children,
 
@@ -131,6 +132,22 @@ const OrderExcelErpModal = ({
               </Button>
             )}
           </Box>
+
+          {importSummary && (
+            <Alert severity="info" sx={{ mb: 2 }}>
+              <Typography variant="subtitle2" fontWeight={700} gutterBottom>
+                Import summary
+              </Typography>
+              <Typography variant="body2">
+                {importSummary.branchCount} branch
+                {importSummary.branchCount !== 1 ? 'es' : ''} ·{' '}
+                {importSummary.orderCount} order
+                {importSummary.orderCount !== 1 ? 's' : ''} ·{' '}
+                {importSummary.lineItemCount} product line
+                {importSummary.lineItemCount !== 1 ? 's' : ''}
+              </Typography>
+            </Alert>
+          )}
 
           {tableData && tableData.length > 0 && (
             <ErpMetadataForm

@@ -1,4 +1,4 @@
-import React, {
+﻿import React, {
   useState,
   useMemo,
   useEffect,
@@ -125,10 +125,7 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
 
   // Main date filter state (shared with routes section)
   const [selectedDate, setSelectedDate] = useState(new Date()); // Current selected date
-  const [selectedScheduleTime, setSelectedScheduleTime] = useState(() => {
-    const hour = new Date().getHours();
-    return hour < 12 ? 'MORNING' : 'EVENING';
-  }); // Current schedule time
+  const [selectedScheduleTime, setSelectedScheduleTime] = useState('ALL');
   const [manuallyRemovedOrderIds, setManuallyRemovedOrderIds] = useState(
     () => new Set()
   );

@@ -11,6 +11,7 @@ import NotificationsPage from '../pages/NotificationsPage';
 import Dashboard from '../pages/Dashboard';
 import VehicleTrackingPage from '../pages/VehicleTrackingPage';
 import VehicleMonitoringPage from '../pages/VehicleMonitoringPage';
+import UnassignedResourcesPage from '../pages/UnassignedResourcesPage';
 import SettingsPage from '../pages/SettingsPage';
 import ProfilePage from '../pages/ProfilePage';
 import SetupPage from '../pages/SetupPage';
@@ -300,6 +301,38 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
     normalizedActive = 'Notifications';
   }
 
+  if (lowerActive === 'unassigned branches' || lowerActive === 'unassigned to routes') {
+    normalizedActive = 'Unassigned Branches';
+  }
+
+  if (
+    route === 'unassigned-branches' ||
+    lowerActive === 'unassigned-branches'
+  ) {
+    normalizedActive = 'Unassigned Branches';
+  }
+
+  if (
+    lowerActive === 'unassigned vehicles' ||
+    lowerActive === 'unassigned vehicles (today)' ||
+    lowerActive === 'unassigned vehicles today' ||
+    lowerActive === 'unassigned today' ||
+    route === 'unassigned-vehicles' ||
+    lowerActive === 'unassigned-vehicles'
+  ) {
+    normalizedActive = 'Unassigned Vehicles';
+  }
+
+  if (
+    lowerActive === 'unassigned drivers' ||
+    lowerActive === 'unassigned drivers (today)' ||
+    lowerActive === 'unassigned drivers today' ||
+    route === 'unassigned-drivers' ||
+    lowerActive === 'unassigned-drivers'
+  ) {
+    normalizedActive = 'Unassigned Drivers';
+  }
+
   if (
     lowerActive === 'transport job planning' ||
     lowerActive === 'transport jobs planning' ||
@@ -401,6 +434,12 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
 
       case 'Vehicle Monitoring':
         return <VehicleMonitoringPage userInfo={userInfo} />;
+      case 'Unassigned Branches':
+        return <UnassignedResourcesPage type="branches" userInfo={userInfo} />;
+      case 'Unassigned Vehicles':
+        return <UnassignedResourcesPage type="vehicles" userInfo={userInfo} />;
+      case 'Unassigned Drivers':
+        return <UnassignedResourcesPage type="drivers" userInfo={userInfo} />;
       case 'Notifications':
         return <NotificationsPage userInfo={userInfo} />;
 
