@@ -435,7 +435,7 @@ const SplitButton = ({
           )}
 
           {/* Run Scheduler option (appears after Delete) */}
-          {onRunScheduler && (
+          {/* {onRunScheduler && (
             <Tooltip
               title={runSchedulerDisabled ? runSchedulerDisabledTooltip : ''}
               placement="left"
@@ -472,7 +472,7 @@ const SplitButton = ({
                 />
               </MenuItem>
             </Tooltip>
-          )}
+          )} */}
           {onUpdateAllRoutes && onExecuteRoutes && <Divider />}
           {onUpdateAllRoutes && (
             <Tooltip
