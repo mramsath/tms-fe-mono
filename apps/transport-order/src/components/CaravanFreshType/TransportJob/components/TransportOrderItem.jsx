@@ -7,7 +7,7 @@ import { CircularProgress } from '@mui/material';
 import {
   getBranchCrateCounts,
   getCrateColorStyle,
-  getPackageQty,
+  getTransportOrderCrateCounts,
 } from '../../../../utils/transportOrderUtils';
 
 export default function TransportOrderItem({
@@ -82,6 +82,13 @@ export default function TransportOrderItem({
     disabled: isDraggingDisabled, // Disable dragging when dates don't match
   });
 
+  const crateCounts = React.useMemo(() => {
+    const branchId = transportOrder.branchId || transportOrder.deliveryLocationId;
+    const fromSummary = getBranchCrateCounts(packageSummaryByBranch, branchId);
+    if (fromSummary.length > 0) return fromSummary;
+    return getTransportOrderCrateCounts(transportOrder);
+  }, [packageSummaryByBranch, transportOrder]);
+
   // Format delivery date for tooltip
   const formatDeliveryDate = (dateString) => {
     if (!dateString) return 'No delivery date available';
@@ -153,12 +160,11 @@ export default function TransportOrderItem({
           opacity: isSavingRoute
             ? 0.7
             : isDragging
-            ? 0.5
+            ? 0.35
             : isDraggingDisabled
             ? 0.6
             : 1,
-          transform: isDragging ? 'scale(1.05)' : 'scale(1)',
-          transition: 'all 0.2s ease',
+          transition: 'opacity 0.15s ease, box-shadow 0.15s ease',
           border: '1px solid rgb(255, 255, 255)',
           boxShadow: (theme) =>
             isDraggingDisabled
@@ -202,10 +208,7 @@ export default function TransportOrderItem({
           </Typography>
         </Box>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-          {getBranchCrateCounts(
-            packageSummaryByBranch,
-            transportOrder.branchId
-          ).map((crate) => {
+          {crateCounts.map((crate) => {
             const style = getCrateColorStyle(crate.name);
 
             return (

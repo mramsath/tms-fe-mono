@@ -430,6 +430,7 @@
     "actions": "Actions",
     "progress": "Progress",
     "branches": "Branches",
-    "deliveryPoints": "Delivery Points"
+    "deliveryPoints": "Delivery Points",
+    "totalCrates": "Total Crates"
   }
 }

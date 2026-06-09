@@ -4750,7 +4750,7 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
         maxWidth={erpStep === 'packing' ? 'lg' : tableData ? 'md' : 'sm'}
         title={
           erpStep === 'packing'
-            ? 'Import Orders ERP — Packing'
+            ? 'Import Orders ERP — Packaging'
             : 'Import Orders ERP'
         }
         paperSx={
