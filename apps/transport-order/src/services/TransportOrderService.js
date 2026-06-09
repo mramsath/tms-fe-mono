@@ -434,35 +434,92 @@ export const createBulkTransportOrders = async (transportOrderData) => {
   }
 };
 
+/** Branches per erp-order-bulk-insertion request (step 1) to avoid gateway timeouts. */
+export const ERP_ORDER_BATCH_SIZE = 10;
+
+const chunkTransportOrders = (orders, size) => {
+  if (!Array.isArray(orders) || !orders.length) return [];
+  const chunks = [];
+  for (let i = 0; i < orders.length; i += size) {
+    chunks.push(orders.slice(i, i + size));
+  }
+  return chunks;
+};
+
+const insertErpOrderBatch = async (batch) => {
+  const response = await coreApiClient.post(
+    '/transport-orders/erp-order-bulk-insertion?returnResponse=true&skipRouteCreation=true',
+    batch,
+    { timeout: 120000 }
+  );
+  return {
+    status: response.status,
+    data: Array.isArray(response.data) ? response.data : [],
+  };
+};
+
 /**
- * ERP bulk insert then route schedule creation (two API steps).
+ * ERP bulk insert (batched) then route schedule creation (two API steps).
+ * Step A: POST erp-order-bulk-insertion per batch with skipRouteCreation=true.
+ * Step B: create route schedules once from all returned order IDs.
  * @param {object[]} transportOrderData
- * @param {{ onProgress?: (event: { phase?: string, message?: string, batchIndex?: number, batchTotal?: number }) => void }} [options]
+ * @param {{ onProgress?: (event: { phase?: string, message?: string, batchIndex?: number, batchTotal?: number, orderCount?: number }) => void, batchSize?: number }} [options]
  */
 export const createBulkTransportOrdersERP = async (transportOrderData, options = {}) => {
-  const { onProgress } = options;
+  const { onProgress, batchSize = ERP_ORDER_BATCH_SIZE } = options;
+  const orders = Array.isArray(transportOrderData) ? transportOrderData : [];
+  const orderCount = orders.length;
   let createdOrders = [];
-  const orderCount = transportOrderData?.length ?? 0;
-  console.log({ transportOrderData });
+  let lastStatus = 201;
+
   try {
-    onProgress?.({
-      phase: 'orders',
-      message: `Saving ${orderCount} transport order${orderCount === 1 ? '' : 's'}… (step 1 of 2)`,
-      orderCount,
-    });
+    if (!orderCount) {
+      return { status: 201, data: [], routeSchedules: [] };
+    }
 
-    const response = await coreApiClient.post(
-      '/transport-orders/erp-order-bulk-insertion?returnResponse=true&skipRouteCreation=true',
-      transportOrderData,
-      {
-        timeout: 300000,
+    const batches = chunkTransportOrders(orders, batchSize);
+    const batchTotal = batches.length;
+
+    for (let batchIndex = 0; batchIndex < batches.length; batchIndex += 1) {
+      const batch = batches[batchIndex];
+      const batchNumber = batchIndex + 1;
+
+      onProgress?.({
+        phase: 'orders',
+        message:
+          batchTotal > 1
+            ? `Saving batch ${batchNumber} of ${batchTotal} (${batch.length} branch${batch.length === 1 ? '' : 'es'})… (step 1 of 2)`
+            : `Saving ${batch.length} transport order${batch.length === 1 ? '' : 's'}… (step 1 of 2)`,
+        batchIndex: batchNumber,
+        batchTotal,
+        orderCount,
+      });
+
+      try {
+        const batchResult = await insertErpOrderBatch(batch);
+        lastStatus = batchResult.status;
+        createdOrders = createdOrders.concat(batchResult.data);
+      } catch (batchError) {
+        const message =
+          batchError.response?.data?.message ||
+          batchError.message ||
+          `Batch ${batchNumber} of ${batchTotal} failed.`;
+        const err = new Error(
+          createdOrders.length
+            ? `${message} ${createdOrders.length} order(s) from earlier batches were saved; do not retry the full file or duplicates may be created. Open Job Planning to finish route setup or contact support.`
+            : message
+        );
+        err.ordersCreated = createdOrders.length > 0;
+        err.createdOrders = createdOrders;
+        err.response = batchError.response;
+        err.failedBatchIndex = batchNumber;
+        err.batchTotal = batchTotal;
+        throw err;
       }
-    );
-
-    createdOrders = Array.isArray(response.data) ? response.data : [];
+    }
 
     if (!createdOrders.length) {
-      return { status: response.status, data: createdOrders, routeSchedules: [] };
+      return { status: lastStatus, data: createdOrders, routeSchedules: [] };
     }
 
     let routeSchedules = [];
@@ -471,6 +528,8 @@ export const createBulkTransportOrdersERP = async (transportOrderData, options =
       onProgress?.({
         phase: 'done',
         message: 'Finishing…',
+        batchIndex: batchTotal,
+        batchTotal,
       });
     } catch (routeError) {
       const message =
@@ -487,7 +546,7 @@ export const createBulkTransportOrdersERP = async (transportOrderData, options =
     }
 
     return {
-      status: response.status,
+      status: lastStatus,
       data: createdOrders,
       routeSchedules,
     };
@@ -495,7 +554,7 @@ export const createBulkTransportOrdersERP = async (transportOrderData, options =
     if (!error.ordersCreated) {
       console.error('Error creating bulk transport orders:', error);
     } else {
-      console.error('ERP orders saved but route creation failed:', error);
+      console.error('ERP orders saved but import/route step failed:', error);
     }
     throw error;
   }
