@@ -256,8 +256,8 @@ const Topbar = ({ activeTab, user, logoutItem, isMobile, userInfo }) => {
           />
         );
       case 'Unassigned Branches':
-      case 'Unassigned Vehicles':
-      case 'Unassigned Drivers':
+      case 'Vehicle Allocations':
+      case 'Driver Allocation':
       case 'unassigned-branches':
       case 'unassigned-vehicles':
       case 'unassigned-drivers':

@@ -317,21 +317,25 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
     lowerActive === 'unassigned vehicles' ||
     lowerActive === 'unassigned vehicles (today)' ||
     lowerActive === 'unassigned vehicles today' ||
+    lowerActive === 'vehicle allocations' ||
+    lowerActive === 'vehicle allocation' ||
     lowerActive === 'unassigned today' ||
     route === 'unassigned-vehicles' ||
     lowerActive === 'unassigned-vehicles'
   ) {
-    normalizedActive = 'Unassigned Vehicles';
+    normalizedActive = 'Vehicle Allocations';
   }
 
   if (
     lowerActive === 'unassigned drivers' ||
     lowerActive === 'unassigned drivers (today)' ||
     lowerActive === 'unassigned drivers today' ||
+    lowerActive === 'driver allocation' ||
+    lowerActive === 'driver allocations' ||
     route === 'unassigned-drivers' ||
     lowerActive === 'unassigned-drivers'
   ) {
-    normalizedActive = 'Unassigned Drivers';
+    normalizedActive = 'Driver Allocation';
   }
 
   if (
@@ -445,9 +449,9 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
         return <VehicleMonitoringPage userInfo={userInfo} />;
       case 'Unassigned Branches':
         return <UnassignedResourcesPage type="branches" userInfo={userInfo} />;
-      case 'Unassigned Vehicles':
+      case 'Vehicle Allocations':
         return <UnassignedResourcesPage type="vehicles" userInfo={userInfo} />;
-      case 'Unassigned Drivers':
+      case 'Driver Allocation':
         return <UnassignedResourcesPage type="drivers" userInfo={userInfo} />;
       case 'Branch Geofences':
         return <BranchGeofencesPage userInfo={userInfo} />;
