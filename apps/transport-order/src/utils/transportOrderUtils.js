@@ -710,7 +710,6 @@ export const processTransportOrderPayload = (values, isUpdate = false) => {
   return processedValues;
 };
 
-// Package quantity utility functions
 export const calculateTotalPackageQty = (transportOrders) => {
   if (!transportOrders || !Array.isArray(transportOrders)) {
     return 0;
@@ -746,6 +745,42 @@ export const calculateTotalPackageQty = (transportOrders) => {
     }
 
     return total;
+  }, 0);
+};
+
+const parseNumericPackageQty = (value) => {
+  if (value == null) return 0;
+  if (typeof value === 'number') return value;
+  if (value?.parsedValue != null) return Number(value.parsedValue) || 0;
+  return Number(value) || 0;
+};
+
+/** Total crates across all orders in a transport job (route/vehicle load). */
+export const getTotalCratesForTransportOrders = (transportOrders = []) => {
+  if (!Array.isArray(transportOrders)) return 0;
+
+  return transportOrders.reduce((jobTotal, order) => {
+    const packages = order?.packageDTOS;
+    if (!Array.isArray(packages) || packages.length === 0) {
+      return jobTotal + parseNumericPackageQty(order?.packageQty);
+    }
+
+    return (
+      jobTotal +
+      packages.reduce((pkgTotal, pkg) => {
+        const items = pkg?.transportItemDTOS || [];
+        if (items.length > 0) {
+          return (
+            pkgTotal +
+            items.reduce(
+              (sum, item) => sum + (Number(item.crateCount) || 0),
+              0
+            )
+          );
+        }
+        return pkgTotal + parseNumericPackageQty(pkg?.packageQty);
+      }, 0)
+    );
   }, 0);
 };
 
