@@ -69,9 +69,66 @@ export const getAssignedVehiclesForDate = async (
 export const getUnassignedDrivers = async ({ page = 0, size = 20 } = {}) =>
   fetchPaginatedPage('/drivers/unassigned', { page, size });
 
+/** All active drivers (includes vehicle assignment when paired). */
+export const getAllDriversPaginated = async ({ page = 0, size = 20 } = {}) =>
+  fetchPaginatedPage('/drivers', { page, size, sort: 'firstName,asc' });
+
 /** Drivers paired with a vehicle. */
 export const getAssignedDrivers = async ({ page = 0, size = 20 } = {}) =>
   fetchPaginatedPage('/drivers/assigned', { page, size });
+
+export const getDriverAssignedVehicle = (driver = {}) => {
+  const vehicle = driver.vehicleDTO || driver.vehicle || driver.assignedVehicle;
+  if (!vehicle) return null;
+
+  const registration =
+    vehicle.registrationPlate ||
+    vehicle.registrationNo ||
+    vehicle.plateNumber ||
+    driver.vehicleRegistrationPlate ||
+    '';
+
+  const label =
+    registration ||
+    vehicle.name ||
+    vehicle.vehicleName ||
+    'Vehicle';
+
+  return { registration: registration.trim(), label };
+};
+
+export const getVehicleShiftTimes = (vehicle = {}) => {
+  const times = new Set();
+  const add = (value) => {
+    if (value == null || value === '') return;
+    const normalized = String(value).trim().toUpperCase();
+    if (normalized && normalized !== 'N/A') times.add(normalized);
+  };
+
+  add(vehicle.routeScheduleTime);
+  if (Array.isArray(vehicle.routeScheduleTimes)) {
+    vehicle.routeScheduleTimes.forEach(add);
+  }
+  if (Array.isArray(vehicle.assignedShifts)) {
+    vehicle.assignedShifts.forEach(add);
+  }
+  if (Array.isArray(vehicle.shifts)) {
+    vehicle.shifts.forEach((shift) =>
+      add(typeof shift === 'string' ? shift : shift?.routeScheduleTime || shift?.name)
+    );
+  }
+  if (vehicle.transportJobDTO?.routeScheduleTime) {
+    add(vehicle.transportJobDTO.routeScheduleTime);
+  }
+  if (Array.isArray(vehicle.transportJobDTOs)) {
+    vehicle.transportJobDTOs.forEach((job) => add(job.routeScheduleTime));
+  }
+  if (Array.isArray(vehicle.transportJobs)) {
+    vehicle.transportJobs.forEach((job) => add(job.routeScheduleTime));
+  }
+
+  return [...times];
+};
 
 /** @deprecated Use getUnassignedDrivers — drivers are vehicle-paired, not date-based. */
 export const getUnassignedDriversForDate = getUnassignedDrivers;

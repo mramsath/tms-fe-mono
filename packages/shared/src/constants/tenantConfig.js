@@ -33,6 +33,8 @@ const ALL_ROUTES = [
   'vehicles',
   'unassigned-branches',
   'unassigned branches',
+  'branch-geofences',
+  'branch geofences',
   'unassigned-vehicles',
   'unassigned vehicles',
   'unassigned-drivers',
@@ -221,6 +223,7 @@ const UNASSIGNED_ROUTE_PARENTS = {
   'unassigned-branches': 'branches',
   'unassigned-vehicles': 'vehicles',
   'unassigned-drivers': 'drivers',
+  'branch-geofences': 'branches',
 };
 
 /** Maps menu display labels to route keys used in ALL_ROUTES / excludeRoutes. */
@@ -230,6 +233,8 @@ const MENU_ROUTE_ALIASES = {
   'all branches': 'branches',
   'unassigned branches': 'unassigned-branches',
   'unassigned to routes': 'unassigned-branches',
+  'branch geofences': 'branch-geofences',
+  'branches without geofence': 'branch-geofences',
   'all vehicles': 'vehicles',
   'unassigned vehicles': 'unassigned-vehicles',
   'unassigned vehicles (today)': 'unassigned-vehicles',
@@ -238,6 +243,10 @@ const MENU_ROUTE_ALIASES = {
   'unassigned drivers': 'unassigned-drivers',
   'unassigned drivers (today)': 'unassigned-drivers',
   'unassigned drivers today': 'unassigned-drivers',
+  'driver allocation': 'unassigned-drivers',
+  'driver allocations': 'unassigned-drivers',
+  'vehicle allocations': 'unassigned-vehicles',
+  'vehicle allocation': 'unassigned-vehicles',
   /** Legacy label shared by vehicles/drivers before distinct i18n keys */
   'unassigned today': 'unassigned-vehicles',
   'jobs planning': 'transport-jobs-planning',
@@ -258,8 +267,9 @@ export const getMenuTabDisplayLabel = (activeItem) => {
   const route = resolveMenuRouteKey(activeItem);
   const labels = {
     'unassigned-branches': 'Unassigned to Routes',
-    'unassigned-vehicles': 'Unassigned Vehicles',
-    'unassigned-drivers': 'Unassigned Drivers',
+    'branch-geofences': 'Branch Geofences',
+    'unassigned-vehicles': 'Vehicle Allocations',
+    'unassigned-drivers': 'Driver Allocation',
   };
   return labels[route] || activeItem;
 };

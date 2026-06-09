@@ -12,6 +12,7 @@ import Dashboard from '../pages/Dashboard';
 import VehicleTrackingPage from '../pages/VehicleTrackingPage';
 import VehicleMonitoringPage from '../pages/VehicleMonitoringPage';
 import UnassignedResourcesPage from '../pages/UnassignedResourcesPage';
+import BranchGeofencesPage from '../pages/BranchGeofencesPage';
 import SettingsPage from '../pages/SettingsPage';
 import ProfilePage from '../pages/ProfilePage';
 import SetupPage from '../pages/SetupPage';
@@ -316,21 +317,33 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
     lowerActive === 'unassigned vehicles' ||
     lowerActive === 'unassigned vehicles (today)' ||
     lowerActive === 'unassigned vehicles today' ||
+    lowerActive === 'vehicle allocations' ||
+    lowerActive === 'vehicle allocation' ||
     lowerActive === 'unassigned today' ||
     route === 'unassigned-vehicles' ||
     lowerActive === 'unassigned-vehicles'
   ) {
-    normalizedActive = 'Unassigned Vehicles';
+    normalizedActive = 'Vehicle Allocations';
   }
 
   if (
     lowerActive === 'unassigned drivers' ||
     lowerActive === 'unassigned drivers (today)' ||
     lowerActive === 'unassigned drivers today' ||
+    lowerActive === 'driver allocation' ||
+    lowerActive === 'driver allocations' ||
     route === 'unassigned-drivers' ||
     lowerActive === 'unassigned-drivers'
   ) {
-    normalizedActive = 'Unassigned Drivers';
+    normalizedActive = 'Driver Allocation';
+  }
+
+  if (
+    lowerActive === 'branch geofences' ||
+    route === 'branch-geofences' ||
+    lowerActive === 'branch-geofences'
+  ) {
+    normalizedActive = 'Branch Geofences';
   }
 
   if (
@@ -436,10 +449,12 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
         return <VehicleMonitoringPage userInfo={userInfo} />;
       case 'Unassigned Branches':
         return <UnassignedResourcesPage type="branches" userInfo={userInfo} />;
-      case 'Unassigned Vehicles':
+      case 'Vehicle Allocations':
         return <UnassignedResourcesPage type="vehicles" userInfo={userInfo} />;
-      case 'Unassigned Drivers':
+      case 'Driver Allocation':
         return <UnassignedResourcesPage type="drivers" userInfo={userInfo} />;
+      case 'Branch Geofences':
+        return <BranchGeofencesPage userInfo={userInfo} />;
       case 'Notifications':
         return <NotificationsPage userInfo={userInfo} />;
 
