@@ -629,6 +629,10 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
         'tms_new_load_filter_params',
         JSON.stringify(filterParams)
       );
+      sessionStorage.setItem(
+        'tms_new_load_jobs',
+        JSON.stringify(filteredJobs)
+      );
     } catch (error) {
       console.error('Error storing new load screen filters:', error);
     }
