@@ -138,7 +138,7 @@ export function useRouteFilters(
     // Filter by schedule type first
     let scheduleFilteredRoutes = allRoutes;
 
-    if (scheduleTime) {
+    if (scheduleTime && scheduleTime !== 'ALL') {
       scheduleFilteredRoutes = allRoutes.filter((route) => {
         const routeSchedule =
           route.routeScheduleTime ||

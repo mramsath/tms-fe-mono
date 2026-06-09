@@ -48,7 +48,6 @@ import {
   SnackbarComponentMUI,
   PageLoader,
   LoadingSpinner,
-  StatusIndicators,
   GenericSearch,
   getTenantColors,
 } from '@tms/shared';
@@ -63,7 +62,6 @@ import {
   JOB_STATUS_LABELS,
   JOB_STATUS_OPTIONS,
   ROUTE_TYPE_COLORS,
-  STATUS_LEGEND,
 } from '../../../constants/transportJobStatusConstants';
 import DateNavigation from '../TransportOrder/DateNavigation';
 import JobStatusTable from './JobStatusTable';
@@ -896,58 +894,21 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
             </Box>
           </Box>
 
-          {/* Status Legend and Global Filters on same line */}
+          {/* Global Filters */}
           <Box
             sx={{
               display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'flex-start',
+              justifyContent: 'flex-end',
+              alignItems: 'center',
               mb: 1,
               flexWrap: 'wrap',
-              // gap: 4,
             }}
           >
-            {/* Status Legend and Instructions - Left side */}
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <Stack
-                direction="row"
-                spacing={1}
-                sx={{ flexWrap: 'wrap', gap: 1 }}
-              >
-                {STATUS_LEGEND.map((item) => (
-                  <Box
-                    key={item.label}
-                    sx={{ display: 'flex', alignItems: 'center', gap: 1 }}
-                  >
-                    <Box
-                      sx={{
-                        width: 12,
-                        height: 12,
-                        borderRadius: '50%',
-                        backgroundColor: item.color,
-                      }}
-                    />
-                    <Typography variant="body2" color="text.secondary">
-                      {item.label}
-                    </Typography>
-                  </Box>
-                ))}
-              </Stack>
-              <Typography
-                variant="body2"
-                sx={{ color: '#2e7d32', mt: 0.5, mb: { xs: 1, md: 0 } }}
-              >
-                {t('jobTrack.clickLoadToView')}
-              </Typography>
-            </Box>
-
-            {/* Global Filters - Right side */}
-            <Box sx={{ display: 'flex', alignItems: 'center', mt: 0.5 }}>
-              <Stack
-                direction="row"
-                spacing={0.5}
-                sx={{ flexWrap: 'nowrap', gap: 0.5, alignItems: 'center' }}
-              >
+            <Stack
+              direction="row"
+              spacing={0.5}
+              sx={{ flexWrap: 'nowrap', gap: 0.5, alignItems: 'center' }}
+            >
                 <SelectRouteScheduleTime
                   scheduleTime={scheduleTime}
                   setScheduleTime={setScheduleTime}
@@ -1088,8 +1049,7 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                     ))}
                   </Select>
                 </FormControl>
-              </Stack>
-            </Box>
+            </Stack>
           </Box>
         </Box>
 

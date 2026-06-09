@@ -177,6 +177,84 @@ export const formatNotificationSummaryLine = (notification) => {
   return typeLabel;
 };
 
+const getFirstDotSegment = (text) => {
+  const trimmed = (text || '').trim();
+  if (!trimmed) {
+    return null;
+  }
+
+  const firstPart = trimmed.split('·')[0]?.trim();
+  return firstPart || trimmed;
+};
+
+/** First segment of the notification title (before the middle dot separator). */
+export const getNotificationTitlePreview = (notification) => {
+  const titlePart = getFirstDotSegment(notification?.title);
+  if (titlePart) {
+    return titlePart;
+  }
+
+  return getNotificationLabel(notification);
+};
+
+/** First segment of the notification message (before the middle dot separator). */
+export const getNotificationMessagePreview = (notification) =>
+  getFirstDotSegment(notification?.message);
+
+export const getNotificationMessageHighlightColors = (isRead = false) => ({
+  vehicle: isRead ? '#5c7cba' : '#1565c0',
+  location: isRead ? '#90caf9' : '#42a5f5',
+});
+
+const MESSAGE_ACTION_PATTERN =
+  /^(exited|entered|arrived at|reached|approaching|left|departed)\s+(.+)$/i;
+
+/** Split message preview into vehicle, action, and branch/location for bell highlighting. */
+export const parseNotificationMessagePreviewParts = (notification) => {
+  const text = getNotificationMessagePreview(notification);
+  if (!text) {
+    return null;
+  }
+
+  const vehicle = notification?.vehicleNumber?.trim();
+  if (vehicle) {
+    const escapedVehicle = vehicle.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const vehicleMatch = text.match(new RegExp(`^(${escapedVehicle})\\s+(.*)$`, 'i'));
+    if (vehicleMatch) {
+      const actionMatch = vehicleMatch[2].match(MESSAGE_ACTION_PATTERN);
+      if (actionMatch) {
+        return {
+          text,
+          vehiclePart: vehicleMatch[1],
+          actionPart: actionMatch[1],
+          locationPart: actionMatch[2],
+        };
+      }
+
+      return {
+        text,
+        vehiclePart: vehicleMatch[1],
+        actionPart: vehicleMatch[2],
+        locationPart: null,
+      };
+    }
+  }
+
+  const genericMatch = text.match(
+    /^([A-Z0-9-]+)\s+(exited|entered|arrived at|reached|approaching|left|departed)\s+(.+)$/i
+  );
+  if (genericMatch) {
+    return {
+      text,
+      vehiclePart: genericMatch[1],
+      actionPart: genericMatch[2],
+      locationPart: genericMatch[3],
+    };
+  }
+
+  return { text, vehiclePart: null, actionPart: null, locationPart: null };
+};
+
 /** Split summary into highlight parts for bell UI. */
 export const parseNotificationSummaryParts = (notification) => {
   const title = (notification?.title || '').trim();

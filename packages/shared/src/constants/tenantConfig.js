@@ -31,6 +31,12 @@ const ALL_ROUTES = [
   'branches',
   'drivers',
   'vehicles',
+  'unassigned-branches',
+  'unassigned branches',
+  'unassigned-vehicles',
+  'unassigned vehicles',
+  'unassigned-drivers',
+  'unassigned drivers',
   'transport-orders',
   'transport-jobs-planning',
   'transport-job-status',
@@ -210,9 +216,32 @@ export const getTenantComponentType = (tenantId, route) => {
   return 'default';
 };
 
+/** Child unassigned views inherit access from their parent entity route. */
+const UNASSIGNED_ROUTE_PARENTS = {
+  'unassigned-branches': 'branches',
+  'unassigned-vehicles': 'vehicles',
+  'unassigned-drivers': 'drivers',
+};
+
 /** Maps menu display labels to route keys used in ALL_ROUTES / excludeRoutes. */
 const MENU_ROUTE_ALIASES = {
   'wialon trigger creator': 'wialon-trigger-creator',
+  branches: 'branches',
+  'all branches': 'branches',
+  'unassigned branches': 'unassigned-branches',
+  'unassigned to routes': 'unassigned-branches',
+  'all vehicles': 'vehicles',
+  'unassigned vehicles': 'unassigned-vehicles',
+  'unassigned vehicles (today)': 'unassigned-vehicles',
+  'unassigned vehicles today': 'unassigned-vehicles',
+  'all drivers': 'drivers',
+  'unassigned drivers': 'unassigned-drivers',
+  'unassigned drivers (today)': 'unassigned-drivers',
+  'unassigned drivers today': 'unassigned-drivers',
+  /** Legacy label shared by vehicles/drivers before distinct i18n keys */
+  'unassigned today': 'unassigned-vehicles',
+  'jobs planning': 'transport-jobs-planning',
+  'job planning': 'transport-jobs-planning',
 };
 
 /**
@@ -222,6 +251,17 @@ export const resolveMenuRouteKey = (menuItem) => {
   if (!menuItem) return '';
   const normalized = menuItem.toLowerCase().trim();
   return MENU_ROUTE_ALIASES[normalized] || normalized;
+};
+
+/** Human-readable topbar label for route-key tabs (e.g. unassigned-vehicles). */
+export const getMenuTabDisplayLabel = (activeItem) => {
+  const route = resolveMenuRouteKey(activeItem);
+  const labels = {
+    'unassigned-branches': 'Unassigned to Routes',
+    'unassigned-vehicles': 'Unassigned Vehicles',
+    'unassigned-drivers': 'Unassigned Drivers',
+  };
+  return labels[route] || activeItem;
 };
 
 /**
@@ -236,7 +276,20 @@ export const isRouteAllowed = (tenantId, role, route) => {
   const normalizedRoute = resolveMenuRouteKey(route);
   // remove trailing dynamic numeric id (/850)
   const baseRoute = normalizedRoute.replace(/\/\d+$/, '');
-  const isAllowed = allowedRoutes.includes(baseRoute);
+  let isAllowed = allowedRoutes.includes(baseRoute);
+
+  if (!isAllowed && UNASSIGNED_ROUTE_PARENTS[baseRoute]) {
+    isAllowed = allowedRoutes.includes(UNASSIGNED_ROUTE_PARENTS[baseRoute]);
+  }
+
+  // Legacy shared label "Unassigned Today" — allow if any unassigned view is permitted
+  if (!isAllowed && baseRoute === 'unassigned today') {
+    isAllowed = Object.entries(UNASSIGNED_ROUTE_PARENTS).some(
+      ([unassignedRoute, parentRoute]) =>
+        allowedRoutes.includes(unassignedRoute) ||
+        allowedRoutes.includes(parentRoute)
+    );
+  }
 
   if (baseRoute.includes('manager')) {
     console.log(

@@ -12,10 +12,12 @@ const DashboardSection = ({
   fillHeight = false,
   collapsible = false,
   defaultExpanded = true,
+  compact = false,
 }) => {
   const tenantColors = getTenantColors(userEmail);
   const labelColor = tenantColors.primaryDark || tenantColors.primary || tenantColors.textPrimary;
   const [expanded, setExpanded] = useState(defaultExpanded);
+  const showHeader = Boolean(title || subtitle || action || collapsible);
 
   const toggleExpanded = () => {
     if (collapsible) setExpanded((prev) => !prev);
@@ -35,12 +37,13 @@ const DashboardSection = ({
         }),
       }}
     >
+      {showHeader && (
       <Box
         sx={{
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'flex-start',
-          mb: expanded ? 1.5 : 0,
+          mb: expanded ? (compact ? 1 : 1.5) : 0,
           gap: 1,
           flexWrap: 'wrap',
           flexShrink: 0,
@@ -118,6 +121,7 @@ const DashboardSection = ({
         </Box>
         {action}
       </Box>
+      )}
       {collapsible ? (
         <Collapse in={expanded}>
           <Box sx={fillHeight ? { flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' } : undefined}>

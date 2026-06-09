@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Box, useMediaQuery } from '@mui/material';
-import { getTenantColors } from '@tms/shared';
+import { getTenantColors, resolveMenuRouteKey } from '@tms/shared';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import Topbar from './Topbar';
@@ -39,6 +39,12 @@ const MainFrame = ({ token, keycloak, userInfo, userRoles }) => {
       lowerValue === 'transport job'
     )
       return 'Jobs Planning';
+
+    // Migrate legacy display labels and URL tabs to stable route keys
+    const resolvedRoute = resolveMenuRouteKey(value);
+    if (resolvedRoute === 'unassigned-branches') return 'unassigned-branches';
+    if (resolvedRoute === 'unassigned-vehicles') return 'unassigned-vehicles';
+    if (resolvedRoute === 'unassigned-drivers') return 'unassigned-drivers';
 
     return value;
   }, []);

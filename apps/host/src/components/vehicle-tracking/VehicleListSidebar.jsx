@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   Box,
   Typography,
@@ -13,23 +13,93 @@ import {
 import SearchIcon from '@mui/icons-material/Search';
 import { getTenantColors } from '@tms/shared';
 import { STATUS_LABELS } from './VehicleTrackingMap';
-import { getTrackingTypography, getStatusColorForTenant } from './vehicleTrackingTheme';
+import {
+  getTrackingTypography,
+  getStatusColorForTenant,
+  sortVehiclesByTrackingStatus,
+} from './vehicleTrackingTheme';
 
-const VehicleListSidebar = ({ vehicles = [], selectedVehicleId, onVehicleSelect, userEmail }) => {
+const STATUS_FILTERS = ['IN_TRANSIT', 'IDLE', 'OFFLINE'];
+
+const STATUS_FILTER_LABELS = {
+  IN_TRANSIT: 'Transit',
+  IDLE: 'Idle',
+  OFFLINE: 'Offline',
+};
+
+const VehicleListSidebar = ({
+  vehicles = [],
+  selectedVehicleId,
+  statusFilter = null,
+  statusCounts = {},
+  onStatusFilterChange,
+  onVehicleSelect,
+  userEmail,
+}) => {
   const tenantColors = getTenantColors(userEmail);
   const text = getTrackingTypography(tenantColors);
   const [search, setSearch] = useState('');
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return vehicles;
-    return vehicles.filter(
-      (v) =>
-        v.registrationPlate?.toLowerCase().includes(q) ||
-        v.name?.toLowerCase().includes(q) ||
-        v.driver?.name?.toLowerCase().includes(q)
-    );
-  }, [vehicles, search]);
+    let list = vehicles;
+
+    if (statusFilter) {
+      list = list.filter((vehicle) => vehicle.status === statusFilter);
+    }
+
+    if (q) {
+      list = list.filter(
+        (vehicle) =>
+          vehicle.registrationPlate?.toLowerCase().includes(q) ||
+          vehicle.name?.toLowerCase().includes(q) ||
+          vehicle.driver?.name?.toLowerCase().includes(q)
+      );
+    }
+
+    return sortVehiclesByTrackingStatus(list);
+  }, [vehicles, search, statusFilter]);
+
+  const handleStatusSelect = (status) => {
+    onStatusFilterChange?.(status);
+  };
+
+  const renderFilterChip = (key, label, count, isActive, onClick, activeColor) => (
+    <Chip
+      key={key}
+      label={
+        <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', lineHeight: 1.1 }}>
+          <Box component="span" sx={{ fontSize: '0.62rem', fontWeight: 700 }}>
+            {label}
+          </Box>
+          <Box component="span" sx={{ fontSize: '0.68rem', fontWeight: 800 }}>
+            {count}
+          </Box>
+        </Box>
+      }
+      size="small"
+      clickable
+      onClick={onClick}
+      sx={{
+        flex: 1,
+        minWidth: 0,
+        height: 40,
+        borderRadius: '8px',
+        fontWeight: 700,
+        backgroundColor: isActive ? `${activeColor}28` : `${activeColor}10`,
+        color: activeColor,
+        border: `1px solid ${isActive ? activeColor : `${activeColor}35`}`,
+        boxShadow: isActive ? `0 0 0 1px ${activeColor}30` : 'none',
+        '& .MuiChip-label': {
+          px: 0.5,
+          width: '100%',
+        },
+        '&:hover': {
+          backgroundColor: `${activeColor}20`,
+        },
+      }}
+    />
+  );
 
   return (
     <Paper
@@ -56,6 +126,35 @@ const VehicleListSidebar = ({ vehicles = [], selectedVehicleId, onVehicleSelect,
         <Typography variant="subtitle2" sx={{ ...text.accent, fontSize: '0.9rem', mb: 1 }}>
           Fleet ({vehicles.length})
         </Typography>
+
+        <Box
+          sx={{
+            display: 'flex',
+            flexWrap: 'nowrap',
+            gap: 0.5,
+            mb: 1,
+          }}
+        >
+          {renderFilterChip(
+            'all',
+            'All',
+            vehicles.length,
+            statusFilter == null,
+            () => handleStatusSelect(null),
+            tenantColors.primaryDark || tenantColors.primary
+          )}
+          {STATUS_FILTERS.map((status) =>
+            renderFilterChip(
+              status,
+              STATUS_FILTER_LABELS[status],
+              statusCounts[status] || 0,
+              statusFilter === status,
+              () => handleStatusSelect(status),
+              getStatusColorForTenant(status, tenantColors)
+            )
+          )}
+        </Box>
+
         <TextField
           size="small"
           fullWidth
@@ -162,7 +261,7 @@ const VehicleListSidebar = ({ vehicles = [], selectedVehicleId, onVehicleSelect,
         {filtered.length === 0 && (
           <Box sx={{ p: 2, textAlign: 'center' }}>
             <Typography variant="caption" sx={text.muted}>
-              No vehicles match your search
+              No vehicles match your filters
             </Typography>
           </Box>
         )}

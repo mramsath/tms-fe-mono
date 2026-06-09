@@ -18,6 +18,7 @@ import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
 import { isRouteAllowed, isWialonMonitoringTenant } from '@tms/shared';
 import SensorsIcon from '@mui/icons-material/Sensors';
 import GpsFixedOutlinedIcon from '@mui/icons-material/GpsFixedOutlined';
+import WarningAmberRoundedIcon from '@mui/icons-material/WarningAmberRounded';
 
 export const getMenuItems = (t, setActiveMenuItem, userInfo = {}) => {
   const tenantId = userInfo?.tenantId;
@@ -38,7 +39,20 @@ export const getMenuItems = (t, setActiveMenuItem, userInfo = {}) => {
     },
   ];
 
-  const vehicleChildren = [];
+  const vehicleChildren = [
+    {
+      text: t('menu.allVehicles'),
+      icon: <LocalShippingOutlinedIcon />,
+      onClick: () => setActiveMenuItem(t('menu.vehicles')),
+      route: 'vehicles',
+    },
+    {
+      text: t('menu.unassignedVehicles'),
+      icon: <WarningAmberRoundedIcon />,
+      onClick: () => setActiveMenuItem('unassigned-vehicles'),
+      route: 'unassigned-vehicles',
+    },
+  ];
   if (showWialonMonitoring) {
     vehicleChildren.push({
       text: t('menu.vehicleMonitoring'),
@@ -47,6 +61,36 @@ export const getMenuItems = (t, setActiveMenuItem, userInfo = {}) => {
       route: 'vehicle-monitoring',
     });
   }
+
+  const branchChildren = [
+    {
+      text: t('menu.allBranches'),
+      icon: <AccountTreeOutlinedIcon />,
+      onClick: () => setActiveMenuItem(t('menu.customers')),
+      route: 'branches',
+    },
+    {
+      text: t('menu.unassignedBranches'),
+      icon: <WarningAmberRoundedIcon />,
+      onClick: () => setActiveMenuItem('unassigned-branches'),
+      route: 'unassigned-branches',
+    },
+  ];
+
+  const driverChildren = [
+    {
+      text: t('menu.allDrivers'),
+      icon: <AirlineSeatReclineExtraOutlinedIcon />,
+      onClick: () => setActiveMenuItem(t('menu.drivers')),
+      route: 'drivers',
+    },
+    {
+      text: t('menu.unassignedDrivers'),
+      icon: <WarningAmberRoundedIcon />,
+      onClick: () => setActiveMenuItem('unassigned-drivers'),
+      route: 'unassigned-drivers',
+    },
+  ];
 
   // Build the full menu list first
   const allMenuItems = [
@@ -82,6 +126,7 @@ export const getMenuItems = (t, setActiveMenuItem, userInfo = {}) => {
       icon: <AccountTreeOutlinedIcon />,
       onClick: () => setActiveMenuItem(t('menu.customers')),
       route: 'branches',
+      children: branchChildren,
     },
 
     {
@@ -89,13 +134,14 @@ export const getMenuItems = (t, setActiveMenuItem, userInfo = {}) => {
       icon: <LocalShippingOutlinedIcon />,
       onClick: () => setActiveMenuItem(t('menu.vehicles')),
       route: 'vehicles',
-      ...(vehicleChildren.length > 0 ? { children: vehicleChildren } : {}),
+      children: vehicleChildren,
     },
     {
       text: t('menu.drivers'),
       icon: <AirlineSeatReclineExtraOutlinedIcon />,
       onClick: () => setActiveMenuItem(t('menu.drivers')),
       route: 'drivers',
+      children: driverChildren,
     },
     {
       text: t('menu.transportOrders'),

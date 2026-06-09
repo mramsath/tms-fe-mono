@@ -423,10 +423,10 @@ const RoutesSection = ({
   const executeRoutesLabel = isExecutingRoutes
     ? t('jobPlanner.executingRoutes') || 'Executing...'
     : selectedScheduleIds.size > 0
-    ? `${t('jobPlanner.executeRoutesLabel') || 'Execute Routes'} (${
+    ? `${t('jobPlanner.executeRoutesLabel') || 'Confirm Jobs'} (${
         selectedScheduleIds.size
       })`
-    : t('jobPlanner.executeRoutesLabel') || 'Execute Routes';
+    : t('jobPlanner.executeRoutesLabel') || 'Confirm Jobs';
 
   // Handle execute routes action - show confirmation dialog first
   const handleExecuteRoutes = () => {

@@ -98,6 +98,7 @@ const AdminCreateUser = ({ userInfo, initialTenantId, initialUser, onBack, onUse
   const [tempBranches, setTempBranches] = useState([]);
   const [availableBranches, setAvailableBranches] = useState([]);
   const [availablePermissions, setAvailablePermissions] = useState([]);
+  const [branchSearch, setBranchSearch] = useState('');
 
   const formatRoleLabel = (roleValue) => {
     if (!roleValue || typeof roleValue !== 'string') {
@@ -318,11 +319,33 @@ const AdminCreateUser = ({ userInfo, initialTenantId, initialUser, onBack, onUse
   // Branch dialog handlers
   const handleOpenBranchesDialog = () => {
     setTempBranches([...form.managedBranchIds]);
+    setBranchSearch('');
     setBranchesDialogOpen(true);
   };
 
   const handleCloseBranchesDialog = () => {
     setBranchesDialogOpen(false);
+    setBranchSearch('');
+  };
+
+  const getSortedAndFilteredBranches = () => {
+    let filtered = availableBranches;
+    
+    // Filter by search term
+    if (branchSearch.trim()) {
+      const searchLower = branchSearch.toLowerCase();
+      filtered = filtered.filter((branch) => {
+        const branchName = (branch.branchName || branch.name || `Branch ${branch.branchId || branch.id}`).toLowerCase();
+        return branchName.includes(searchLower);
+      });
+    }
+    
+    // Sort alphabetically by branch name
+    return filtered.sort((a, b) => {
+      const nameA = (a.branchName || a.name || `Branch ${a.branchId || a.id}`).toLowerCase();
+      const nameB = (b.branchName || b.name || `Branch ${b.branchId || b.id}`).toLowerCase();
+      return nameA.localeCompare(nameB);
+    });
   };
 
   const handleSaveBranches = () => {
@@ -839,25 +862,41 @@ const AdminCreateUser = ({ userInfo, initialTenantId, initialUser, onBack, onUse
             </Typography>
           </DialogTitle>
           <DialogContent sx={{ padding: { xs: '16px', sm: '20px' } }}>
+            {/* Search Field */}
+            <TextField
+              fullWidth
+              size="small"
+              placeholder="Search branches..."
+              value={branchSearch}
+              onChange={(e) => setBranchSearch(e.target.value)}
+              sx={{ mb: 2 }}
+              InputProps={{
+                sx: {
+                  borderRadius: '4px',
+                },
+              }}
+            />
+
+            {/* Select All Button */}
             <Box sx={{ mb: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <Button
                 size="small"
                 onClick={handleSelectAllBranches}
                 sx={{ textTransform: 'none' }}
               >
-                {availableBranches.every((b) => tempBranches.includes(b.branchId || b.id))
+                {getSortedAndFilteredBranches().every((b) => tempBranches.includes(b.branchId || b.id))
                   ? 'Deselect All'
                   : 'Select All'}
               </Button>
             </Box>
             <Divider sx={{ mb: 2 }} />
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, maxHeight: '300px', overflowY: 'auto' }}>
-              {availableBranches.length === 0 ? (
+              {getSortedAndFilteredBranches().length === 0 ? (
                 <Typography variant="body2" color="text.secondary" align="center" sx={{ py: 2 }}>
                   No branches found
                 </Typography>
               ) : (
-                availableBranches.map((branch) => {
+                getSortedAndFilteredBranches().map((branch) => {
                   const branchId = branch.branchId || branch.id;
                   const branchName = branch.branchName || branch.name || `Branch ${branchId}`;
                   return (

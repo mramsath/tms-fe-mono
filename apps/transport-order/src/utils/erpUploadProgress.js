@@ -15,8 +15,10 @@ export const EMPTY_ERP_UPLOAD_PROGRESS = {
 export const createErpUploadOnProgress = (setErpUploadProgress) => (event) => {
   setErpUploadProgress((prev) => ({
     message: event?.message ?? prev.message,
-    batchIndex: event?.batchIndex ?? (event?.phase === 'orders' ? 0 : prev.batchIndex),
-    batchTotal: event?.batchTotal ?? (event?.phase === 'orders' ? 0 : prev.batchTotal),
+    batchIndex:
+      event?.batchIndex != null ? event.batchIndex : prev.batchIndex,
+    batchTotal:
+      event?.batchTotal != null ? event.batchTotal : prev.batchTotal,
   }));
 };
 
