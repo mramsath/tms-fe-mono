@@ -5,7 +5,13 @@
   useCallback,
   useRef,
 } from 'react';
-import { DndContext, DragOverlay } from '@dnd-kit/core';
+import {
+  DndContext,
+  DragOverlay,
+  PointerSensor,
+  useSensor,
+  useSensors,
+} from '@dnd-kit/core';
 import {
   Box,
   Typography,
@@ -48,6 +54,10 @@ import {
 import { getAllVehicles } from '../../../services/TransportOrderService';
 import { formatDateForAPI } from '../../../utils/dateUtils';
 import { getOrdersForRouteBranches } from '../../../utils/routeOrderMatching';
+import {
+  getCrateColorStyle,
+  getTransportOrderCrateCounts,
+} from '../../../utils/transportOrderUtils';
 import {
   getTempRoutes,
   updateTempRouteTransportIds,
@@ -1100,6 +1110,12 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
     return routesWithAutoOrders || []; // Ensure we always return an array
   }, [routesWithAutoOrders]);
 
+  const sensors = useSensors(
+    useSensor(PointerSensor, {
+      activationConstraint: { distance: 6 },
+    })
+  );
+
   const onDragStart = ({ active }) => {
     setActiveId(active.id);
   };
@@ -1802,12 +1818,24 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
     [routesWithAutoOrders, availableTransportOrders, handleShowSnackbar, t]
   );
 
-  // Find the active dragging item for overlay
-  const activeTransportOrder = activeId
-    ? allTransportOrders.find(
+  // Find the active dragging item for overlay (outlets + assigned route orders)
+  const activeTransportOrder = useMemo(() => {
+    if (!activeId) return null;
+
+    const fromOutlets = allTransportOrders.find(
+      (transportOrder) => `transportOrder-${transportOrder.id}` === activeId
+    );
+    if (fromOutlets) return fromOutlets;
+
+    for (const route of routes) {
+      const fromRoute = getRouteTransportOrders(route).find(
         (transportOrder) => `transportOrder-${transportOrder.id}` === activeId
-      )
-    : null;
+      );
+      if (fromRoute) return fromRoute;
+    }
+
+    return null;
+  }, [activeId, allTransportOrders, routes]);
 
   useEffect(() => {
     const today = new Date();
@@ -1986,7 +2014,11 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
   return (
     <ThemeProvider theme={currentTheme}>
       <CssBaseline />
-      <DndContext onDragStart={onDragStart} onDragEnd={onDragEnd}>
+      <DndContext
+        sensors={sensors}
+        onDragStart={onDragStart}
+        onDragEnd={onDragEnd}
+      >
         <Box
           sx={{
             display: 'flex',
@@ -2297,37 +2329,68 @@ export default function TransportJobPage({ onNavigateToJobStatus, userEmail }) {
           </Box>
         </Box>
 
-        <DragOverlay>
+        <DragOverlay dropAnimation={null}>
           {activeTransportOrder ? (
             <Paper
-              elevation={8}
+              elevation={6}
               sx={{
-                p: 1.5,
-                bgcolor: tenantColors.primary,
-                color: 'white',
-                borderRadius: '12px',
-                opacity: 0.9,
-                transform: 'scale(1.05)',
-                boxShadow: `0 8px 24px ${tenantColors.shadow}`,
+                width: 'auto',
+                minWidth: 180,
+                height: 32,
+                bgcolor: '#488DDA',
+                color: 'primary.contrastText',
+                px: 1,
+                py: 0.25,
+                borderRadius: '6px',
+                cursor: 'grabbing',
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                border: '1px solid rgb(255, 255, 255)',
+                boxShadow: (theme) =>
+                  `2px 4px 12px 0px ${theme.palette.primary.main}`,
+                pointerEvents: 'none',
               }}
             >
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                <span role="img" aria-label="truck">
-                  🚚
-                </span>
-                <Typography variant="body2" fontWeight="medium">
-                  {activeTransportOrder.branchName}
-                </Typography>
-                <Chip
-                  label={activeTransportOrder.packageQty}
-                  size="small"
-                  sx={{
-                    bgcolor: 'rgba(255,255,255,0.2)',
-                    color: 'white',
-                    fontWeight: 'bold',
-                    border: '1px solid rgba(255,255,255,0.3)',
-                  }}
-                />
+              <Typography
+                variant="body2"
+                fontWeight="medium"
+                sx={{
+                  fontSize: '0.75rem',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  whiteSpace: 'nowrap',
+                  lineHeight: 1,
+                  mr: 0.5,
+                }}
+              >
+                {activeTransportOrder.name || activeTransportOrder.branchName}
+              </Typography>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                {getTransportOrderCrateCounts(activeTransportOrder).map(
+                  (crate) => {
+                    const style = getCrateColorStyle(crate.name);
+                    return (
+                      <Chip
+                        key={crate.name}
+                        label={crate.count}
+                        size="small"
+                        sx={{
+                          bgcolor: style.backgroundColor,
+                          color: style.color,
+                          fontWeight: 'bold',
+                          fontSize: '0.65rem',
+                          height: 20,
+                          minHeight: 20,
+                          '& .MuiChip-label': {
+                            px: 0.6,
+                            py: 0,
+                          },
+                        }}
+                      />
+                    );
+                  }
+                )}
               </Box>
             </Paper>
           ) : null}

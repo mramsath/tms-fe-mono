@@ -832,8 +832,70 @@ export const getPackageQty = (order) => {
   return 0;
 };
 
+const normalizePackageQty = (packageQty) => {
+  if (typeof packageQty === 'number') return packageQty;
+  if (packageQty?.parsedValue != null) return Number(packageQty.parsedValue) || 0;
+  return 0;
+};
+
+export const getTransportOrderCrateCounts = (transportOrder) => {
+  if (!transportOrder) return [];
+
+  const typeCountMap = {};
+  (transportOrder.packageDTOS || []).forEach((pkg) => {
+    const packageTypeName = pkg.type || pkg.description || 'Unknown';
+    const qty = normalizePackageQty(pkg.packageQty);
+    typeCountMap[packageTypeName] = (typeCountMap[packageTypeName] || 0) + qty;
+  });
+
+  return Object.entries(typeCountMap).map(([name, count]) => ({ name, count }));
+};
+
+export const buildPackageSummaryByBranchFromOrders = (transportOrders = []) => {
+  const summary = {};
+
+  transportOrders.forEach((order) => {
+    const branchId = order.branchId || order.deliveryLocationId;
+    if (branchId == null || branchId === '') return;
+
+    const key = String(branchId);
+    if (!summary[key]) {
+      summary[key] = { packageTypeCounts: [] };
+    }
+
+    const typeCountMap = {};
+    summary[key].packageTypeCounts.forEach((entry) => {
+      typeCountMap[entry.packageType.name] = entry;
+    });
+
+    (order.packageDTOS || []).forEach((pkg) => {
+      const packageTypeName = pkg.type || pkg.description || 'Unknown';
+      const qty = normalizePackageQty(pkg.packageQty);
+
+      if (typeCountMap[packageTypeName]) {
+        typeCountMap[packageTypeName].count += qty;
+      } else {
+        const entry = {
+          packageType: { name: packageTypeName },
+          count: qty,
+        };
+        typeCountMap[packageTypeName] = entry;
+        summary[key].packageTypeCounts.push(entry);
+      }
+    });
+  });
+
+  return summary;
+};
+
 export const getBranchCrateCounts = (packageSummaryByBranch, branchId) => {
-  const branchData = packageSummaryByBranch?.[branchId];
+  if (branchId == null || !packageSummaryByBranch) return [];
+
+  const branchData =
+    packageSummaryByBranch[branchId] ??
+    packageSummaryByBranch[String(branchId)] ??
+    packageSummaryByBranch[Number(branchId)];
+
   if (!branchData?.packageTypeCounts) return [];
 
   return branchData.packageTypeCounts.map((item) => ({
