@@ -21,6 +21,8 @@ import StorefrontIcon from '@mui/icons-material/Storefront';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import DragIndicatorIcon from '@mui/icons-material/DragIndicator';
 import DriveFileMoveIcon from '@mui/icons-material/DriveFileMove';
+import Inventory2OutlinedIcon from '@mui/icons-material/Inventory2Outlined';
+import CategoryOutlinedIcon from '@mui/icons-material/CategoryOutlined';
 import { LoadingButton } from '@tms/shared';
 import ErpUploadProgressBanner from '../../common/ErpUploadProgressBanner';
 import {
@@ -51,19 +53,84 @@ const deepCloneBranchPlan = (branch) => ({
   })),
 });
 
+const getItemCrateCount = (item = {}) => {
+  const quantity = Number(item.quantity) || 0;
+  const qtyPerPackage = Math.max(1, Number(item.qtyPerPackage) || 1);
+  return Math.ceil(quantity / qtyPerPackage);
+};
+
+const getContainerCrateCount = (containerItems = []) =>
+  (containerItems || []).reduce(
+    (sum, item) => sum + getItemCrateCount(item),
+    0
+  );
+
+const getContainerItemQty = (containerItems = []) =>
+  (containerItems || []).reduce(
+    (sum, item) => sum + (Number(item.quantity) || 0),
+    0
+  );
+
+const PackingStatBadge = ({
+  icon: Icon,
+  value,
+  label,
+  color = '#1565C0',
+  compact = false,
+}) => (
+  <Box
+    sx={{
+      display: 'inline-flex',
+      alignItems: 'center',
+      gap: 0.4,
+      px: compact ? 0.6 : 0.75,
+      py: compact ? 0.15 : 0.25,
+      borderRadius: 1,
+      bgcolor: `${color}14`,
+      border: `1px solid ${color}35`,
+    }}
+  >
+    <Icon sx={{ fontSize: compact ? 12 : 14, color, flexShrink: 0 }} />
+    <Typography
+      component="span"
+      sx={{
+        fontSize: compact ? '0.68rem' : '0.75rem',
+        fontWeight: 700,
+        color,
+        lineHeight: 1,
+      }}
+    >
+      {value}
+    </Typography>
+    {!compact && (
+      <Typography
+        component="span"
+        sx={{
+          fontSize: '0.62rem',
+          fontWeight: 500,
+          color: 'text.secondary',
+          lineHeight: 1,
+        }}
+      >
+        {label}
+      </Typography>
+    )}
+  </Box>
+);
+
 function DraggablePackingItem({
   orderKey,
   packageTypeId,
   containerIdx,
   itemIdx,
   item,
-  colorCode,
+  colorCode = '#1565C0',
   onMoveToPackage,
   otherPackageTypes,
 }) {
-  console.log({ item });
-
   const id = `item-${orderKey}__${packageTypeId}__${containerIdx}__${itemIdx}`;
+  const crateCount = getItemCrateCount(item);
+  const qtyPerPackage = Math.max(1, Number(item.qtyPerPackage) || 1);
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id,
     data: { orderKey, packageTypeId, containerIdx, itemIdx, item },
@@ -76,14 +143,16 @@ function DraggablePackingItem({
       {...attributes}
       sx={{
         display: 'flex',
-        alignItems: 'center',
+        alignItems: 'flex-start',
         gap: 0.5,
-        py: 0.5,
+        py: 0.75,
         px: 1,
         mb: 0.5,
-        bgcolor: isDragging ? 'action.selected' : 'action.hover',
+        bgcolor: isDragging ? 'action.selected' : 'background.paper',
         borderRadius: 1,
-        opacity: isDragging ? 0.8 : 1,
+        border: '1px solid',
+        borderColor: isDragging ? `${colorCode}55` : 'divider',
+        opacity: isDragging ? 0.85 : 1,
       }}
     >
       <Box
@@ -93,14 +162,55 @@ function DraggablePackingItem({
           touchAction: 'none',
           display: 'flex',
           alignItems: 'center',
+          mt: 0.25,
         }}
         aria-label="Drag to move"
       >
         <DragIndicatorIcon sx={{ fontSize: 18, color: 'text.secondary' }} />
       </Box>
-      <Typography variant="body2" component="span" flex={1}>
-        {item.productName}: <strong>{item.quantity}</strong>
-      </Typography>
+      <Box sx={{ flex: 1, minWidth: 0 }}>
+        <Typography
+          variant="body2"
+          sx={{
+            fontWeight: 600,
+            fontSize: '0.8rem',
+            lineHeight: 1.25,
+            mb: 0.5,
+          }}
+        >
+          {item.productName}
+        </Typography>
+        <Box
+          sx={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            gap: 0.5,
+          }}
+        >
+          <PackingStatBadge
+            icon={CategoryOutlinedIcon}
+            value={item.quantity ?? 0}
+            label="items"
+            color="#1565C0"
+            compact
+          />
+          <PackingStatBadge
+            icon={Inventory2OutlinedIcon}
+            value={crateCount}
+            label="crates"
+            color={colorCode}
+            compact
+          />
+          <Typography
+            variant="caption"
+            color="text.secondary"
+            sx={{ fontSize: '0.65rem', ml: 0.25 }}
+          >
+            ({qtyPerPackage} per crate)
+          </Typography>
+        </Box>
+      </Box>
       <IconButton
         size="small"
         onClick={(e) => {
@@ -159,6 +269,7 @@ function DroppableContainer({
   children,
   colorCode,
   isOver,
+  containerItems = [],
 }) {
   const id = `drop-${orderKey}__${packageTypeId}__${containerIdx}`;
   const { setNodeRef, isOver: over } = useDroppable({
@@ -166,21 +277,71 @@ function DroppableContainer({
     data: { orderKey, packageTypeId, containerIdx },
   });
   const active = isOver ?? over;
+  const crateCount = getContainerCrateCount(containerItems);
+  const itemQty = getContainerItemQty(containerItems);
+  const hasItems = containerItems.length > 0;
 
   return (
     <Box
-      ref={setNodeRef}
       sx={{
-        py: 0.5,
-        px: 1,
-        mb: 0.5,
-        bgcolor: active ? `${colorCode}20` : 'action.hover',
-        borderRadius: 1,
-        border: active ? `2px dashed ${colorCode}` : '1px solid transparent',
-        minHeight: 28,
+        mb: 1,
+        borderRadius: 1.5,
+        border: '1px solid',
+        borderColor: active ? `${colorCode}55` : `${colorCode}30`,
+        bgcolor: active ? `${colorCode}12` : `${colorCode}06`,
+        overflow: 'hidden',
       }}
     >
-      {children}
+      {hasItems && (
+        <Box
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 1,
+            px: 1,
+            py: 0.5,
+            bgcolor: `${colorCode}14`,
+            borderBottom: '1px solid',
+            borderColor: `${colorCode}25`,
+          }}
+        >
+          <Typography
+            variant="caption"
+            sx={{ fontWeight: 700, color: colorCode, fontSize: '0.7rem' }}
+          >
+            Crate group {containerIdx + 1}
+          </Typography>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+            <PackingStatBadge
+              icon={CategoryOutlinedIcon}
+              value={itemQty}
+              label="items"
+              color="#1565C0"
+              compact
+            />
+            <PackingStatBadge
+              icon={Inventory2OutlinedIcon}
+              value={crateCount}
+              label="crates"
+              color={colorCode}
+              compact
+            />
+          </Box>
+        </Box>
+      )}
+      <Box
+        ref={setNodeRef}
+        sx={{
+          py: 0.5,
+          px: 0.75,
+          minHeight: hasItems ? 0 : 28,
+          border: active ? `2px dashed ${colorCode}` : 'none',
+          borderRadius: hasItems ? 0 : 1,
+        }}
+      >
+        {children}
+      </Box>
     </Box>
   );
 }
@@ -654,6 +815,10 @@ const PackingPlanningScreen = ({
                 const isExpanded = expandedType === typeKey;
                 const packageCount =
                   group.totalContainers || group.containers?.length || 0;
+                const groupItemQty = (group.containers || []).reduce(
+                  (sum, container) => sum + getContainerItemQty(container),
+                  0
+                );
                 const otherPackageTypes = (
                   selectedBranchPlan.byPackageType || []
                 ).filter((g) => String(g.packageTypeId ?? g.type) !== typeKey);
@@ -694,17 +859,27 @@ const PackingPlanningScreen = ({
                           >
                             {group.displayName || group.type}
                           </Typography>
-                          <Typography
-                            component="span"
+                          <Box
                             sx={{
-                              fontSize: '1rem',
-                              fontWeight: 700,
-                              color: group.colorCode,
-                              lineHeight: 1.2,
+                              display: 'flex',
+                              flexWrap: 'wrap',
+                              alignItems: 'center',
+                              gap: 0.5,
                             }}
                           >
-                            {packageCount}
-                          </Typography>
+                            <PackingStatBadge
+                              icon={Inventory2OutlinedIcon}
+                              value={packageCount}
+                              label="crates"
+                              color={group.colorCode}
+                            />
+                            <PackingStatBadge
+                              icon={CategoryOutlinedIcon}
+                              value={groupItemQty}
+                              label="items"
+                              color="#1565C0"
+                            />
+                          </Box>
                         </Box>
                         <IconButton
                           size="small"
@@ -731,6 +906,7 @@ const PackingPlanningScreen = ({
                               packageTypeId={group.packageTypeId}
                               containerIdx={idx}
                               colorCode={group.colorCode ?? '#757575'}
+                              containerItems={containerItems}
                             >
                               {(containerItems || []).map((item, i) => (
                                 <DraggablePackingItem
