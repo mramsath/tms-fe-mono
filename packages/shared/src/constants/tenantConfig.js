@@ -33,6 +33,8 @@ const ALL_ROUTES = [
   'vehicles',
   'unassigned-branches',
   'unassigned branches',
+  'branch-geofences',
+  'branch geofences',
   'unassigned-vehicles',
   'unassigned vehicles',
   'unassigned-drivers',
@@ -221,6 +223,7 @@ const UNASSIGNED_ROUTE_PARENTS = {
   'unassigned-branches': 'branches',
   'unassigned-vehicles': 'vehicles',
   'unassigned-drivers': 'drivers',
+  'branch-geofences': 'branches',
 };
 
 /** Maps menu display labels to route keys used in ALL_ROUTES / excludeRoutes. */
@@ -230,6 +233,8 @@ const MENU_ROUTE_ALIASES = {
   'all branches': 'branches',
   'unassigned branches': 'unassigned-branches',
   'unassigned to routes': 'unassigned-branches',
+  'branch geofences': 'branch-geofences',
+  'branches without geofence': 'branch-geofences',
   'all vehicles': 'vehicles',
   'unassigned vehicles': 'unassigned-vehicles',
   'unassigned vehicles (today)': 'unassigned-vehicles',
@@ -258,6 +263,7 @@ export const getMenuTabDisplayLabel = (activeItem) => {
   const route = resolveMenuRouteKey(activeItem);
   const labels = {
     'unassigned-branches': 'Unassigned to Routes',
+    'branch-geofences': 'Branch Geofences',
     'unassigned-vehicles': 'Unassigned Vehicles',
     'unassigned-drivers': 'Unassigned Drivers',
   };

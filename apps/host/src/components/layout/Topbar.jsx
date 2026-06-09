@@ -44,6 +44,7 @@ import SpaceDashboardOutlinedIcon from '@mui/icons-material/SpaceDashboardOutlin
 import MyLocationIcon from '@mui/icons-material/MyLocation';
 import SensorsIcon from '@mui/icons-material/Sensors';
 import WarningAmberRoundedIcon from '@mui/icons-material/WarningAmberRounded';
+import GpsFixedOutlinedIcon from '@mui/icons-material/GpsFixedOutlined';
 import Groups3Icon from '@mui/icons-material/Groups3';
 import WarehouseIcon from '@mui/icons-material/Warehouse';
 import AccountTreeOutlinedIcon from '@mui/icons-material/AccountTreeOutlined';
@@ -262,6 +263,13 @@ const Topbar = ({ activeTab, user, logoutItem, isMobile, userInfo }) => {
       case 'unassigned-drivers':
         return (
           <WarningAmberRoundedIcon
+            sx={{ fontSize: '24px', color: tenantColors.primary }}
+          />
+        );
+      case 'Branch Geofences':
+      case 'branch-geofences':
+        return (
+          <GpsFixedOutlinedIcon
             sx={{ fontSize: '24px', color: tenantColors.primary }}
           />
         );

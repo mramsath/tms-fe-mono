@@ -12,6 +12,7 @@ import Dashboard from '../pages/Dashboard';
 import VehicleTrackingPage from '../pages/VehicleTrackingPage';
 import VehicleMonitoringPage from '../pages/VehicleMonitoringPage';
 import UnassignedResourcesPage from '../pages/UnassignedResourcesPage';
+import BranchGeofencesPage from '../pages/BranchGeofencesPage';
 import SettingsPage from '../pages/SettingsPage';
 import ProfilePage from '../pages/ProfilePage';
 import SetupPage from '../pages/SetupPage';
@@ -334,6 +335,14 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
   }
 
   if (
+    lowerActive === 'branch geofences' ||
+    route === 'branch-geofences' ||
+    lowerActive === 'branch-geofences'
+  ) {
+    normalizedActive = 'Branch Geofences';
+  }
+
+  if (
     lowerActive === 'transport job planning' ||
     lowerActive === 'transport jobs planning' ||
     lowerActive === 'jobs planning' ||
@@ -440,6 +449,8 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
         return <UnassignedResourcesPage type="vehicles" userInfo={userInfo} />;
       case 'Unassigned Drivers':
         return <UnassignedResourcesPage type="drivers" userInfo={userInfo} />;
+      case 'Branch Geofences':
+        return <BranchGeofencesPage userInfo={userInfo} />;
       case 'Notifications':
         return <NotificationsPage userInfo={userInfo} />;
 
