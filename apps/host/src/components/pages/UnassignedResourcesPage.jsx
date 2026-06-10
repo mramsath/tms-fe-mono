@@ -26,12 +26,49 @@ import {
 import MainContent from '../main_content/MainContent';
 import {
   formatDriverDisplayName,
+  getAllDriversPaginated,
+  getAssignedVehiclesForDate,
+  getDriverAssignedVehicle,
   getUnassignedBranches,
-  getUnassignedDrivers,
-  getUnassignedVehiclesForDate,
+  getVehicleShiftTimes,
 } from '../../services/UnassignedResourcesService';
 
 const DEFAULT_PAGE_SIZE = 20;
+
+const SCHEDULE_LABELS = {
+  MORNING: 'Morning',
+  EVENING: 'Evening',
+  ON_DEMAND: 'On Demand',
+  NIGHT: 'Night',
+};
+
+const SCHEDULE_COLORS = {
+  MORNING: '#4CAF50',
+  EVENING: '#FF9800',
+  ON_DEMAND: '#9C27B0',
+  NIGHT: '#2196F3',
+};
+
+const getScheduleLabel = (schedule) =>
+  SCHEDULE_LABELS[schedule] || schedule || 'N/A';
+
+const getScheduleColor = (schedule) =>
+  SCHEDULE_COLORS[schedule] || '#9E9E9E';
+
+const navigateToVehiclePage = (registrationPlate) => {
+  const registration = registrationPlate?.trim();
+  if (!registration) return;
+
+  try {
+    sessionStorage.setItem('vehicleFilter', registration);
+  } catch {
+    // storage may be blocked
+  }
+
+  if (typeof window !== 'undefined' && window.setActiveTab) {
+    window.setActiveTab('Vehicles');
+  }
+};
 
 const PAGE_CONFIG = {
   branches: {
@@ -45,6 +82,7 @@ const PAGE_CONFIG = {
     paginated: false,
     fetch: () => getUnassignedBranches(),
     showDate: false,
+    summaryLabel: (count) => `${count} unassigned`,
     searchPlaceholder: 'Search branches…',
     columns: [
       {
@@ -71,18 +109,19 @@ const PAGE_CONFIG = {
     getRowKey: (row, index) => row.id || row.branchId || `branch-${index}`,
   },
   vehicles: {
-    title: 'Unassigned Vehicles',
+    title: 'Vehicle Allocations',
     subtitle:
-      'Active vehicles with no transport job scheduled for the selected date.',
-    emptyTitle: 'All vehicles are assigned today',
+      'Vehicles scheduled on transport jobs for the selected date, including assigned shift times.',
+    emptyTitle: 'No vehicle allocations for this date',
     emptyMessage:
-      'Every active vehicle is linked to a job on this date.',
+      'No active vehicles are assigned to a transport job on this date.',
     actionLabel: 'Open Job Planning',
     actionTab: 'Job Planning',
     paginated: true,
     fetch: ({ date, page, size }) =>
-      getUnassignedVehiclesForDate(date, { page, size }),
+      getAssignedVehiclesForDate(date, { page, size }),
     showDate: true,
+    summaryLabel: (count, dateLabel) => `${count} allocated · ${dateLabel}`,
     searchPlaceholder: 'Search vehicles on this page…',
     columns: [
       {
@@ -95,6 +134,33 @@ const PAGE_CONFIG = {
         id: 'name',
         label: 'Name',
         render: (row) => row.name || row.vehicleName || '—',
+      },
+      {
+        id: 'shifts',
+        label: 'Shift',
+        render: (row) => {
+          const shifts = getVehicleShiftTimes(row);
+          if (!shifts.length) return '';
+
+          return (
+            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
+              {shifts.map((shift) => (
+                <Chip
+                  key={shift}
+                  label={getScheduleLabel(shift)}
+                  size="small"
+                  sx={{
+                    backgroundColor: getScheduleColor(shift),
+                    color: '#fff',
+                    fontWeight: 600,
+                    fontSize: '11px',
+                    height: 22,
+                  }}
+                />
+              ))}
+            </Box>
+          );
+        },
       },
       {
         id: 'capacity',
@@ -116,28 +182,54 @@ const PAGE_CONFIG = {
         row.name,
         row.vehicleName,
         row.status,
+        ...getVehicleShiftTimes(row),
       ]
         .filter(Boolean)
         .join(' '),
     getRowKey: (row, index) => row.id || `vehicle-${index}`,
   },
   drivers: {
-    title: 'Unassigned Drivers',
+    title: 'Driver Allocation',
     subtitle:
-      'Active drivers not paired with any vehicle. Assign them from the Drivers page.',
-    emptyTitle: 'All drivers have a vehicle',
-    emptyMessage: 'Every active driver is paired with a vehicle.',
-    actionLabel: 'Open Vehicles',
-    actionTab: 'Vehicles',
+      'Active drivers and their vehicle pairings. Click Assigned To to open the vehicle in Vehicles.',
+    emptyTitle: 'No drivers found',
+    emptyMessage: 'There are no active drivers to display.',
+    actionLabel: 'Open Drivers',
+    actionTab: 'Drivers',
     paginated: true,
-    fetch: ({ page, size }) => getUnassignedDrivers({ page, size }),
+    fetch: ({ page, size }) => getAllDriversPaginated({ page, size }),
     showDate: false,
+    summaryLabel: (count) => `${count} drivers`,
     searchPlaceholder: 'Search drivers on this page…',
     columns: [
       {
         id: 'name',
         label: 'Driver',
         render: (row) => formatDriverDisplayName(row),
+      },
+      {
+        id: 'assignedTo',
+        label: 'Assigned To',
+        render: (row) => {
+          const assigned = getDriverAssignedVehicle(row);
+          if (!assigned?.registration) return '';
+
+          return (
+            <Typography
+              component="span"
+              onClick={() => navigateToVehiclePage(assigned.registration)}
+              sx={{
+                color: 'primary.main',
+                cursor: 'pointer',
+                textDecoration: 'underline',
+                fontWeight: 600,
+                fontSize: 'inherit',
+              }}
+            >
+              {assigned.label}
+            </Typography>
+          );
+        },
       },
       {
         id: 'phone',
@@ -161,8 +253,9 @@ const PAGE_CONFIG = {
         render: (row) => row.licenseNumber || row.drivingLicenseNo || '—',
       },
     ],
-    getSearchText: (row) =>
-      [
+    getSearchText: (row) => {
+      const assigned = getDriverAssignedVehicle(row);
+      return [
         formatDriverDisplayName(row),
         row.firstName,
         row.lastName,
@@ -170,9 +263,12 @@ const PAGE_CONFIG = {
         row.secondaryPhoneNumber,
         row.email,
         row.licenseNumber,
+        assigned?.label,
+        assigned?.registration,
       ]
         .filter(Boolean)
-        .join(' '),
+        .join(' ');
+    },
     getRowKey: (row, index) => row.id || `driver-${index}`,
   },
 };
@@ -276,9 +372,20 @@ const UnassignedResourcesPage = ({ type = 'branches', userInfo }) => {
     ? paginationInfo.totalElements
     : filteredItems.length;
 
-  const unassignedChipCount = config.paginated
+  const summaryCount = config.paginated
     ? paginationInfo.totalElements
     : filteredItems.length;
+
+  const chipLabel = config.summaryLabel
+    ? config.showDate
+      ? config.summaryLabel(summaryCount, formatDisplayDate(selectedDate))
+      : config.summaryLabel(summaryCount)
+    : config.showDate
+      ? `${summaryCount} unassigned · ${formatDisplayDate(selectedDate)}`
+      : `${summaryCount} unassigned`;
+
+  const chipColor =
+    type === 'branches' ? (summaryCount > 0 ? 'warning' : 'success') : 'default';
 
   const navigateTo = (tabLabel) => {
     if (typeof window !== 'undefined' && window.setActiveTab) {
@@ -356,18 +463,16 @@ const UnassignedResourcesPage = ({ type = 'branches', userInfo }) => {
             )}
             <Chip
               icon={
-                unassignedChipCount > 0 ? (
-                  <WarningAmberRoundedIcon />
-                ) : (
-                  <CheckCircleOutlineIcon />
-                )
+                type === 'branches' ? (
+                  summaryCount > 0 ? (
+                    <WarningAmberRoundedIcon />
+                  ) : (
+                    <CheckCircleOutlineIcon />
+                  )
+                ) : undefined
               }
-              label={
-                config.showDate
-                  ? `${unassignedChipCount} unassigned · ${formatDisplayDate(selectedDate)}`
-                  : `${unassignedChipCount} unassigned`
-              }
-              color={unassignedChipCount > 0 ? 'warning' : 'success'}
+              label={chipLabel}
+              color={chipColor}
               variant="outlined"
             />
             <Button

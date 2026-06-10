@@ -75,6 +75,12 @@ export const getMenuItems = (t, setActiveMenuItem, userInfo = {}) => {
       onClick: () => setActiveMenuItem('unassigned-branches'),
       route: 'unassigned-branches',
     },
+    {
+      text: t('menu.branchGeofences'),
+      icon: <GpsFixedOutlinedIcon />,
+      onClick: () => setActiveMenuItem('branch-geofences'),
+      route: 'branch-geofences',
+    },
   ];
 
   const driverChildren = [

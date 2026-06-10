@@ -39,6 +39,7 @@ const NON_CONFIRMABLE_ORDER_STATUSES = new Set([
 const COMPLETED_ORDER_STATUSES = new Set([ORDER_STATUSES.DELIVERED]);
 const LOADED_STATUS = ORDER_STATUSES.LOADED;
 const NEW_LOAD_FILTER_PARAMS_KEY = 'tms_new_load_filter_params';
+const NEW_LOAD_JOBS_KEY = 'tms_new_load_jobs';
 
 const normalizeStatus = (status) => (status || '').toUpperCase();
 
@@ -105,8 +106,13 @@ const NewLoadScreen = () => {
 
     if (filters.date) {
       body.filterFields.push({ key: 'jobDate', keyValue: filters.date });
+    } else {
+      body.filterFields.push({
+        key: 'jobDate',
+        keyValue: new Date().toISOString().split('T')[0],
+      });
     }
-    if (filters.scheduleTime) {
+    if (filters.scheduleTime && filters.scheduleTime !== 'ALL') {
       body.filterFields.push({
         key: 'routeScheduleTime',
         keyValue: filters.scheduleTime,
@@ -187,6 +193,17 @@ const NewLoadScreen = () => {
         );
         const parsedFilters = storedFilters ? JSON.parse(storedFilters) : {};
         setFilterParams(parsedFilters || {});
+
+        const storedJobs = sessionStorage.getItem(NEW_LOAD_JOBS_KEY);
+        if (storedJobs) {
+          const parsed = JSON.parse(storedJobs);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            setTransportJobs(parsed);
+            setLoading(false);
+            return;
+          }
+        }
+
         await fetchTransportJobs(parsedFilters || {});
       } catch (error) {
         console.error('Error loading new load screen filters:', error);

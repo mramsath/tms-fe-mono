@@ -63,6 +63,7 @@ import {
   JOB_STATUS_OPTIONS,
   ROUTE_TYPE_COLORS,
 } from '../../../constants/transportJobStatusConstants';
+import { getTotalCratesForTransportOrders } from '../../../utils/transportOrderUtils';
 import DateNavigation from '../TransportOrder/DateNavigation';
 import JobStatusTable from './JobStatusTable';
 import JobStatusCard from './JobStatusCard';
@@ -293,6 +294,7 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
             transportOrders: orders,
             deliveryPoints: deliveryPoints, // Add delivery points for tooltip
             totalDeliveryPoints: totalDeliveryPoints, // Add delivery point count
+            totalCrates: getTotalCratesForTransportOrders(orders),
             // Preserve original properties for Wialon notification
             vehicleId: job.vehicleId,
             vehicleName: job.vehicleName,
@@ -626,6 +628,10 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
       sessionStorage.setItem(
         'tms_new_load_filter_params',
         JSON.stringify(filterParams)
+      );
+      sessionStorage.setItem(
+        'tms_new_load_jobs',
+        JSON.stringify(filteredJobs)
       );
     } catch (error) {
       console.error('Error storing new load screen filters:', error);

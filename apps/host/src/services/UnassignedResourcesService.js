@@ -1,4 +1,4 @@
-import { adminApiClient, getPaginatedContent } from '@tms/shared';
+import { adminApiClient, coreApiClient, getPaginatedContent } from '@tms/shared';
 
 const formatDateForAPI = (date) => {
   const d = date instanceof Date ? date : new Date(date);
@@ -18,6 +18,65 @@ const fetchPaginatedPage = async (path, params = {}) => {
   const response = await adminApiClient.get(path, { params });
   return getPaginatedContent(response);
 };
+
+const extractJobShiftTimes = (job = {}) => {
+  const times = new Set();
+  const add = (value) => {
+    if (value == null || value === '') return;
+    const normalized = String(value).trim().toUpperCase();
+    if (normalized && normalized !== 'N/A') times.add(normalized);
+  };
+
+  add(job.routeScheduleTime);
+  (job.transportOrders || []).forEach((order) => add(order.routeScheduleTime));
+
+  return [...times];
+};
+
+const fetchShiftTimesByVehicleId = async (date) => {
+  const body = {
+    filterFields: [{ key: 'jobDate', keyValue: formatDateForAPI(date) }],
+    page: 0,
+    size: 500,
+    sort: 'id,asc',
+  };
+
+  try {
+    const response = await coreApiClient.post('/transport-jobs/filter', body);
+    const jobs = Array.isArray(response.data)
+      ? response.data
+      : response.data?.content || [];
+    const shiftMap = new Map();
+
+    jobs.forEach((job) => {
+      const vehicleId = job.vehicleId;
+      if (vehicleId == null) return;
+
+      if (!shiftMap.has(vehicleId)) {
+        shiftMap.set(vehicleId, new Set());
+      }
+
+      extractJobShiftTimes(job).forEach((shift) =>
+        shiftMap.get(vehicleId).add(shift)
+      );
+    });
+
+    return shiftMap;
+  } catch {
+    return new Map();
+  }
+};
+
+const enrichVehiclesWithShiftTimes = (vehicles, shiftMap) =>
+  vehicles.map((vehicle) => {
+    const shifts = shiftMap.get(vehicle.id);
+    if (!shifts?.size) return vehicle;
+
+    return {
+      ...vehicle,
+      routeScheduleTimes: [...shifts],
+    };
+  });
 
 export const formatDriverDisplayName = (driver = {}) => {
   if (driver.name || driver.driverName) {
@@ -48,8 +107,9 @@ export const getUnassignedVehiclesForDate = async (
   date = new Date(),
   { page = 0, size = 20 } = {}
 ) =>
-  fetchPaginatedPage('/vehicles/unassigned', {
+  fetchPaginatedPage('/vehicles/unassigned-from-jobs', {
     date: formatDateForAPI(date),
+    routeScheduleTime: 'ALL',
     page,
     size,
   });
@@ -58,20 +118,87 @@ export const getUnassignedVehiclesForDate = async (
 export const getAssignedVehiclesForDate = async (
   date = new Date(),
   { page = 0, size = 20 } = {}
-) =>
-  fetchPaginatedPage('/vehicles/assigned', {
-    date: formatDateForAPI(date),
-    page,
-    size,
-  });
+) => {
+  const [pageResult, shiftMap] = await Promise.all([
+    fetchPaginatedPage('/vehicles/assigned-to-jobs', {
+      date: formatDateForAPI(date),
+      routeScheduleTime: 'ALL',
+      page,
+      size,
+    }),
+    fetchShiftTimesByVehicleId(date),
+  ]);
+
+  return {
+    ...pageResult,
+    content: enrichVehiclesWithShiftTimes(pageResult.content, shiftMap),
+  };
+};
 
 /** Active drivers not paired with any vehicle. */
 export const getUnassignedDrivers = async ({ page = 0, size = 20 } = {}) =>
   fetchPaginatedPage('/drivers/unassigned', { page, size });
 
+/** All active drivers (includes vehicle assignment when paired). */
+export const getAllDriversPaginated = async ({ page = 0, size = 20 } = {}) =>
+  fetchPaginatedPage('/drivers', { page, size, sort: 'firstName,asc' });
+
 /** Drivers paired with a vehicle. */
 export const getAssignedDrivers = async ({ page = 0, size = 20 } = {}) =>
   fetchPaginatedPage('/drivers/assigned', { page, size });
+
+export const getDriverAssignedVehicle = (driver = {}) => {
+  const vehicle = driver.vehicleDTO || driver.vehicle || driver.assignedVehicle;
+  if (!vehicle) return null;
+
+  const registration =
+    vehicle.registrationPlate ||
+    vehicle.registrationNo ||
+    vehicle.plateNumber ||
+    driver.vehicleRegistrationPlate ||
+    '';
+
+  const label =
+    registration ||
+    vehicle.name ||
+    vehicle.vehicleName ||
+    'Vehicle';
+
+  return { registration: registration.trim(), label };
+};
+
+export const getVehicleShiftTimes = (vehicle = {}) => {
+  const times = new Set();
+  const add = (value) => {
+    if (value == null || value === '') return;
+    const normalized = String(value).trim().toUpperCase();
+    if (normalized && normalized !== 'N/A') times.add(normalized);
+  };
+
+  add(vehicle.routeScheduleTime);
+  if (Array.isArray(vehicle.routeScheduleTimes)) {
+    vehicle.routeScheduleTimes.forEach(add);
+  }
+  if (Array.isArray(vehicle.assignedShifts)) {
+    vehicle.assignedShifts.forEach(add);
+  }
+  if (Array.isArray(vehicle.shifts)) {
+    vehicle.shifts.forEach((shift) =>
+      add(typeof shift === 'string' ? shift : shift?.routeScheduleTime || shift?.name)
+    );
+  }
+  if (vehicle.transportJobDTO?.routeScheduleTime) {
+    add(vehicle.transportJobDTO.routeScheduleTime);
+  }
+  if (Array.isArray(vehicle.transportJobDTOs)) {
+    vehicle.transportJobDTOs.forEach((job) => add(job.routeScheduleTime));
+  }
+  if (Array.isArray(vehicle.transportJobs)) {
+    vehicle.transportJobs.forEach((job) => add(job.routeScheduleTime));
+  }
+
+  return [...times];
+};
 
 /** @deprecated Use getUnassignedDrivers — drivers are vehicle-paired, not date-based. */
 export const getUnassignedDriversForDate = getUnassignedDrivers;

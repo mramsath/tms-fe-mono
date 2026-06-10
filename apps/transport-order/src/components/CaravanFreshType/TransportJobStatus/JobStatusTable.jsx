@@ -56,6 +56,10 @@ const SORT_COLUMNS = {
     labelKey: 'jobTrack.driver',
     getValue: (job) => (job.driver?.name || '').toLowerCase(),
   },
+  totalCrates: {
+    labelKey: 'jobTrack.totalCrates',
+    getValue: (job) => Number(job.totalCrates) || 0,
+  },
   status: {
     labelKey: 'jobTrack.status',
     getValue: (job) => (job.status || '').toLowerCase(),
@@ -139,6 +143,7 @@ const JobStatusTable = ({
             {renderSortableHeader('branches')}
             {renderSortableHeader('progress')}
             {renderSortableHeader('driver')}
+            {renderSortableHeader('totalCrates', 'center')}
             {renderSortableHeader('status')}
             <TableCell sx={{ fontWeight: 'bold' }}>
               {t('jobTrack.actions')}
@@ -355,6 +360,12 @@ const JobStatusTable = ({
                   </Avatar>
                   <Typography variant="body2">{job.driver.name}</Typography>
                 </Box>
+              </TableCell>
+
+              <TableCell align="center">
+                <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                  {job.totalCrates ?? 0}
+                </Typography>
               </TableCell>
 
               <TableCell>
