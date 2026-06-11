@@ -61,6 +61,7 @@ const ProductPageV2 = ({ userEmail }) => {
     'categoryName',
     'uomData',
     'baseUom',
+    'packageTypeName',
     'transportableVehicleCategory',
     'isPerishable',
     'expiryDate',
@@ -395,6 +396,7 @@ const ProductPageV2 = ({ userEmail }) => {
             categoryName: categoryName || '',
             uomData: p.uomData ? JSON.stringify(p.uomData) : '',
             baseUom: p.baseUom || '',
+            packageTypeName: p.packageTypeDTO?.name || p.packageTypeName || '',
             transportableVehicleCategory: p.transportableVehicleCategory || '',
             isPerishable:
               typeof p.isPerishable === 'boolean'
@@ -448,6 +450,7 @@ const ProductPageV2 = ({ userEmail }) => {
         { header: 'categoryName', key: 'categoryName', width: 20 },
         { header: 'uomData', key: 'uomData', width: 30 },
         { header: 'baseUom', key: 'baseUom', width: 15 },
+        { header: 'packageTypeName', key: 'packageTypeName', width: 25 },
         {
           header: 'transportableVehicleCategory',
           key: 'transportableVehicleCategory',
@@ -494,6 +497,7 @@ const ProductPageV2 = ({ userEmail }) => {
         'itemCode',
         'categoryName',
         'baseUom',
+        'packageTypeName',
         'transportableVehicleCategory',
         'height',
         'heightUnit',
@@ -549,6 +553,25 @@ const ProductPageV2 = ({ userEmail }) => {
         uomSheet.addRow([uom.code, uom.name]);
       });
 
+      // Create hidden package types reference sheet
+      const packageTypesSheet = workbook.addWorksheet('PackageTypes');
+      packageTypesSheet.state = 'veryHidden';
+      packageTypesSheet.addRow(['PackageTypeID', 'PackageTypeName']);
+
+      // Add package type data to hidden sheet
+      if (packageTypes && packageTypes.length > 0) {
+        packageTypes.forEach((pt) => {
+          const id = pt?.packageTypeId ?? pt?.id;
+          const name = pt?.name;
+          if (id !== undefined && id !== null && name) {
+            packageTypesSheet.addRow([id, name]);
+          }
+        });
+      }
+
+      // Last row index for package types (used in validation ranges)
+      const packageTypesLastRow = packageTypesSheet.lastRow?.number || 2;
+
       // Add data validation for predefined values (same as template)
       // Apply validation to all rows including existing data and extra rows for editing
       const rowCount = Math.max(data.length + 10, 50); // Add extra rows for editing
@@ -575,8 +598,20 @@ const ProductPageV2 = ({ userEmail }) => {
           error: 'Please select a valid base unit of measure',
         };
 
-        // Transportable Vehicle Category dropdown
+        // Package Type Name dropdown (choose from PackageTypes hidden sheet)
+        sheet.getCell(`F${row}`).numFmt = '@';
         sheet.getCell(`F${row}`).dataValidation = {
+          type: 'list',
+          allowBlank: false,
+          formulae: [`=PackageTypes!$B$2:$B$${packageTypesLastRow}`],
+          showErrorMessage: true,
+          errorStyle: 'warning',
+          errorTitle: 'Invalid Package Type',
+          error: 'Please select a valid package type from the list',
+        };
+
+        // Transportable Vehicle Category dropdown
+        sheet.getCell(`G${row}`).dataValidation = {
           type: 'list',
           allowBlank: false,
           formulae: ['"Truck,Van,Bike"'],
@@ -586,7 +621,7 @@ const ProductPageV2 = ({ userEmail }) => {
         };
 
         // Is Perishable dropdown
-        sheet.getCell(`G${row}`).dataValidation = {
+        sheet.getCell(`H${row}`).dataValidation = {
           type: 'list',
           allowBlank: true,
           formulae: ['"true,false"'],
@@ -596,7 +631,7 @@ const ProductPageV2 = ({ userEmail }) => {
         };
 
         // Height Unit dropdown
-        sheet.getCell(`K${row}`).dataValidation = {
+        sheet.getCell(`L${row}`).dataValidation = {
           type: 'list',
           allowBlank: false,
           formulae: ['"cm,m,ft,inch"'],
@@ -606,7 +641,7 @@ const ProductPageV2 = ({ userEmail }) => {
         };
 
         // Weight Unit dropdown
-        sheet.getCell(`M${row}`).dataValidation = {
+        sheet.getCell(`N${row}`).dataValidation = {
           type: 'list',
           allowBlank: false,
           formulae: ['"kg,g,mg"'],
@@ -616,7 +651,7 @@ const ProductPageV2 = ({ userEmail }) => {
         };
 
         // Volume Unit dropdown
-        sheet.getCell(`O${row}`).dataValidation = {
+        sheet.getCell(`P${row}`).dataValidation = {
           type: 'list',
           allowBlank: false,
           formulae: ['"m³,cm³"'],
@@ -626,9 +661,9 @@ const ProductPageV2 = ({ userEmail }) => {
         };
 
         // Set number format for numeric fields
-        sheet.getCell(`J${row}`).numFmt = '0.00'; // height
-        sheet.getCell(`L${row}`).numFmt = '0.00'; // weight
-        sheet.getCell(`N${row}`).numFmt = '0.00'; // volume
+        sheet.getCell(`K${row}`).numFmt = '0.00'; // height
+        sheet.getCell(`M${row}`).numFmt = '0.00'; // weight
+        sheet.getCell(`O${row}`).numFmt = '0.00'; // volume
       }
 
       // Write product rows starting from row 2
@@ -664,6 +699,7 @@ const ProductPageV2 = ({ userEmail }) => {
           categoryNameVal || '',
           p.uomData ? JSON.stringify(p.uomData) : '',
           p.baseUom || '',
+          p.packageTypeDTO?.name || p.packageTypeName || '',
           p.transportableVehicleCategory || '',
           typeof p.isPerishable === 'boolean'
             ? p.isPerishable
@@ -685,7 +721,7 @@ const ProductPageV2 = ({ userEmail }) => {
       const emptyRowsCount = 10;
       for (let i = 0; i < emptyRowsCount; i++) {
         const emptyRowNumber = 2 + (data || []).length + i;
-        sheet.getRow(emptyRowNumber).values = new Array(15).fill(''); // 15 columns for the specified keys
+        sheet.getRow(emptyRowNumber).values = new Array(16).fill(''); // 16 columns for the specified keys
       }
 
       // No borders

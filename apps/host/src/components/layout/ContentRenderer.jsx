@@ -16,7 +16,7 @@ import BranchGeofencesPage from '../pages/BranchGeofencesPage';
 import SettingsPage from '../pages/SettingsPage';
 import ProfilePage from '../pages/ProfilePage';
 import SetupPage from '../pages/SetupPage';
-import ParameterPage from '../pages/ParameterPage';
+import SetupParametersPage from '../pages/setup-parameters/SetupParametersPage';
 import AdminCreateUser from '../users/AdminCreateUser';
 import UsersPage from '../users/UsersPage';
 import TenantPage from '../tenants/TenantPage';
@@ -339,11 +339,14 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
   }
 
   if (
+    lowerActive === 'wialon geofences' ||
     lowerActive === 'branch geofences' ||
+    route === 'wialon-geofences' ||
     route === 'branch-geofences' ||
+    lowerActive === 'wialon-geofences' ||
     lowerActive === 'branch-geofences'
   ) {
-    normalizedActive = 'Branch Geofences';
+    normalizedActive = 'Wialon Geofences';
   }
 
   if (
@@ -453,6 +456,7 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
         return <UnassignedResourcesPage type="vehicles" userInfo={userInfo} />;
       case 'Driver Allocation':
         return <UnassignedResourcesPage type="drivers" userInfo={userInfo} />;
+      case 'Wialon Geofences':
       case 'Branch Geofences':
         return <BranchGeofencesPage userInfo={userInfo} />;
       case 'Notifications':
@@ -873,7 +877,7 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
       //     </Suspense>
       //   );
       case 'Parameters':
-        return <ParameterPage userInfo={userInfo} />;
+        return <SetupParametersPage userInfo={userInfo} />;
       default:
         return <Dashboard userInfo={userInfo} />;
     }

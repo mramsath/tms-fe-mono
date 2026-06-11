@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import Entities from '../Entity/Entities';
 import { Box, Button, Typography } from '@mui/material';
 import ArrowBack from '@mui/icons-material/ArrowBack';
@@ -16,6 +16,7 @@ import {
   GenericSearch,
   PageLoader,
   LoadingButton,
+  ModalView,
 } from '@tms/shared';
 import { getAllCustomers } from '../../services/CustomerService';
 import SingleBranchAddForm from './SingleBranchAddForm';
@@ -23,7 +24,11 @@ import {
   deleteBranchLocation,
   getBranchesByCustomerId,
   syncBranchesWithWialon,
+  createBranchLocation,
 } from '../../services/BranchService';
+import { getUnassignedGeofences } from '../../services/GeofenceService';
+import { buildBranchPayloadFromGeofence } from '../../utils/geofenceUtils';
+import UnassignedGeofencesPanel from './UnassignedGeofencesPanel';
 import { useTheme, useMediaQuery } from '@mui/material';
 
 const Branches = ({
@@ -57,6 +62,10 @@ const Branches = ({
   const [pageSize, setPageSize] = useState(10);
   const [searchQuery, setSearchQuery] = useState('');
   const [isSyncing, setIsSyncing] = useState(false);
+  const [showUnassignedModal, setShowUnassignedModal] = useState(false);
+  const [unassignedGeofences, setUnassignedGeofences] = useState([]);
+  const [unassignedLoading, setUnassignedLoading] = useState(false);
+  const [creatingGeofenceId, setCreatingGeofenceId] = useState(null);
 
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('lg'));
@@ -246,6 +255,61 @@ const Branches = ({
     setShowBranchForm(true);
   };
 
+  const loadUnassignedGeofences = useCallback(async (customerId) => {
+    if (!customerId) {
+      setUnassignedGeofences([]);
+      return [];
+    }
+
+    setUnassignedLoading(true);
+    try {
+      const list = await getUnassignedGeofences(customerId);
+      setUnassignedGeofences(list);
+      return list;
+    } catch (error) {
+      console.error('Error fetching unassigned geofences:', error);
+      setUnassignedGeofences([]);
+      return [];
+    } finally {
+      setUnassignedLoading(false);
+    }
+  }, []);
+
+  const handleCreateBranchFromGeofence = async (geofence) => {
+    if (!selectedCustomerId || !geofence?.id) return;
+
+    setCreatingGeofenceId(geofence.id);
+    try {
+      const payload = buildBranchPayloadFromGeofence(geofence);
+      await createBranchLocation(selectedCustomerId, payload);
+
+      setSnackbar({
+        open: true,
+        message: `Branch "${payload.branchName}" created from geofence.`,
+        severity: 'success',
+      });
+
+      fetchBranches(selectedCustomerId);
+      calculateStatusCounts(selectedCustomerId);
+
+      const remaining = await loadUnassignedGeofences(selectedCustomerId);
+      if (!remaining.length) {
+        setShowUnassignedModal(false);
+      }
+    } catch (error) {
+      console.error('Error creating branch from geofence:', error);
+      setSnackbar({
+        open: true,
+        message:
+          error?.response?.data?.message ||
+          'Failed to create branch from geofence. Please try again.',
+        severity: 'error',
+      });
+    } finally {
+      setCreatingGeofenceId(null);
+    }
+  };
+
   const handleSyncToggle = async () => {
     if (!selectedCustomerId) {
       setSnackbar({
@@ -257,15 +321,27 @@ const Branches = ({
     }
 
     setIsSyncing(true);
-    await new Promise((resolve) => setTimeout(resolve, 1000));
 
     try {
-      await syncBranchesWithWialon(selectedCustomerId);
+      const syncedGeofences = await syncBranchesWithWialon(selectedCustomerId);
+      const syncedCount = Array.isArray(syncedGeofences)
+        ? syncedGeofences.length
+        : 0;
+
+      const unassigned = await loadUnassignedGeofences(selectedCustomerId);
+
       setSnackbar({
         open: true,
-        message: 'Wialon sync completed successfully',
+        message:
+          syncedCount > 0
+            ? `Wialon sync completed. ${syncedCount} geofence${syncedCount !== 1 ? 's' : ''} synced.`
+            : 'Wialon sync completed successfully.',
         severity: 'success',
       });
+
+      if (unassigned.length > 0) {
+        setShowUnassignedModal(true);
+      }
     } catch (error) {
       console.error('Error syncing with Wialon:', error);
       setSnackbar({
@@ -274,7 +350,6 @@ const Branches = ({
         severity: 'error',
       });
     } finally {
-      // Always fetch branches regardless of sync success/failure
       fetchBranches(selectedCustomerId);
       calculateStatusCounts(selectedCustomerId);
       setIsSyncing(false);
@@ -571,6 +646,29 @@ const Branches = ({
         message="Do you really want to delete this branch?"
         header="Delete Confirmation"
       />
+
+      <ModalView
+        open={showUnassignedModal}
+        onClose={() => setShowUnassignedModal(false)}
+        maxWidth="md"
+      >
+        <Box sx={{ p: 2 }}>
+          <Typography variant="h6" fontWeight={700} gutterBottom>
+            Unassigned Geofences
+          </Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+            Create a branch for each unassigned geofence synced from Wialon.
+          </Typography>
+          <UnassignedGeofencesPanel
+            geofences={unassignedGeofences}
+            loading={unassignedLoading}
+            creatingGeofenceId={creatingGeofenceId}
+            onCreateBranch={handleCreateBranchFromGeofence}
+            onRefresh={() => loadUnassignedGeofences(selectedCustomerId)}
+            refreshing={unassignedLoading}
+          />
+        </Box>
+      </ModalView>
     </Box>
   );
 };

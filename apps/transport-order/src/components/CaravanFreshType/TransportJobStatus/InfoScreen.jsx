@@ -35,8 +35,7 @@ import {
   getTransportOrder,
   updateTransportOrderItemQuantities,
 } from '../../../services/TransportOrderService';
-import { getSetupParameter } from '@services/SetupParameterService';
-import { LoadingSpinner } from '@tms/shared';
+import { LoadingSpinner, useGoogleMapsEnabled } from '@tms/shared';
 import {
   ORDER_STATUSES,
   ORDER_STATUS_DISPLAY_NAMES,
@@ -59,23 +58,7 @@ const InfoScreen = ({
   const [auditLoading, setAuditLoading] = useState(false);
   const [editingOrderId, setEditingOrderId] = useState(null);
   const [editQuantities, setEditQuantities] = useState({});
-  const [googleMapsEnabled, setGoogleMapsEnabled] = useState(false);
-
-  // Check if Google Maps is enabled for this tenant
-  useEffect(() => {
-    const checkGoogleMapsStatus = async () => {
-      try {
-        const tenantId = localStorage.getItem('tenantId');
-        if (tenantId) {
-          const param = await getSetupParameter(tenantId, 'GOOGLE_MAPS_API_KEY');
-          setGoogleMapsEnabled(param?.enabled === true);
-        }
-      } catch (error) {
-        console.error('Error checking Google Maps status:', error);
-      }
-    };
-    checkGoogleMapsStatus();
-  }, []);
+  const googleMapsEnabled = useGoogleMapsEnabled();
 
   // Fetch order-level distance/time for all orders
   const fetchDistanceData = useCallback(async () => {

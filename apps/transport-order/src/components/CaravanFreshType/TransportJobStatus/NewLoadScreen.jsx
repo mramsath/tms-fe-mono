@@ -28,7 +28,7 @@ import {
 } from '../../../constants/transportOrderConstants';
 import { getAllPackageTypes } from '../../../services/packageTypeService';
 import { colorNameToHex } from '../../../utils/packingUtils';
-import { getSetupParameter } from '@services/SetupParameterService';
+import { useGoogleMapsEnabled } from '@tms/shared';
 
 const NON_CONFIRMABLE_ORDER_STATUSES = new Set([
   ORDER_STATUSES.DELIVERED,
@@ -321,26 +321,7 @@ const NewLoadScreen = () => {
     fetchPackageDefs();
   }, []);
 
-  const [googleMapsEnabled, setGoogleMapsEnabled] = useState(false);
-
-  // Check if Google Maps is enabled for this tenant
-  useEffect(() => {
-    const checkGoogleMapsStatus = async () => {
-      try {
-        const tenantId = localStorage.getItem('tenantId');
-        if (tenantId) {
-          const param = await getSetupParameter(
-            tenantId,
-            'GOOGLE_MAPS_API_KEY'
-          );
-          setGoogleMapsEnabled(param?.enabled === true);
-        }
-      } catch (error) {
-        console.error('Error checking Google Maps status:', error);
-      }
-    };
-    checkGoogleMapsStatus();
-  }, []);
+  const googleMapsEnabled = useGoogleMapsEnabled();
 
   const itemsPerPage = 4;
   const totalPages = Math.ceil(transportJobs.length / itemsPerPage);
