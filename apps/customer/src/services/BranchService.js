@@ -23,6 +23,11 @@ export const getBranchesByCustomerId = async (customerId, params = {}) => {
             queryParams.statusSearch = params.status;
         }
 
+        // Geofence filter — e.g. geofence,false | geofence,true
+        if (params.geofenceSearch) {
+            queryParams.geofenceSearch = params.geofenceSearch;
+        }
+
         const response = await adminApiClient.get(`/branch-location/by-customer/${customerId}`, { params: queryParams });
 
         // Normalize response to a consistent shape and add status counts support

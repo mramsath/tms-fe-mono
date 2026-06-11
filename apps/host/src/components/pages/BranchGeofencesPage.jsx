@@ -13,32 +13,71 @@ import {
   TableContainer,
   TableHead,
   TableRow,
+  TableSortLabel,
   Typography,
 } from '@mui/material';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import GpsFixedOutlinedIcon from '@mui/icons-material/GpsFixedOutlined';
 import WarningAmberRoundedIcon from '@mui/icons-material/WarningAmberRounded';
 import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline';
+import MapOutlinedIcon from '@mui/icons-material/MapOutlined';
 import { GenericSearch, PageLoader, getTenantColors } from '@tms/shared';
 import MainContent from '../main_content/MainContent';
 import {
   fetchAllBranchLocations,
+  fetchAllGeofences,
   partitionBranchesByGeofence,
 } from '../../services/BranchGeofenceService';
 
 const TAB = {
-  MISSING: 0,
-  ALL: 1,
+  GEOFENCES: 0,
+  MISSING: 1,
+  ALL: 2,
 };
+
+const compareValues = (a, b, order) => {
+  const aVal = a == null ? '' : String(a).toLowerCase();
+  const bVal = b == null ? '' : String(b).toLowerCase();
+  const cmp = aVal.localeCompare(bVal, undefined, {
+    sensitivity: 'base',
+    numeric: true,
+  });
+  return order === 'asc' ? cmp : -cmp;
+};
+
+const sortRows = (rows, orderBy, order, getValue) => {
+  const list = [...rows];
+  list.sort((a, b) => compareValues(getValue(a), getValue(b), order));
+  return list;
+};
+
+const SortableHeader = ({ column, label, orderBy, order, onSort, sx }) => (
+  <TableCell sx={{ fontWeight: 700, ...sx }}>
+    <TableSortLabel
+      active={orderBy === column}
+      direction={orderBy === column ? order : 'asc'}
+      onClick={() => onSort(column)}
+    >
+      {label}
+    </TableSortLabel>
+  </TableCell>
+);
 
 const BranchGeofencesPage = ({ userInfo }) => {
   const tenantColors = getTenantColors(userInfo?.tenantId);
   const [branches, setBranches] = useState([]);
+  const [geofences, setGeofences] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [geofencesLoading, setGeofencesLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState(null);
+  const [geofencesError, setGeofencesError] = useState(null);
   const [search, setSearch] = useState('');
-  const [activeTab, setActiveTab] = useState(TAB.MISSING);
+  const [activeTab, setActiveTab] = useState(TAB.GEOFENCES);
+  const [orderBy, setOrderBy] = useState('branchName');
+  const [order, setOrder] = useState('asc');
+  const [geofenceOrderBy, setGeofenceOrderBy] = useState('name');
+  const [geofenceOrder, setGeofenceOrder] = useState('asc');
 
   const loadBranches = useCallback(async (isRefresh = false) => {
     try {
@@ -63,18 +102,45 @@ const BranchGeofencesPage = ({ userInfo }) => {
     }
   }, [userInfo?.tenantId]);
 
+  const loadGeofences = useCallback(async () => {
+    try {
+      setGeofencesLoading(true);
+      setGeofencesError(null);
+
+      const params = {};
+      if (userInfo?.tenantId) {
+        params.tenantId = userInfo.tenantId;
+      }
+
+      const data = await fetchAllGeofences(params);
+      setGeofences(data);
+    } catch (err) {
+      console.error('Failed to load geofences:', err);
+      setGeofencesError('Could not load geofences. Please try again.');
+      setGeofences([]);
+    } finally {
+      setGeofencesLoading(false);
+    }
+  }, [userInfo?.tenantId]);
+
   useEffect(() => {
     loadBranches();
-  }, [loadBranches]);
+    loadGeofences();
+  }, [loadBranches, loadGeofences]);
 
   const { withoutGeofence, withGeofence } = useMemo(
     () => partitionBranchesByGeofence(branches),
     [branches]
   );
 
-  const sourceList = activeTab === TAB.MISSING ? withoutGeofence : branches;
+  const sourceList =
+    activeTab === TAB.MISSING
+      ? withoutGeofence
+      : activeTab === TAB.ALL
+        ? branches
+        : [];
 
-  const filteredItems = useMemo(() => {
+  const filteredBranches = useMemo(() => {
     const q = search.trim().toLowerCase();
     if (!q) return sourceList;
     return sourceList.filter((row) =>
@@ -93,6 +159,94 @@ const BranchGeofencesPage = ({ userInfo }) => {
     );
   }, [search, sourceList]);
 
+  const filteredGeofences = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return geofences;
+    return geofences.filter((row) =>
+      [row.name, row.type, row.description, row.id, row.customerId]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase()
+        .includes(q)
+    );
+  }, [search, geofences]);
+
+  const branchSortValue = useCallback(
+    (row) => {
+      switch (orderBy) {
+        case 'branchCode':
+          return row.branchCode;
+        case 'city':
+          return row.city;
+        case 'phoneNumber':
+          return row.phoneNumber;
+        case 'geofenceName':
+          return row.geofenceName;
+        case 'geofenceId':
+          return row.geofenceId;
+        case 'status':
+          return row.hasGeofence ? 'assigned' : 'missing';
+        case 'branchName':
+        default:
+          return row.branchName;
+      }
+    },
+    [orderBy]
+  );
+
+  const geofenceSortValue = useCallback(
+    (row) => {
+      switch (geofenceOrderBy) {
+        case 'type':
+          return row.type;
+        case 'description':
+          return row.description;
+        case 'id':
+          return row.id;
+        case 'customerId':
+          return row.customerId;
+        case 'name':
+        default:
+          return row.name;
+      }
+    },
+    [geofenceOrderBy]
+  );
+
+  const sortedBranches = useMemo(
+    () => sortRows(filteredBranches, orderBy, order, branchSortValue),
+    [filteredBranches, order, orderBy, branchSortValue]
+  );
+
+  const sortedGeofences = useMemo(
+    () =>
+      sortRows(filteredGeofences, geofenceOrderBy, geofenceOrder, geofenceSortValue),
+    [filteredGeofences, geofenceOrder, geofenceOrderBy, geofenceSortValue]
+  );
+
+  const handleBranchSort = (column) => {
+    if (orderBy === column) {
+      setOrder((prev) => (prev === 'asc' ? 'desc' : 'asc'));
+      return;
+    }
+    setOrderBy(column);
+    setOrder('asc');
+  };
+
+  const handleGeofenceSort = (column) => {
+    if (geofenceOrderBy === column) {
+      setGeofenceOrder((prev) => (prev === 'asc' ? 'desc' : 'asc'));
+      return;
+    }
+    setGeofenceOrderBy(column);
+    setGeofenceOrder('asc');
+  };
+
+  const handleRefresh = () => {
+    loadBranches(true);
+    loadGeofences();
+  };
+
   const openBranches = () => {
     window.setActiveTab?.('Branches');
   };
@@ -110,6 +264,8 @@ const BranchGeofencesPage = ({ userInfo }) => {
   }
 
   const showGeofenceColumn = activeTab === TAB.ALL;
+  const showMissingStatusColumn = activeTab === TAB.MISSING;
+  const isGeofencesTab = activeTab === TAB.GEOFENCES;
 
   return (
     <MainContent>
@@ -133,7 +289,7 @@ const BranchGeofencesPage = ({ userInfo }) => {
               Branch Geofences
             </Typography>
             <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-              Branches missing a geofence and full list with assigned geofence names.
+              All geofences, branches missing assignment, and full branch list with geofence names.
             </Typography>
           </Box>
 
@@ -146,7 +302,7 @@ const BranchGeofencesPage = ({ userInfo }) => {
                   <CheckCircleOutlineIcon />
                 )
               }
-              label={`${withoutGeofence.length} without geofence · ${withGeofence.length} assigned`}
+              label={`${geofences.length} geofences · ${withoutGeofence.length} branches missing · ${withGeofence.length} assigned`}
               color={withoutGeofence.length > 0 ? 'warning' : 'success'}
               variant="outlined"
               size="small"
@@ -155,8 +311,8 @@ const BranchGeofencesPage = ({ userInfo }) => {
               variant="outlined"
               size="small"
               startIcon={<RefreshIcon />}
-              onClick={() => loadBranches(true)}
-              disabled={refreshing}
+              onClick={handleRefresh}
+              disabled={refreshing || geofencesLoading}
             >
               Refresh
             </Button>
@@ -190,6 +346,13 @@ const BranchGeofencesPage = ({ userInfo }) => {
             onChange={(_event, value) => {
               setActiveTab(value);
               setSearch('');
+              if (value === TAB.GEOFENCES) {
+                setGeofenceOrderBy('name');
+                setGeofenceOrder('asc');
+              } else {
+                setOrderBy('branchName');
+                setOrder('asc');
+              }
             }}
             variant="scrollable"
             scrollButtons="auto"
@@ -207,6 +370,11 @@ const BranchGeofencesPage = ({ userInfo }) => {
             }}
           >
             <Tab
+              icon={<MapOutlinedIcon sx={{ fontSize: 18 }} />}
+              iconPosition="start"
+              label={`All Geofences (${geofences.length})`}
+            />
+            <Tab
               icon={<WarningAmberRoundedIcon sx={{ fontSize: 18 }} />}
               iconPosition="start"
               label={`Missing Geofence (${withoutGeofence.length})`}
@@ -222,22 +390,47 @@ const BranchGeofencesPage = ({ userInfo }) => {
             <Box sx={{ maxWidth: 360, mb: 2 }}>
               <GenericSearch
                 placeholder={
-                  activeTab === TAB.MISSING
-                    ? 'Search branches without geofence…'
-                    : 'Search branches or geofence names…'
+                  isGeofencesTab
+                    ? 'Search geofences…'
+                    : activeTab === TAB.MISSING
+                      ? 'Search branches without geofence…'
+                      : 'Search branches or geofence names…'
                 }
                 value={search}
                 onSearch={setSearch}
               />
             </Box>
 
-            {error && (
+            {error && !isGeofencesTab && (
               <Alert severity="error" sx={{ mb: 2 }}>
                 {error}
               </Alert>
             )}
 
-            {!error && filteredItems.length === 0 && (
+            {geofencesError && isGeofencesTab && (
+              <Alert severity="error" sx={{ mb: 2 }}>
+                {geofencesError}
+              </Alert>
+            )}
+
+            {isGeofencesTab && geofencesLoading && (
+              <Alert severity="info" sx={{ mb: 2 }}>
+                Loading geofences…
+              </Alert>
+            )}
+
+            {isGeofencesTab && !geofencesLoading && sortedGeofences.length === 0 && (
+              <Alert severity="info">
+                <Typography variant="subtitle2" fontWeight={700}>
+                  No geofences found
+                </Typography>
+                <Typography variant="body2">
+                  Try adjusting your search or refresh the list.
+                </Typography>
+              </Alert>
+            )}
+
+            {!isGeofencesTab && !error && sortedBranches.length === 0 && (
               <Alert
                 severity={activeTab === TAB.MISSING ? 'success' : 'info'}
                 icon={
@@ -259,28 +452,127 @@ const BranchGeofencesPage = ({ userInfo }) => {
               </Alert>
             )}
 
-            {filteredItems.length > 0 && (
+            {isGeofencesTab && sortedGeofences.length > 0 && (
               <TableContainer sx={{ maxHeight: 'min(560px, calc(100vh - 320px))' }}>
                 <Table stickyHeader size="small">
                   <TableHead>
                     <TableRow>
                       <TableCell sx={{ fontWeight: 700, width: 48 }}>#</TableCell>
-                      <TableCell sx={{ fontWeight: 700 }}>Branch</TableCell>
-                      <TableCell sx={{ fontWeight: 700 }}>Code</TableCell>
-                      <TableCell sx={{ fontWeight: 700 }}>City</TableCell>
-                      <TableCell sx={{ fontWeight: 700 }}>Phone</TableCell>
-                      {showGeofenceColumn ? (
-                        <>
-                          <TableCell sx={{ fontWeight: 700 }}>Geofence</TableCell>
-                          <TableCell sx={{ fontWeight: 700, width: 100 }}>Geofence ID</TableCell>
-                        </>
-                      ) : (
-                        <TableCell sx={{ fontWeight: 700, width: 120 }}>Status</TableCell>
-                      )}
+                      <SortableHeader
+                        column="name"
+                        label="Geofence"
+                        orderBy={geofenceOrderBy}
+                        order={geofenceOrder}
+                        onSort={handleGeofenceSort}
+                      />
+                      <SortableHeader
+                        column="type"
+                        label="Type"
+                        orderBy={geofenceOrderBy}
+                        order={geofenceOrder}
+                        onSort={handleGeofenceSort}
+                      />
+                      <SortableHeader
+                        column="description"
+                        label="Description"
+                        orderBy={geofenceOrderBy}
+                        order={geofenceOrder}
+                        onSort={handleGeofenceSort}
+                      />
+                      <SortableHeader
+                        column="id"
+                        label="ID"
+                        orderBy={geofenceOrderBy}
+                        order={geofenceOrder}
+                        onSort={handleGeofenceSort}
+                        sx={{ width: 100 }}
+                      />
                     </TableRow>
                   </TableHead>
                   <TableBody>
-                    {filteredItems.map((row, index) => (
+                    {sortedGeofences.map((row, index) => (
+                      <TableRow key={row.id || index} hover>
+                        <TableCell>{index + 1}</TableCell>
+                        <TableCell>{row.name}</TableCell>
+                        <TableCell sx={{ textTransform: 'capitalize' }}>
+                          {row.type}
+                        </TableCell>
+                        <TableCell>{row.description || '—'}</TableCell>
+                        <TableCell>{row.id ?? '—'}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </TableContainer>
+            )}
+
+            {!isGeofencesTab && sortedBranches.length > 0 && (
+              <TableContainer sx={{ maxHeight: 'min(560px, calc(100vh - 320px))' }}>
+                <Table stickyHeader size="small">
+                  <TableHead>
+                    <TableRow>
+                      <TableCell sx={{ fontWeight: 700, width: 48 }}>#</TableCell>
+                      <SortableHeader
+                        column="branchName"
+                        label="Branch"
+                        orderBy={orderBy}
+                        order={order}
+                        onSort={handleBranchSort}
+                      />
+                      <SortableHeader
+                        column="branchCode"
+                        label="Code"
+                        orderBy={orderBy}
+                        order={order}
+                        onSort={handleBranchSort}
+                      />
+                      <SortableHeader
+                        column="city"
+                        label="City"
+                        orderBy={orderBy}
+                        order={order}
+                        onSort={handleBranchSort}
+                      />
+                      <SortableHeader
+                        column="phoneNumber"
+                        label="Phone"
+                        orderBy={orderBy}
+                        order={order}
+                        onSort={handleBranchSort}
+                      />
+                      {showGeofenceColumn ? (
+                        <>
+                          <SortableHeader
+                            column="geofenceName"
+                            label="Geofence"
+                            orderBy={orderBy}
+                            order={order}
+                            onSort={handleBranchSort}
+                          />
+                          <SortableHeader
+                            column="geofenceId"
+                            label="Geofence ID"
+                            orderBy={orderBy}
+                            order={order}
+                            onSort={handleBranchSort}
+                            sx={{ width: 100 }}
+                          />
+                        </>
+                      ) : null}
+                      {showMissingStatusColumn ? (
+                        <SortableHeader
+                          column="status"
+                          label="Status"
+                          orderBy={orderBy}
+                          order={order}
+                          onSort={handleBranchSort}
+                          sx={{ width: 120 }}
+                        />
+                      ) : null}
+                    </TableRow>
+                  </TableHead>
+                  <TableBody>
+                    {sortedBranches.map((row, index) => (
                       <TableRow key={row.id || index} hover>
                         <TableCell>{index + 1}</TableCell>
                         <TableCell>{row.branchName}</TableCell>
@@ -304,7 +596,8 @@ const BranchGeofencesPage = ({ userInfo }) => {
                             </TableCell>
                             <TableCell>{row.geofenceId ?? '—'}</TableCell>
                           </>
-                        ) : (
+                        ) : null}
+                        {showMissingStatusColumn ? (
                           <TableCell>
                             <Chip
                               label="Missing"
@@ -314,7 +607,7 @@ const BranchGeofencesPage = ({ userInfo }) => {
                               sx={{ height: 22, fontSize: '0.7rem' }}
                             />
                           </TableCell>
-                        )}
+                        ) : null}
                       </TableRow>
                     ))}
                   </TableBody>

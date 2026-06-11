@@ -97,3 +97,86 @@ export const partitionBranchesByGeofence = (branches = []) => {
   const withGeofence = branches.filter((branch) => branch.hasGeofence);
   return { withoutGeofence, withGeofence, all: branches };
 };
+
+export const normalizeGeofenceRow = (geofence = {}) => ({
+  id: geofence.id ?? geofence.geofenceId,
+  name: geofence.name || geofence.geofenceName || '—',
+  type: geofence.type || geofence.geofenceType || '—',
+  description: geofence.description || '',
+  customerId: geofence.customerId ?? null,
+});
+
+const normalizeGeofencePage = (data) => {
+  if (Array.isArray(data)) {
+    return {
+      content: data.map(normalizeGeofenceRow),
+      last: true,
+    };
+  }
+
+  if (data?.content) {
+    return {
+      content: (data.content || []).map(normalizeGeofenceRow),
+      last: data.last ?? true,
+    };
+  }
+
+  const page = getPaginatedContent({ data: data || {} });
+  return {
+    content: (page.content || []).map(normalizeGeofenceRow),
+    last: page.last ?? true,
+  };
+};
+
+const sortGeofencesByName = (geofences = []) =>
+  [...geofences].sort((a, b) =>
+    (a.name || '').localeCompare(b.name || '', undefined, {
+      sensitivity: 'base',
+    })
+  );
+
+/** Fetch all geofences — prefers dedicated `/geo-fences/all`, falls back to paginated list. */
+export const fetchAllGeofences = async (params = {}) => {
+  try {
+    const response = await adminApiClient.get('/geo-fences/all', {
+      params: {
+        sort: 'name,asc',
+        ...params,
+      },
+    });
+
+    const normalized = normalizeGeofencePage(response.data);
+    if (normalized.content.length > 0 || normalized.last) {
+      return sortGeofencesByName(normalized.content);
+    }
+  } catch (error) {
+    if (error?.response?.status && error.response.status !== 404) {
+      console.warn(
+        'geo-fences/all unavailable, falling back to paginated geo-fences list',
+        error
+      );
+    }
+  }
+
+  const geofences = [];
+  let page = 0;
+  let last = false;
+
+  while (!last && page < 50) {
+    const response = await adminApiClient.get('/geo-fences/', {
+      params: {
+        page,
+        size: PAGE_SIZE,
+        sort: 'name,asc',
+        ...params,
+      },
+    });
+
+    const normalized = normalizeGeofencePage(response.data);
+    geofences.push(...normalized.content);
+    last = normalized.last || normalized.content.length < PAGE_SIZE;
+    page += 1;
+  }
+
+  return sortGeofencesByName(geofences);
+};

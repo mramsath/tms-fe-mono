@@ -45,6 +45,13 @@ import {
   processExcelFile,
 } from '../../../utils/excelUtils';
 import { convertExcelDataToJson } from '../../../utils/branchUtils';
+import {
+  GEOFENCE_FILTER,
+  branchHasGeofence,
+  buildGeofenceStatusCounts,
+  filterBranchesByGeofenceFilter,
+  getGeofenceSearchParam,
+} from '../../../utils/branchGeofenceUtils';
 import { exportToExcel, exportToCSV, formatDataForExport } from '@tms/shared';
 import { saveAs } from 'file-saver';
 import { excelConfig as branchExcelConfig } from '../../../constants/branchOptions';
@@ -126,10 +133,18 @@ const Branches = ({
   const [filteredBranches, setFilteredBranches] = useState([]);
   const [showEntitiesPage, setShowEntitiesPage] = useState(false);
   const [selectedStatus, setSelectedStatus] = useState('All');
+  const [selectedGeofenceFilter, setSelectedGeofenceFilter] = useState(
+    GEOFENCE_FILTER.ALL
+  );
   const [statuses, setStatuses] = useState([
     { status: 'All', count: 0 },
     { status: 'Active', count: 0 },
     { status: 'Inactive', count: 0 },
+  ]);
+  const [geofenceStatuses, setGeofenceStatuses] = useState([
+    { status: GEOFENCE_FILTER.ALL, count: 0 },
+    { status: GEOFENCE_FILTER.WITHOUT, count: 0, statusKey: 'NoGeofence' },
+    { status: GEOFENCE_FILTER.WITH, count: 0, statusKey: 'Assigned' },
   ]);
   const [showBranchForm, setShowBranchForm] = useState(false);
   const [formMode, setFormMode] = useState('edit');
@@ -144,8 +159,16 @@ const Branches = ({
   const [selectedBranchId, setSelectedBranchId] = useState(null);
   const [selectedBranches, setSelectedBranches] = useState([]);
   const [isSelectionMode, setIsSelectionMode] = useState(false);
-  const [viewMode, setViewMode] = useState('grid');
+  const [viewMode, setViewMode] = useState('list');
   const [geofenceWarning, setGeofenceWarning] = useState(null);
+  const geofenceStatusColors = {
+    NoGeofence: { backgroundColor: '#FFF3E0', color: '#E65100' },
+    Assigned: { backgroundColor: '#E8F5E9', color: '#2E7D32' },
+  };
+  const geofenceStatusKeyMap = {
+    [GEOFENCE_FILTER.WITHOUT]: 'NoGeofence',
+    [GEOFENCE_FILTER.WITH]: 'Assigned',
+  };
   // Pagination states
   const [totalItems, setTotalItems] = useState(0);
   const [currentPage, setCurrentPage] = useState(1);
@@ -222,9 +245,11 @@ const Branches = ({
         setLoading(true);
       }
       try {
+        const isGeofenceFilterActive =
+          selectedGeofenceFilter !== GEOFENCE_FILTER.ALL;
         const params = {
-          page: currentPage - 1,
-          size: pageSize,
+          page: isGeofenceFilterActive ? 0 : currentPage - 1,
+          size: isGeofenceFilterActive ? 1000 : pageSize,
           sort: 'id,desc',
         };
 
@@ -239,25 +264,59 @@ const Branches = ({
           ).toUpperCase()}`;
         }
 
+        const geofenceSearch = getGeofenceSearchParam(selectedGeofenceFilter);
+        if (geofenceSearch) {
+          params.geofenceSearch = geofenceSearch;
+        }
+
         const response = await getBranchesByCustomerId(customerId, params);
-        setAllBranches(response.content || []);
-        setFilteredBranches(response.content || []);
-        const missingGeofenceCount = (response.content || []).filter(
-          (branch) => !branch.geofenceId
-        ).length;
+        const filteredByGeofence = filterBranchesByGeofenceFilter(
+          response.content || [],
+          selectedGeofenceFilter
+        );
 
-        if (missingGeofenceCount) {
-          // show message (choose your method)
-          console.warn("Some branches don't have geofence assigned");
-
-          // Example: if you have a snackbar / alert state
-          setGeofenceWarning(
-            `${missingGeofenceCount} branch${
-              missingGeofenceCount !== 1 ? 'es do' : ' does'
-            } not have a geofence assigned.`
-          );
+        if (isGeofenceFilterActive) {
+          const start = (currentPage - 1) * pageSize;
+          const pageSlice = filteredByGeofence.slice(start, start + pageSize);
+          setAllBranches(pageSlice);
+          setFilteredBranches(pageSlice);
         } else {
-          setGeofenceWarning(null);
+          setAllBranches(filteredByGeofence);
+          setFilteredBranches(filteredByGeofence);
+        }
+
+        if (currentPage === 1 && !isGeofenceFilterActive) {
+          const countSource = searchQuery.trim()
+            ? filteredByGeofence
+            : await getBranchesByCustomerId(customerId, {
+                page: 0,
+                size: 1000,
+                ...(selectedStatus && selectedStatus !== 'All'
+                  ? {
+                      statusSearch: `status,${String(
+                        selectedStatus
+                      ).toUpperCase()}`,
+                    }
+                  : {}),
+              }).then((res) => res.content || []);
+
+          setGeofenceStatuses(buildGeofenceStatusCounts(countSource));
+          const missingGeofenceCount = countSource.filter(
+            (branch) => !branchHasGeofence(branch)
+          ).length;
+
+          if (
+            missingGeofenceCount &&
+            selectedGeofenceFilter === GEOFENCE_FILTER.ALL
+          ) {
+            setGeofenceWarning(
+              `${missingGeofenceCount} branch${
+                missingGeofenceCount !== 1 ? 'es do' : ' does'
+              } not have a geofence assigned. Click to filter.`
+            );
+          } else {
+            setGeofenceWarning(null);
+          }
         }
         // Clear selection when data changes (pagination, search, filter)
         setSelectedBranches([]);
@@ -295,9 +354,14 @@ const Branches = ({
             (response.activeCount || 0) + (response.inactiveCount || 0);
         }
 
-        // Only update totalItems and status counts when on the first page to avoid inconsistent data from pagination
-        if (currentPage === 1) {
+        if (isGeofenceFilterActive) {
+          setTotalItems(filteredByGeofence.length);
+        } else if (currentPage === 1) {
           setTotalItems(totalCount);
+        }
+
+        // Only update status counts when on the first page to avoid inconsistent data from pagination
+        if (currentPage === 1 && !isGeofenceFilterActive) {
 
           // Extract and update status counts - ensure All = Active + Inactive
           if (response.statusCounts && response.statusCounts.length > 0) {
@@ -348,7 +412,7 @@ const Branches = ({
         }
       }
     },
-    [currentPage, pageSize, searchQuery, selectedStatus]
+    [currentPage, pageSize, searchQuery, selectedStatus, selectedGeofenceFilter]
   );
 
   // Initial fetch of all customers on mount
@@ -674,7 +738,7 @@ const Branches = ({
   useEffect(() => {
     if (!selectedCustomerId || !initialLoadComplete) return;
     setCurrentPage(1);
-  }, [selectedStatus, selectedCustomerId, initialLoadComplete]);
+  }, [selectedStatus, selectedGeofenceFilter, selectedCustomerId, initialLoadComplete]);
 
   useEffect(() => {
     if (!selectedCustomerId || !initialLoadComplete) return;
@@ -708,6 +772,7 @@ const Branches = ({
     currentPage,
     pageSize,
     selectedStatus,
+    selectedGeofenceFilter,
     searchQuery,
     initialLoadComplete,
   ]);
@@ -786,6 +851,11 @@ const Branches = ({
         ).toUpperCase()}`;
       }
 
+      const exportGeofenceSearch = getGeofenceSearchParam(selectedGeofenceFilter);
+      if (exportGeofenceSearch) {
+        exportParams.geofenceSearch = exportGeofenceSearch;
+      }
+
       // Fetch all branches for export using the selected customer
       if (!selectedCustomerId) {
         setSnackbar({
@@ -800,7 +870,10 @@ const Branches = ({
         selectedCustomerId,
         exportParams
       );
-      const allBranchesForExport = exportResponse.content || [];
+      const allBranchesForExport = filterBranchesByGeofenceFilter(
+        exportResponse.content || [],
+        selectedGeofenceFilter
+      );
 
       if (allBranchesForExport.length === 0) {
         setSnackbar({
@@ -1481,7 +1554,15 @@ const Branches = ({
 
   const handleStatusClick = (status) => {
     setSelectedStatus(status);
-    setCurrentPage(1); // Reset to first page when status changes
+    setCurrentPage(1);
+  };
+
+  const handleGeofenceFilterClick = (filter) => {
+    setSelectedGeofenceFilter(filter);
+    setCurrentPage(1);
+    if (filter === GEOFENCE_FILTER.WITHOUT) {
+      setGeofenceWarning(null);
+    }
   };
 
   const handleCustomerChange = (event, newValue) => {
@@ -1492,6 +1573,7 @@ const Branches = ({
     setCurrentPage(1);
     setSearchQuery('');
     setSelectedStatus('All');
+    setSelectedGeofenceFilter(GEOFENCE_FILTER.ALL);
 
     // Call the prop callback if provided
     if (onCustomerChange) {
@@ -1593,23 +1675,69 @@ const Branches = ({
             Back
           </Button> */}
 
-          <Box sx={{ minWidth: 120 }}>
+          <Box
+            sx={{
+              display: 'flex',
+              flexWrap: 'wrap',
+              alignItems: 'center',
+              gap: 1,
+              minWidth: 120,
+            }}
+          >
             {isStatusDropdown ? (
-              <StatusDropdown
-                value={selectedStatus}
-                onChange={(e) => handleStatusClick(e.target.value)}
-                options={statuses}
-              />
+              <>
+                <StatusDropdown
+                  value={selectedStatus}
+                  onChange={(e) => handleStatusClick(e.target.value)}
+                  options={statuses}
+                  sx={{ minWidth: 140 }}
+                />
+                <StatusDropdown
+                  value={selectedGeofenceFilter}
+                  onChange={(e) => handleGeofenceFilterClick(e.target.value)}
+                  options={geofenceStatuses}
+                  sx={{ minWidth: 160 }}
+                />
+              </>
             ) : (
-              <StatusIndicators
-                statuses={statuses}
-                selectedStatus={selectedStatus}
-                handleStatusClick={handleStatusClick}
-              />
+              <>
+                <StatusIndicators
+                  statuses={statuses}
+                  selectedStatus={selectedStatus}
+                  handleStatusClick={handleStatusClick}
+                  row
+                />
+                <Box
+                  sx={{
+                    width: '1px',
+                    height: 24,
+                    bgcolor: 'divider',
+                    mx: 0.25,
+                    display: { xs: 'none', sm: 'block' },
+                  }}
+                />
+                <StatusIndicators
+                  statuses={geofenceStatuses}
+                  selectedStatus={selectedGeofenceFilter}
+                  handleStatusClick={handleGeofenceFilterClick}
+                  statusColors={geofenceStatusColors}
+                  statusKeyMap={geofenceStatusKeyMap}
+                  row
+                />
+              </>
             )}
           </Box>
-          {geofenceWarning && (
+          {geofenceWarning && selectedGeofenceFilter === GEOFENCE_FILTER.ALL && (
             <Box
+              role="button"
+              tabIndex={0}
+              onClick={() => handleGeofenceFilterClick(GEOFENCE_FILTER.WITHOUT)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault();
+                  handleGeofenceFilterClick(GEOFENCE_FILTER.WITHOUT);
+                }
+              }}
               sx={{
                 border: '1px solid #EF5350',
                 backgroundColor: '#FFEBEE',
@@ -1620,6 +1748,10 @@ const Branches = ({
                 display: 'flex',
                 alignItems: 'center',
                 gap: 1,
+                cursor: 'pointer',
+                '&:hover': {
+                  backgroundColor: '#FFCDD2',
+                },
               }}
             >
               <WarningAmberIcon sx={{ fontSize: 18 }} />
@@ -1952,7 +2084,11 @@ const Branches = ({
             </Typography>
             <Typography variant="body2" sx={{ color: themeColors.textMuted }}>
               {selectedCustomerId
-                ? 'Try adjusting your search or filters'
+                ? selectedGeofenceFilter === GEOFENCE_FILTER.WITHOUT
+                  ? 'All branches for this customer have a geofence assigned.'
+                  : selectedGeofenceFilter === GEOFENCE_FILTER.WITH
+                    ? 'No branches with an assigned geofence match your filters.'
+                    : 'Try adjusting your search or filters'
                 : 'Please select a customer to view branches'}
             </Typography>
           </Box>
