@@ -100,11 +100,59 @@ export const partitionBranchesByGeofence = (branches = []) => {
 
 export const normalizeGeofenceRow = (geofence = {}) => ({
   id: geofence.id ?? geofence.geofenceId,
+  zoneId: geofence.zoneId ?? null,
+  resourceId: geofence.resourceId ?? null,
   name: geofence.name || geofence.geofenceName || '—',
   type: geofence.type || geofence.geofenceType || '—',
   description: geofence.description || '',
+  radius: geofence.radius ?? null,
+  points: geofence.points || geofence.geofencePoints || [],
+  lastWialonSync: geofence.lastWialonSync ?? null,
   customerId: geofence.customerId ?? null,
 });
+
+const parseGeofenceListResponse = (data) => {
+  if (!data) return [];
+
+  if (Array.isArray(data)) {
+    return data.map(normalizeGeofenceRow);
+  }
+
+  if (Array.isArray(data.unassignedGeofences)) {
+    return data.unassignedGeofences.map(normalizeGeofenceRow);
+  }
+
+  if (Array.isArray(data.content)) {
+    return data.content.map(normalizeGeofenceRow);
+  }
+
+  return [];
+};
+
+export const getGeofenceCenterPoint = (geofence = {}) => {
+  const points = geofence.points || geofence.geofencePoints || [];
+  const first = points[0];
+  if (!first) return { latitude: 0, longitude: 0 };
+
+  return {
+    latitude: first.latitude ?? first.lat ?? 0,
+    longitude: first.longitude ?? first.lng ?? 0,
+  };
+};
+
+export const buildBranchPayloadFromGeofence = (geofence = {}) => {
+  const center = getGeofenceCenterPoint(geofence);
+
+  return {
+    branchName: geofence.name || `Branch ${geofence.id}`,
+    geofenceId: geofence.id,
+    addressDTO: {
+      latitude: center.latitude,
+      longitude: center.longitude,
+    },
+    primaryContactDTO: {},
+  };
+};
 
 const normalizeGeofencePage = (data) => {
   if (Array.isArray(data)) {
@@ -135,8 +183,60 @@ const sortGeofencesByName = (geofences = []) =>
     })
   );
 
-/** Fetch all geofences — prefers dedicated `/geo-fences/all`, falls back to paginated list. */
+/** GET /geo-fences/unassigned?customerId={id} */
+export const fetchUnassignedGeofences = async (customerId, params = {}) => {
+  if (!customerId) return [];
+
+  const response = await adminApiClient.get('/geo-fences/unassigned', {
+    params: {
+      customerId,
+      sort: 'name,asc',
+      ...params,
+    },
+  });
+
+  return sortGeofencesByName(parseGeofenceListResponse(response.data));
+};
+
+/** GET /geo-fences/sync-from-wialon?customerId={id} */
+export const syncGeofencesFromWialon = async (customerId) => {
+  const response = await adminApiClient.get('/geo-fences/sync-from-wialon', {
+    params: { customerId },
+  });
+
+  return parseGeofenceListResponse(response.data);
+};
+
+export const createBranchFromGeofence = async (customerId, geofence) => {
+  const payload = buildBranchPayloadFromGeofence(geofence);
+  const response = await adminApiClient.post(
+    `/branch-location/create/${customerId}`,
+    payload
+  );
+  return response.data;
+};
+
+export const fetchCustomers = async (params = {}) => {
+  const response = await adminApiClient.get('/customers', {
+    params: {
+      page: 0,
+      size: 1000,
+      sort: 'customerName,asc',
+      ...params,
+    },
+  });
+
+  const data = response.data;
+  if (Array.isArray(data)) return data;
+  return data?.content || [];
+};
+
+/** @deprecated Prefer fetchUnassignedGeofences when customerId is known */
 export const fetchAllGeofences = async (params = {}) => {
+  if (params.customerId) {
+    return fetchUnassignedGeofences(params.customerId, params);
+  }
+
   try {
     const response = await adminApiClient.get('/geo-fences/all', {
       params: {

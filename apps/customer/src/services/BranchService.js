@@ -1,4 +1,5 @@
 import { adminApiClient, createPaginationParams, getPaginatedContent } from "@tms/shared";
+import { syncGeofencesFromWialon } from './GeofenceService';
 
 
 
@@ -105,16 +106,7 @@ export const deleteBranchLocation = async (id) => {
 
 
 export const syncBranchesWithWialon = async (customerId) => {
-    try {
-        const response = await adminApiClient.get(`/branch-location/create-from-wialon`, {
-            params: { customerId }
-        });
-        
-        return response.data;
-    } catch (error) {
-        console.error('Error syncing branches with Wialon:', error);
-        throw error;
-    }
+    return syncGeofencesFromWialon(customerId);
 };
 
 export const createBulkBranches = async (customerId, branchesData) => {

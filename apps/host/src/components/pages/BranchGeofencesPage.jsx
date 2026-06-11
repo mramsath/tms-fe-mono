@@ -4,7 +4,12 @@ import {
   Box,
   Button,
   Chip,
+  CircularProgress,
+  FormControl,
+  InputLabel,
+  MenuItem,
   Paper,
+  Select,
   Tab,
   Tabs,
   Table,
@@ -17,15 +22,20 @@ import {
   Typography,
 } from '@mui/material';
 import RefreshIcon from '@mui/icons-material/Refresh';
+import SyncIcon from '@mui/icons-material/Sync';
+import AddBusinessOutlinedIcon from '@mui/icons-material/AddBusinessOutlined';
 import GpsFixedOutlinedIcon from '@mui/icons-material/GpsFixedOutlined';
 import WarningAmberRoundedIcon from '@mui/icons-material/WarningAmberRounded';
 import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline';
 import MapOutlinedIcon from '@mui/icons-material/MapOutlined';
-import { GenericSearch, PageLoader, getTenantColors } from '@tms/shared';
+import { GenericSearch, PageLoader, SnackbarComponentMUI, getTenantColors } from '@tms/shared';
 import MainContent from '../main_content/MainContent';
 import {
   fetchAllBranchLocations,
-  fetchAllGeofences,
+  fetchCustomers,
+  fetchUnassignedGeofences,
+  syncGeofencesFromWialon,
+  createBranchFromGeofence,
   partitionBranchesByGeofence,
 } from '../../services/BranchGeofenceService';
 
@@ -65,19 +75,45 @@ const SortableHeader = ({ column, label, orderBy, order, onSort, sx }) => (
 
 const BranchGeofencesPage = ({ userInfo }) => {
   const tenantColors = getTenantColors(userInfo?.tenantId);
+  const [customers, setCustomers] = useState([]);
+  const [selectedCustomerId, setSelectedCustomerId] = useState('');
   const [branches, setBranches] = useState([]);
   const [geofences, setGeofences] = useState([]);
   const [loading, setLoading] = useState(true);
   const [geofencesLoading, setGeofencesLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [isSyncing, setIsSyncing] = useState(false);
+  const [creatingGeofenceId, setCreatingGeofenceId] = useState(null);
   const [error, setError] = useState(null);
   const [geofencesError, setGeofencesError] = useState(null);
+  const [snackbar, setSnackbar] = useState({
+    open: false,
+    message: '',
+    severity: 'success',
+  });
   const [search, setSearch] = useState('');
   const [activeTab, setActiveTab] = useState(TAB.GEOFENCES);
   const [orderBy, setOrderBy] = useState('branchName');
   const [order, setOrder] = useState('asc');
   const [geofenceOrderBy, setGeofenceOrderBy] = useState('name');
   const [geofenceOrder, setGeofenceOrder] = useState('asc');
+
+  useEffect(() => {
+    const loadCustomers = async () => {
+      try {
+        const list = await fetchCustomers();
+        setCustomers(list);
+        if (list.length > 0) {
+          const firstId = list[0].customerId ?? list[0].id;
+          setSelectedCustomerId(String(firstId));
+        }
+      } catch (err) {
+        console.error('Failed to load customers:', err);
+      }
+    };
+
+    loadCustomers();
+  }, []);
 
   const loadBranches = useCallback(async (isRefresh = false) => {
     try {
@@ -102,31 +138,36 @@ const BranchGeofencesPage = ({ userInfo }) => {
     }
   }, [userInfo?.tenantId]);
 
-  const loadGeofences = useCallback(async () => {
+  const loadGeofences = useCallback(async (customerId = selectedCustomerId) => {
+    if (!customerId) {
+      setGeofences([]);
+      return;
+    }
+
     try {
       setGeofencesLoading(true);
       setGeofencesError(null);
 
-      const params = {};
-      if (userInfo?.tenantId) {
-        params.tenantId = userInfo.tenantId;
-      }
-
-      const data = await fetchAllGeofences(params);
+      const data = await fetchUnassignedGeofences(customerId);
       setGeofences(data);
     } catch (err) {
       console.error('Failed to load geofences:', err);
-      setGeofencesError('Could not load geofences. Please try again.');
+      setGeofencesError('Could not load unassigned geofences. Please try again.');
       setGeofences([]);
     } finally {
       setGeofencesLoading(false);
     }
-  }, [userInfo?.tenantId]);
+  }, [selectedCustomerId]);
 
   useEffect(() => {
     loadBranches();
-    loadGeofences();
-  }, [loadBranches, loadGeofences]);
+  }, [loadBranches]);
+
+  useEffect(() => {
+    if (selectedCustomerId) {
+      loadGeofences(selectedCustomerId);
+    }
+  }, [selectedCustomerId, loadGeofences]);
 
   const { withoutGeofence, withGeofence } = useMemo(
     () => partitionBranchesByGeofence(branches),
@@ -244,7 +285,73 @@ const BranchGeofencesPage = ({ userInfo }) => {
 
   const handleRefresh = () => {
     loadBranches(true);
-    loadGeofences();
+    if (selectedCustomerId) {
+      loadGeofences(selectedCustomerId);
+    }
+  };
+
+  const handleSyncWialon = async () => {
+    if (!selectedCustomerId) {
+      setSnackbar({
+        open: true,
+        message: 'Please select a customer first.',
+        severity: 'warning',
+      });
+      return;
+    }
+
+    setIsSyncing(true);
+    try {
+      const synced = await syncGeofencesFromWialon(selectedCustomerId);
+      const syncedCount = Array.isArray(synced) ? synced.length : 0;
+      await loadGeofences(selectedCustomerId);
+      await loadBranches(true);
+
+      setSnackbar({
+        open: true,
+        message:
+          syncedCount > 0
+            ? `Wialon sync completed. ${syncedCount} geofence${syncedCount !== 1 ? 's' : ''} synced.`
+            : 'Wialon sync completed successfully.',
+        severity: 'success',
+      });
+    } catch (err) {
+      console.error('Wialon sync failed:', err);
+      setSnackbar({
+        open: true,
+        message: 'Error syncing with Wialon. Please try again.',
+        severity: 'error',
+      });
+    } finally {
+      setIsSyncing(false);
+    }
+  };
+
+  const handleCreateBranchFromGeofence = async (geofence) => {
+    if (!selectedCustomerId || !geofence?.id) return;
+
+    setCreatingGeofenceId(geofence.id);
+    try {
+      await createBranchFromGeofence(selectedCustomerId, geofence);
+      setSnackbar({
+        open: true,
+        message: `Branch "${geofence.name}" created from geofence.`,
+        severity: 'success',
+      });
+      await loadGeofences(selectedCustomerId);
+      await loadBranches(true);
+    } catch (err) {
+      console.error('Failed to create branch from geofence:', err);
+      setSnackbar({
+        open: true,
+        message:
+          err?.response?.data?.message ||
+          'Failed to create branch from geofence.',
+        severity: 'error',
+      });
+    } finally {
+      setCreatingGeofenceId(null);
+    }
   };
 
   const openBranches = () => {
@@ -289,11 +396,29 @@ const BranchGeofencesPage = ({ userInfo }) => {
               Branch Geofences
             </Typography>
             <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-              All geofences, branches missing assignment, and full branch list with geofence names.
+              Unassigned geofences synced from Wialon, branches missing assignment, and full branch list.
             </Typography>
           </Box>
 
           <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center' }}>
+            <FormControl size="small" sx={{ minWidth: 200 }}>
+              <InputLabel id="branch-geofence-customer-label">Customer</InputLabel>
+              <Select
+                labelId="branch-geofence-customer-label"
+                label="Customer"
+                value={selectedCustomerId}
+                onChange={(event) => setSelectedCustomerId(event.target.value)}
+              >
+                {customers.map((customer) => {
+                  const id = customer.customerId ?? customer.id;
+                  return (
+                    <MenuItem key={id} value={String(id)}>
+                      {customer.customerName || customer.name || `Customer ${id}`}
+                    </MenuItem>
+                  );
+                })}
+              </Select>
+            </FormControl>
             <Chip
               icon={
                 withoutGeofence.length > 0 ? (
@@ -302,7 +427,7 @@ const BranchGeofencesPage = ({ userInfo }) => {
                   <CheckCircleOutlineIcon />
                 )
               }
-              label={`${geofences.length} geofences · ${withoutGeofence.length} branches missing · ${withGeofence.length} assigned`}
+              label={`${geofences.length} unassigned · ${withoutGeofence.length} branches missing · ${withGeofence.length} assigned`}
               color={withoutGeofence.length > 0 ? 'warning' : 'success'}
               variant="outlined"
               size="small"
@@ -315,6 +440,15 @@ const BranchGeofencesPage = ({ userInfo }) => {
               disabled={refreshing || geofencesLoading}
             >
               Refresh
+            </Button>
+            <Button
+              variant="outlined"
+              size="small"
+              startIcon={isSyncing ? <CircularProgress size={14} /> : <SyncIcon />}
+              onClick={handleSyncWialon}
+              disabled={isSyncing || !selectedCustomerId}
+            >
+              {isSyncing ? 'Syncing…' : 'Sync Wialon'}
             </Button>
             <Button
               variant="contained"
@@ -372,7 +506,7 @@ const BranchGeofencesPage = ({ userInfo }) => {
             <Tab
               icon={<MapOutlinedIcon sx={{ fontSize: 18 }} />}
               iconPosition="start"
-              label={`All Geofences (${geofences.length})`}
+              label={`Unassigned Geofences (${geofences.length})`}
             />
             <Tab
               icon={<WarningAmberRoundedIcon sx={{ fontSize: 18 }} />}
@@ -413,19 +547,25 @@ const BranchGeofencesPage = ({ userInfo }) => {
               </Alert>
             )}
 
+            {isGeofencesTab && !selectedCustomerId && (
+              <Alert severity="info" sx={{ mb: 2 }}>
+                Select a customer to view unassigned geofences.
+              </Alert>
+            )}
+
             {isGeofencesTab && geofencesLoading && (
               <Alert severity="info" sx={{ mb: 2 }}>
                 Loading geofences…
               </Alert>
             )}
 
-            {isGeofencesTab && !geofencesLoading && sortedGeofences.length === 0 && (
+            {isGeofencesTab && !geofencesLoading && selectedCustomerId && sortedGeofences.length === 0 && (
               <Alert severity="info">
                 <Typography variant="subtitle2" fontWeight={700}>
-                  No geofences found
+                  No unassigned geofences
                 </Typography>
                 <Typography variant="body2">
-                  Try adjusting your search or refresh the list.
+                  Sync from Wialon or adjust your search to find geofences ready to link.
                 </Typography>
               </Alert>
             )}
@@ -487,10 +627,16 @@ const BranchGeofencesPage = ({ userInfo }) => {
                         onSort={handleGeofenceSort}
                         sx={{ width: 100 }}
                       />
+                      <TableCell sx={{ fontWeight: 700, width: 150 }} align="right">
+                        Action
+                      </TableCell>
                     </TableRow>
                   </TableHead>
                   <TableBody>
-                    {sortedGeofences.map((row, index) => (
+                    {sortedGeofences.map((row, index) => {
+                      const isCreating = creatingGeofenceId === row.id;
+
+                      return (
                       <TableRow key={row.id || index} hover>
                         <TableCell>{index + 1}</TableCell>
                         <TableCell>{row.name}</TableCell>
@@ -499,8 +645,33 @@ const BranchGeofencesPage = ({ userInfo }) => {
                         </TableCell>
                         <TableCell>{row.description || '—'}</TableCell>
                         <TableCell>{row.id ?? '—'}</TableCell>
+                        <TableCell align="right">
+                          <Button
+                            size="small"
+                            variant="contained"
+                            startIcon={
+                              isCreating ? (
+                                <CircularProgress size={14} color="inherit" />
+                              ) : (
+                                <AddBusinessOutlinedIcon sx={{ fontSize: 16 }} />
+                              )
+                            }
+                            disabled={Boolean(creatingGeofenceId)}
+                            onClick={() => handleCreateBranchFromGeofence(row)}
+                            sx={{
+                              backgroundColor: tenantColors.primary,
+                              '&:hover': {
+                                backgroundColor:
+                                  tenantColors.primaryDark || tenantColors.primary,
+                              },
+                            }}
+                          >
+                            {isCreating ? 'Creating…' : 'Create Branch'}
+                          </Button>
+                        </TableCell>
                       </TableRow>
-                    ))}
+                      );
+                    })}
                   </TableBody>
                 </Table>
               </TableContainer>
@@ -617,6 +788,13 @@ const BranchGeofencesPage = ({ userInfo }) => {
           </Box>
         </Paper>
       </Box>
+
+      <SnackbarComponentMUI
+        open={snackbar.open}
+        handleClose={() => setSnackbar({ ...snackbar, open: false })}
+        message={snackbar.message}
+        severity={snackbar.severity}
+      />
     </MainContent>
   );
 };
