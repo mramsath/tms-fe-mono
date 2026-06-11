@@ -339,11 +339,14 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
   }
 
   if (
+    lowerActive === 'wialon geofences' ||
     lowerActive === 'branch geofences' ||
+    route === 'wialon-geofences' ||
     route === 'branch-geofences' ||
+    lowerActive === 'wialon-geofences' ||
     lowerActive === 'branch-geofences'
   ) {
-    normalizedActive = 'Branch Geofences';
+    normalizedActive = 'Wialon Geofences';
   }
 
   if (
@@ -453,6 +456,7 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
         return <UnassignedResourcesPage type="vehicles" userInfo={userInfo} />;
       case 'Driver Allocation':
         return <UnassignedResourcesPage type="drivers" userInfo={userInfo} />;
+      case 'Wialon Geofences':
       case 'Branch Geofences':
         return <BranchGeofencesPage userInfo={userInfo} />;
       case 'Notifications':

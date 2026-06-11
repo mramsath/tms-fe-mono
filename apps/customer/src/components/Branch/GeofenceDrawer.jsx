@@ -3,7 +3,12 @@ import { GoogleMapGeofenceDrawer } from '@tms/shared';
 import { dummyGeofences } from './dummyGeofences';
 import { createGeofenceByCustomerId } from '../../services/GeofenceService';
 
-const GeofenceDrawer = ({ onGeofenceCreated, customerId, existingGeofences }) => {
+const GeofenceDrawer = ({
+  onGeofenceCreated,
+  customerId,
+  existingGeofences,
+  isActive = true,
+}) => {
   const [isCreating, setIsCreating] = useState(false);
 
 
@@ -56,6 +61,7 @@ const GeofenceDrawer = ({ onGeofenceCreated, customerId, existingGeofences }) =>
       onGeofenceUpdate={handleGeofenceUpdate}
       onGeofenceClear={handleGeofenceClear}
       existingGeofences={existingGeofences}
+      isActive={isActive}
       initialCenter={{ lat: 6.9271, lng: 79.8612 }}
       initialZoom={12}
       title={isCreating ? "Creating Geofence..." : "Draw New Geofence Polygon"}

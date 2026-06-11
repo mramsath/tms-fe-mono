@@ -92,7 +92,6 @@ const GeofenceSelector = ({
 
   const handleOpenGeofenceModal = () => {
     setShowGeofenceModal(true);
-    onChange('');
   };
 
   const handleCloseGeofenceModal = () => {
@@ -103,19 +102,24 @@ const GeofenceSelector = ({
     console.log('Created geofence ID:', response.id);
 
     if (response.id) {
-      setTimeout(async () => {
-        setShowGeofenceModal(false);
-        
-        // const updatedGeofences = await fetchGeofences(customerId);
-        const normalizedGeofence = { ...response, geofenceType: response.type, geofencePoints: response.points };
-        const updatedGeofences = [...geofences, normalizedGeofence];
-        setGeofences(updatedGeofences);
+      setShowGeofenceModal(false);
 
-        const newGeofence = updatedGeofences.find(geo => geo.id === response.id);
-        if (newGeofence) {
-          onChange(newGeofence);
-        }
-      }, 1500);
+      const updatedGeofences = await fetchGeofences(
+        customerId,
+        branchId,
+        initialGeofenceId
+      );
+      const newGeofence =
+        updatedGeofences.find((geo) => geo.id === response.id) ||
+        {
+          ...response,
+          geofenceType: response.type,
+          geofencePoints: response.points,
+        };
+
+      if (newGeofence) {
+        onChange(newGeofence);
+      }
     }
   };
 
@@ -210,9 +214,8 @@ const GeofenceSelector = ({
   };
 
   const handleGeofencesCreated = async (response) => {
-    // Refresh the geofences list after successful creation
     console.log('Geofences created successfully:', response);
-    await fetchGeofences(customerId);
+    await fetchGeofences(customerId, branchId, initialGeofenceId);
   };
 
   return (
@@ -280,12 +283,17 @@ const GeofenceSelector = ({
         onClose={handleCloseGeofenceModal}
         maxWidth="lg"
         title="Add New Geofence"
+        hideActions
+        contentSx={{ p: 2, minHeight: 520 }}
       >
-        <GeofenceDrawer
-          onGeofenceCreated={handleGeofenceCreated}
-          customerId={customerId}
-          existingGeofences={geofences}
-        />
+        {showGeofenceModal && (
+          <GeofenceDrawer
+            onGeofenceCreated={handleGeofenceCreated}
+            customerId={customerId}
+            existingGeofences={geofences}
+            isActive={showGeofenceModal}
+          />
+        )}
       </ModalView>
 
       <KmlPreviewModal

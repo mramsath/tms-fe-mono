@@ -109,6 +109,7 @@ export const normalizeGeofenceRow = (geofence = {}) => ({
   points: geofence.points || geofence.geofencePoints || [],
   lastWialonSync: geofence.lastWialonSync ?? null,
   customerId: geofence.customerId ?? null,
+  isUnassigned: geofence.isUnassigned ?? false,
 });
 
 const parseGeofenceListResponse = (data) => {
@@ -231,10 +232,87 @@ export const fetchCustomers = async (params = {}) => {
   return data?.content || [];
 };
 
-/** @deprecated Prefer fetchUnassignedGeofences when customerId is known */
+/** Fetch all geofences for a customer (paginated API, aggregated client-side). */
+export const fetchAllGeofencesForCustomer = async (customerId, params = {}) => {
+  if (!customerId) return [];
+
+  try {
+    const response = await adminApiClient.get('/geo-fences/all', {
+      params: {
+        customerId,
+        sort: 'name,asc',
+        ...params,
+      },
+    });
+
+    const normalized = normalizeGeofencePage(response.data);
+    if (normalized.content.length > 0 || normalized.last) {
+      return sortGeofencesByName(normalized.content);
+    }
+  } catch (error) {
+    if (error?.response?.status && error.response.status !== 404) {
+      console.warn(
+        'geo-fences/all unavailable, falling back to paginated geo-fences list',
+        error
+      );
+    }
+  }
+
+  const geofences = [];
+  let page = 0;
+  let last = false;
+
+  while (!last && page < 50) {
+    const response = await adminApiClient.get('/geo-fences/', {
+      params: {
+        page,
+        size: PAGE_SIZE,
+        sort: 'name,asc',
+        customerId,
+        ...params,
+      },
+    });
+
+    const normalized = normalizeGeofencePage(response.data);
+    geofences.push(...normalized.content);
+    last = normalized.last || normalized.content.length < PAGE_SIZE;
+    page += 1;
+  }
+
+  return sortGeofencesByName(geofences);
+};
+
+/** All geofences for a customer with isUnassigned flag from the unassigned API. */
+export const fetchGeofencesWithAssignmentStatus = async (customerId, params = {}) => {
+  if (!customerId) return [];
+
+  const [allGeofences, unassignedGeofences] = await Promise.all([
+    fetchAllGeofencesForCustomer(customerId, params),
+    fetchUnassignedGeofences(customerId, params),
+  ]);
+
+  const unassignedIds = new Set(
+    unassignedGeofences.map((geofence) => geofence.id).filter((id) => id != null)
+  );
+
+  const allIds = new Set(allGeofences.map((geofence) => geofence.id));
+  const merged = [...allGeofences];
+
+  unassignedGeofences.forEach((geofence) => {
+    if (!allIds.has(geofence.id)) {
+      merged.push(geofence);
+    }
+  });
+
+  return merged.map((geofence) => ({
+    ...geofence,
+    isUnassigned: unassignedIds.has(geofence.id),
+  }));
+};
+/** Fetch all geofences (optionally filtered by customerId). */
 export const fetchAllGeofences = async (params = {}) => {
   if (params.customerId) {
-    return fetchUnassignedGeofences(params.customerId, params);
+    return fetchAllGeofencesForCustomer(params.customerId, params);
   }
 
   try {

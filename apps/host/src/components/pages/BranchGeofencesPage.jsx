@@ -33,7 +33,7 @@ import MainContent from '../main_content/MainContent';
 import {
   fetchAllBranchLocations,
   fetchCustomers,
-  fetchUnassignedGeofences,
+  fetchGeofencesWithAssignmentStatus,
   syncGeofencesFromWialon,
   createBranchFromGeofence,
   partitionBranchesByGeofence,
@@ -61,8 +61,8 @@ const sortRows = (rows, orderBy, order, getValue) => {
   return list;
 };
 
-const SortableHeader = ({ column, label, orderBy, order, onSort, sx }) => (
-  <TableCell sx={{ fontWeight: 700, ...sx }}>
+const SortableHeader = ({ column, label, orderBy, order, onSort, sx, align }) => (
+  <TableCell align={align} sx={{ fontWeight: 700, ...sx }}>
     <TableSortLabel
       active={orderBy === column}
       direction={orderBy === column ? order : 'asc'}
@@ -148,11 +148,11 @@ const BranchGeofencesPage = ({ userInfo }) => {
       setGeofencesLoading(true);
       setGeofencesError(null);
 
-      const data = await fetchUnassignedGeofences(customerId);
+      const data = await fetchGeofencesWithAssignmentStatus(customerId);
       setGeofences(data);
     } catch (err) {
       console.error('Failed to load geofences:', err);
-      setGeofencesError('Could not load unassigned geofences. Please try again.');
+      setGeofencesError('Could not load geofences. Please try again.');
       setGeofences([]);
     } finally {
       setGeofencesLoading(false);
@@ -172,6 +172,11 @@ const BranchGeofencesPage = ({ userInfo }) => {
   const { withoutGeofence, withGeofence } = useMemo(
     () => partitionBranchesByGeofence(branches),
     [branches]
+  );
+
+  const unassignedGeofenceCount = useMemo(
+    () => geofences.filter((geofence) => geofence.isUnassigned).length,
+    [geofences]
   );
 
   const sourceList =
@@ -204,7 +209,14 @@ const BranchGeofencesPage = ({ userInfo }) => {
     const q = search.trim().toLowerCase();
     if (!q) return geofences;
     return geofences.filter((row) =>
-      [row.name, row.type, row.description, row.id, row.customerId]
+      [
+        row.name,
+        row.type,
+        row.description,
+        row.id,
+        row.customerId,
+        row.isUnassigned ? 'unassigned' : 'assigned',
+      ]
         .filter(Boolean)
         .join(' ')
         .toLowerCase()
@@ -246,6 +258,12 @@ const BranchGeofencesPage = ({ userInfo }) => {
           return row.id;
         case 'customerId':
           return row.customerId;
+        case 'assignment':
+          return row.isUnassigned ? 'unassigned' : 'assigned';
+        case 'action':
+          return row.isUnassigned ? 'create branch' : 'linked';
+        case 'rowNum':
+          return row.id;
         case 'name':
         default:
           return row.name;
@@ -328,7 +346,7 @@ const BranchGeofencesPage = ({ userInfo }) => {
   };
 
   const handleCreateBranchFromGeofence = async (geofence) => {
-    if (!selectedCustomerId || !geofence?.id) return;
+    if (!selectedCustomerId || !geofence?.id || !geofence.isUnassigned) return;
 
     setCreatingGeofenceId(geofence.id);
     try {
@@ -393,10 +411,10 @@ const BranchGeofencesPage = ({ userInfo }) => {
         >
           <Box sx={{ minWidth: 240, flex: 1 }}>
             <Typography variant="h6" fontWeight={700}>
-              Branch Geofences
+              Wialon Geofences
             </Typography>
             <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-              Unassigned geofences synced from Wialon, branches missing assignment, and full branch list.
+              All geofences for the selected customer, branches missing assignment, and full branch list.
             </Typography>
           </Box>
 
@@ -427,7 +445,7 @@ const BranchGeofencesPage = ({ userInfo }) => {
                   <CheckCircleOutlineIcon />
                 )
               }
-              label={`${geofences.length} unassigned · ${withoutGeofence.length} branches missing · ${withGeofence.length} assigned`}
+              label={`${geofences.length} geofences · ${unassignedGeofenceCount} unassigned · ${withoutGeofence.length} branches missing · ${withGeofence.length} assigned`}
               color={withoutGeofence.length > 0 ? 'warning' : 'success'}
               variant="outlined"
               size="small"
@@ -506,12 +524,12 @@ const BranchGeofencesPage = ({ userInfo }) => {
             <Tab
               icon={<MapOutlinedIcon sx={{ fontSize: 18 }} />}
               iconPosition="start"
-              label={`Unassigned Geofences (${geofences.length})`}
+              label={`Geofences (${geofences.length})`}
             />
             <Tab
               icon={<WarningAmberRoundedIcon sx={{ fontSize: 18 }} />}
               iconPosition="start"
-              label={`Missing Geofence (${withoutGeofence.length})`}
+              label={`Branches without Geofence (${withoutGeofence.length})`}
             />
             <Tab
               icon={<GpsFixedOutlinedIcon sx={{ fontSize: 18 }} />}
@@ -549,7 +567,7 @@ const BranchGeofencesPage = ({ userInfo }) => {
 
             {isGeofencesTab && !selectedCustomerId && (
               <Alert severity="info" sx={{ mb: 2 }}>
-                Select a customer to view unassigned geofences.
+                Select a customer to view geofences.
               </Alert>
             )}
 
@@ -562,10 +580,10 @@ const BranchGeofencesPage = ({ userInfo }) => {
             {isGeofencesTab && !geofencesLoading && selectedCustomerId && sortedGeofences.length === 0 && (
               <Alert severity="info">
                 <Typography variant="subtitle2" fontWeight={700}>
-                  No unassigned geofences
+                  No geofences found
                 </Typography>
                 <Typography variant="body2">
-                  Sync from Wialon or adjust your search to find geofences ready to link.
+                  Sync from Wialon or adjust your search to find geofences.
                 </Typography>
               </Alert>
             )}
@@ -597,7 +615,14 @@ const BranchGeofencesPage = ({ userInfo }) => {
                 <Table stickyHeader size="small">
                   <TableHead>
                     <TableRow>
-                      <TableCell sx={{ fontWeight: 700, width: 48 }}>#</TableCell>
+                      <SortableHeader
+                        column="rowNum"
+                        label="#"
+                        orderBy={geofenceOrderBy}
+                        order={geofenceOrder}
+                        onSort={handleGeofenceSort}
+                        sx={{ width: 48 }}
+                      />
                       <SortableHeader
                         column="name"
                         label="Geofence"
@@ -627,9 +652,23 @@ const BranchGeofencesPage = ({ userInfo }) => {
                         onSort={handleGeofenceSort}
                         sx={{ width: 100 }}
                       />
-                      <TableCell sx={{ fontWeight: 700, width: 150 }} align="right">
-                        Action
-                      </TableCell>
+                      <SortableHeader
+                        column="assignment"
+                        label="Branch Link"
+                        orderBy={geofenceOrderBy}
+                        order={geofenceOrder}
+                        onSort={handleGeofenceSort}
+                        sx={{ width: 130 }}
+                      />
+                      <SortableHeader
+                        column="action"
+                        label="Action"
+                        orderBy={geofenceOrderBy}
+                        order={geofenceOrder}
+                        onSort={handleGeofenceSort}
+                        sx={{ width: 150 }}
+                        align="right"
+                      />
                     </TableRow>
                   </TableHead>
                   <TableBody>
@@ -645,29 +684,44 @@ const BranchGeofencesPage = ({ userInfo }) => {
                         </TableCell>
                         <TableCell>{row.description || '—'}</TableCell>
                         <TableCell>{row.id ?? '—'}</TableCell>
-                        <TableCell align="right">
-                          <Button
+                        <TableCell>
+                          <Chip
+                            label={row.isUnassigned ? 'Unassigned' : 'Assigned'}
                             size="small"
-                            variant="contained"
-                            startIcon={
-                              isCreating ? (
-                                <CircularProgress size={14} color="inherit" />
-                              ) : (
-                                <AddBusinessOutlinedIcon sx={{ fontSize: 16 }} />
-                              )
-                            }
-                            disabled={Boolean(creatingGeofenceId)}
-                            onClick={() => handleCreateBranchFromGeofence(row)}
-                            sx={{
-                              backgroundColor: tenantColors.primary,
-                              '&:hover': {
-                                backgroundColor:
-                                  tenantColors.primaryDark || tenantColors.primary,
-                              },
-                            }}
-                          >
-                            {isCreating ? 'Creating…' : 'Create Branch'}
-                          </Button>
+                            color={row.isUnassigned ? 'warning' : 'success'}
+                            variant="outlined"
+                            sx={{ height: 22, fontSize: '0.7rem' }}
+                          />
+                        </TableCell>
+                        <TableCell align="right">
+                          {row.isUnassigned ? (
+                            <Button
+                              size="small"
+                              variant="contained"
+                              startIcon={
+                                isCreating ? (
+                                  <CircularProgress size={14} color="inherit" />
+                                ) : (
+                                  <AddBusinessOutlinedIcon sx={{ fontSize: 16 }} />
+                                )
+                              }
+                              disabled={Boolean(creatingGeofenceId)}
+                              onClick={() => handleCreateBranchFromGeofence(row)}
+                              sx={{
+                                backgroundColor: tenantColors.primary,
+                                '&:hover': {
+                                  backgroundColor:
+                                    tenantColors.primaryDark || tenantColors.primary,
+                                },
+                              }}
+                            >
+                              {isCreating ? 'Creating…' : 'Create Branch'}
+                            </Button>
+                          ) : (
+                            <Typography variant="body2" color="text.secondary">
+                              —
+                            </Typography>
+                          )}
                         </TableCell>
                       </TableRow>
                       );
