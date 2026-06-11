@@ -217,6 +217,14 @@ export const createBranchFromGeofence = async (customerId, geofence) => {
   return response.data;
 };
 
+export const createGeofenceByCustomerId = async (customerId, geofenceData) => {
+  const response = await adminApiClient.post(
+    `/geo-fences/create/${customerId}`,
+    geofenceData
+  );
+  return response.data;
+};
+
 export const fetchCustomers = async (params = {}) => {
   const response = await adminApiClient.get('/customers', {
     params: {

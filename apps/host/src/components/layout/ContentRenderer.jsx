@@ -16,7 +16,7 @@ import BranchGeofencesPage from '../pages/BranchGeofencesPage';
 import SettingsPage from '../pages/SettingsPage';
 import ProfilePage from '../pages/ProfilePage';
 import SetupPage from '../pages/SetupPage';
-import ParameterPage from '../pages/ParameterPage';
+import SetupParametersPage from '../pages/setup-parameters/SetupParametersPage';
 import AdminCreateUser from '../users/AdminCreateUser';
 import UsersPage from '../users/UsersPage';
 import TenantPage from '../tenants/TenantPage';
@@ -877,7 +877,7 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
       //     </Suspense>
       //   );
       case 'Parameters':
-        return <ParameterPage userInfo={userInfo} />;
+        return <SetupParametersPage userInfo={userInfo} />;
       default:
         return <Dashboard userInfo={userInfo} />;
     }

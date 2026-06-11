@@ -49,6 +49,7 @@ const GoogleMapGeofenceDrawer = ({
   const drawingManagerRef = useRef(null);
   const currentPolygonRef = useRef(null);
   const searchMarkerRef = useRef(null);
+  const searchBoxRef = useRef(null);
   const mapInitializedRef = useRef(false);
   const [map, setMap] = useState(null);
   const [drawingManager, setDrawingManager] = useState(null);
@@ -226,59 +227,6 @@ const GoogleMapGeofenceDrawer = ({
       setDrawingManager(drawingManagerInstance);
       triggerMapResize(mapInstance);
 
-      // Initialize Places SearchBox for location search
-      if (window.google?.maps?.places && searchInputRef.current) {
-        const searchBox = new window.google.maps.places.SearchBox(searchInputRef.current);
-        mapInstance.addListener('bounds_changed', () => {
-          const bounds = mapInstance.getBounds();
-          if (bounds) {
-            searchBox.setBounds(bounds);
-          }
-        });
-        searchBox.addListener('places_changed', () => {
-          const places = searchBox.getPlaces();
-          if (!places || places.length === 0) return;
-
-          if (searchMarkerRef.current) {
-            searchMarkerRef.current.setMap(null);
-          }
-
-          const bounds = new window.google.maps.LatLngBounds();
-          let firstLocation = null;
-
-          places.forEach((place) => {
-            if (!place.geometry || (!place.geometry.location && !place.geometry.viewport)) {
-              return;
-            }
-
-            if (!firstLocation && place.geometry.location) {
-              firstLocation = place.geometry.location;
-            }
-
-            if (place.geometry.viewport) {
-              bounds.union(place.geometry.viewport);
-            } else if (place.geometry.location) {
-              bounds.extend(place.geometry.location);
-            }
-          });
-
-          if (firstLocation) {
-            const marker = new window.google.maps.Marker({
-              position: firstLocation,
-              map: mapInstance,
-              title: places[0].name || 'Search Result',
-              animation: window.google.maps.Animation.DROP,
-            });
-            searchMarkerRef.current = marker;
-            setSearchMarker(marker);
-          }
-
-          if (!bounds.isEmpty()) {
-            mapInstance.fitBounds(bounds);
-          }
-        });
-      }
-
       drawingManagerInstance.addListener('polygoncomplete', (polygon) => {
         if (currentPolygonRef.current) {
           currentPolygonRef.current.setMap(null);
@@ -359,6 +307,96 @@ const GoogleMapGeofenceDrawer = ({
       triggerMapResize(mapInstanceRef.current);
     }
   }, [isActive, triggerMapResize]);
+
+  useEffect(() => {
+    if (!map || !isActive) {
+      return undefined;
+    }
+
+    const bindSearchBox = () => {
+      const mapInstance = mapInstanceRef.current;
+      const inputEl = searchInputRef.current;
+
+      if (!mapInstance || !inputEl || !window.google?.maps?.places || searchBoxRef.current) {
+        return false;
+      }
+
+      const searchBox = new window.google.maps.places.SearchBox(inputEl);
+      searchBoxRef.current = searchBox;
+
+      const boundsListener = mapInstance.addListener('bounds_changed', () => {
+        const bounds = mapInstance.getBounds();
+        if (bounds) {
+          searchBox.setBounds(bounds);
+        }
+      });
+
+      const placesListener = searchBox.addListener('places_changed', () => {
+        const places = searchBox.getPlaces();
+        if (!places || places.length === 0) return;
+
+        if (searchMarkerRef.current) {
+          searchMarkerRef.current.setMap(null);
+        }
+
+        const bounds = new window.google.maps.LatLngBounds();
+        let firstLocation = null;
+
+        places.forEach((place) => {
+          if (!place.geometry || (!place.geometry.location && !place.geometry.viewport)) {
+            return;
+          }
+
+          if (!firstLocation && place.geometry.location) {
+            firstLocation = place.geometry.location;
+          }
+
+          if (place.geometry.viewport) {
+            bounds.union(place.geometry.viewport);
+          } else if (place.geometry.location) {
+            bounds.extend(place.geometry.location);
+          }
+        });
+
+        if (firstLocation) {
+          const marker = new window.google.maps.Marker({
+            position: firstLocation,
+            map: mapInstance,
+            title: places[0].name || 'Search Result',
+            animation: window.google.maps.Animation.DROP,
+          });
+          searchMarkerRef.current = marker;
+          setSearchMarker(marker);
+        }
+
+        if (!bounds.isEmpty()) {
+          mapInstance.fitBounds(bounds);
+        }
+      });
+
+      return () => {
+        window.google.maps.event.removeListener(boundsListener);
+        window.google.maps.event.removeListener(placesListener);
+        searchBoxRef.current = null;
+      };
+    };
+
+    let cleanup = bindSearchBox();
+    const retryTimer = cleanup
+      ? null
+      : window.setTimeout(() => {
+          cleanup = bindSearchBox();
+        }, 250);
+
+    return () => {
+      if (retryTimer) {
+        window.clearTimeout(retryTimer);
+      }
+      if (typeof cleanup === 'function') {
+        cleanup();
+      }
+    };
+  }, [map, isActive]);
 
   // Load initial geofence effect - separate from map initialization
   useEffect(() => {

@@ -24,12 +24,14 @@ import {
 import RefreshIcon from '@mui/icons-material/Refresh';
 import SyncIcon from '@mui/icons-material/Sync';
 import AddBusinessOutlinedIcon from '@mui/icons-material/AddBusinessOutlined';
+import AddLocationAltOutlinedIcon from '@mui/icons-material/AddLocationAltOutlined';
 import GpsFixedOutlinedIcon from '@mui/icons-material/GpsFixedOutlined';
 import WarningAmberRoundedIcon from '@mui/icons-material/WarningAmberRounded';
 import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline';
 import MapOutlinedIcon from '@mui/icons-material/MapOutlined';
-import { GenericSearch, PageLoader, SnackbarComponentMUI, getTenantColors } from '@tms/shared';
+import { GenericSearch, PageLoader, SnackbarComponentMUI, ModalView, getTenantColors } from '@tms/shared';
 import MainContent from '../main_content/MainContent';
+import GeofenceDrawer from '../geofences/GeofenceDrawer';
 import {
   fetchAllBranchLocations,
   fetchCustomers,
@@ -97,6 +99,7 @@ const BranchGeofencesPage = ({ userInfo }) => {
   const [order, setOrder] = useState('asc');
   const [geofenceOrderBy, setGeofenceOrderBy] = useState('name');
   const [geofenceOrder, setGeofenceOrder] = useState('asc');
+  const [showGeofenceModal, setShowGeofenceModal] = useState(false);
 
   useEffect(() => {
     const loadCustomers = async () => {
@@ -372,8 +375,28 @@ const BranchGeofencesPage = ({ userInfo }) => {
     }
   };
 
-  const openBranches = () => {
-    window.setActiveTab?.('Branches');
+  const handleGeofenceCreated = async () => {
+    setShowGeofenceModal(false);
+    setSnackbar({
+      open: true,
+      message: 'Geofence created successfully.',
+      severity: 'success',
+    });
+    if (selectedCustomerId) {
+      await loadGeofences(selectedCustomerId);
+    }
+  };
+
+  const handleOpenNewGeofence = () => {
+    if (!selectedCustomerId) {
+      setSnackbar({
+        open: true,
+        message: 'Please select a customer first.',
+        severity: 'warning',
+      });
+      return;
+    }
+    setShowGeofenceModal(true);
   };
 
   if (loading && !refreshing) {
@@ -471,7 +494,9 @@ const BranchGeofencesPage = ({ userInfo }) => {
             <Button
               variant="contained"
               size="small"
-              onClick={openBranches}
+              startIcon={<AddLocationAltOutlinedIcon />}
+              onClick={handleOpenNewGeofence}
+              disabled={!selectedCustomerId}
               sx={{
                 backgroundColor: tenantColors.primary,
                 '&:hover': {
@@ -479,7 +504,7 @@ const BranchGeofencesPage = ({ userInfo }) => {
                 },
               }}
             >
-              Open Branches
+              New Geofence
             </Button>
           </Box>
         </Paper>
@@ -842,6 +867,28 @@ const BranchGeofencesPage = ({ userInfo }) => {
           </Box>
         </Paper>
       </Box>
+
+      <ModalView
+        open={showGeofenceModal}
+        onClose={() => setShowGeofenceModal(false)}
+        maxWidth="lg"
+        title="Add New Geofence"
+        hideActions
+        contentSx={{ p: 2, minHeight: 520 }}
+      >
+        {showGeofenceModal && (
+          <GeofenceDrawer
+            customerId={selectedCustomerId}
+            existingGeofences={geofences.map((geofence) => ({
+              ...geofence,
+              geofenceType: geofence.type,
+              geofencePoints: geofence.points,
+            }))}
+            isActive={showGeofenceModal}
+            onGeofenceCreated={handleGeofenceCreated}
+          />
+        )}
+      </ModalView>
 
       <SnackbarComponentMUI
         open={snackbar.open}

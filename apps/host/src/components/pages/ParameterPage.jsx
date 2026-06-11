@@ -37,7 +37,7 @@ import { useTranslation } from 'react-i18next';
 import ParameterTable from './ParameterTable';
 import ParameterCard from './ParameterCard';
 
-const ParameterPage = () => {
+const ParameterPage = ({ embedded = false }) => {
   const [allParameters, setAllParameters] = useState([]);
   const [categories, setCategories] = useState([]);
   const [totalItems, setTotalItems] = useState(0);
@@ -297,13 +297,14 @@ const ParameterPage = () => {
   return (
     <Box
       sx={{
-        height: '84vh',
+        height: embedded ? 'auto' : '84vh',
         display: 'flex',
         flexDirection: 'column',
         gap: '16px',
       }}
     >
       {/* Header Section */}
+      {!embedded && (
       <Box
         sx={{
           backgroundColor: '#fff',
@@ -375,6 +376,25 @@ const ParameterPage = () => {
           </ToggleButtonGroup>
         </Box>
       </Box>
+      )}
+
+      {embedded && (
+        <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1, flexWrap: 'wrap' }}>
+          <GenericSearch
+            onSearch={handleSearch}
+            placeholder="Search parameters..."
+            isMobile={isMobile}
+            value={searchQuery}
+          />
+          <SplitButton
+            label="Parameter"
+            onLabelClick={() => handleOpenDialog()}
+            showDropdown={true}
+            onImport={handleOpenCategoryDialog}
+            importLabel="Add Module"
+          />
+        </Box>
+      )}
 
       {/* Content Section */}
       <Box sx={{ flex: 1, overflow: 'auto' }}>
