@@ -7,9 +7,11 @@ const StatusIndicators = ({
   handleStatusClick,
   statusColors = null, // Optional: object mapping status keys to { backgroundColor, color }
   statusKeyMap = null, // Optional: object mapping display names to status keys
+  row = false,
 }) => {
   const theme = useTheme();
   const isSmallScreen = useMediaQuery(theme.breakpoints.down('md')); // For screens smaller than 'md'
+  const useRowLayout = row || !isSmallScreen;
 
   // Helper function to get status colors
   const getStatusColors = (status, statusKey, isSelected) => {
@@ -45,9 +47,10 @@ const StatusIndicators = ({
   return (
     <Box
       display="flex"
-      flexDirection={isSmallScreen ? 'column' : 'row'}
+      flexDirection={useRowLayout ? 'row' : 'column'}
+      flexWrap={useRowLayout ? 'wrap' : 'nowrap'}
       gap="8px"
-      width={isSmallScreen ? '50%' : 'auto'}
+      width={useRowLayout ? 'auto' : '50%'}
     >
       {statuses.map(({ status, count, statusKey }, index) => {
         const isSelected = selectedStatus === status;

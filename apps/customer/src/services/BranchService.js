@@ -1,4 +1,5 @@
 import { adminApiClient, createPaginationParams, getPaginatedContent } from "@tms/shared";
+import { syncGeofencesFromWialon } from './GeofenceService';
 
 
 
@@ -21,6 +22,11 @@ export const getBranchesByCustomerId = async (customerId, params = {}) => {
         } else if (params.status && params.status !== 'All') {
             // Backward compatibility: map legacy 'status' to 'statusSearch'
             queryParams.statusSearch = params.status;
+        }
+
+        // Geofence filter — e.g. geofence,false | geofence,true
+        if (params.geofenceSearch) {
+            queryParams.geofenceSearch = params.geofenceSearch;
         }
 
         const response = await adminApiClient.get(`/branch-location/by-customer/${customerId}`, { params: queryParams });
@@ -100,16 +106,7 @@ export const deleteBranchLocation = async (id) => {
 
 
 export const syncBranchesWithWialon = async (customerId) => {
-    try {
-        const response = await adminApiClient.get(`/branch-location/create-from-wialon`, {
-            params: { customerId }
-        });
-        
-        return response.data;
-    } catch (error) {
-        console.error('Error syncing branches with Wialon:', error);
-        throw error;
-    }
+    return syncGeofencesFromWialon(customerId);
 };
 
 export const createBulkBranches = async (customerId, branchesData) => {
