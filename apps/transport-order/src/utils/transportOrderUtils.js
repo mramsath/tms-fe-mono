@@ -11,8 +11,9 @@ export const getCategoryIdByName = (categoryName, masterData) => {
   if (!categoryName || !masterData) return null;
   const category = masterData.find(
     (cat) =>
+      cat?.categoryName &&
       cat.categoryName.toLowerCase().trim() ===
-      categoryName.toLowerCase().trim()
+        categoryName.toLowerCase().trim()
   );
   return category ? category.categoryId : null;
 };
@@ -36,7 +37,7 @@ export const getUomIdByName = (uomName, productName, masterData) => {
 
   const getFirstUomId = (product) => {
     const uomData = Array.isArray(product?.uomData) ? product.uomData : [];
-    const firstUom = uomData.find((u) => u != null);
+    const firstUom = uomData.find((u) => u != null && u.id != null && u.id !== '');
     return firstUom?.id ?? null;
   };
 
@@ -79,25 +80,28 @@ export const getUomIdByName = (uomName, productName, masterData) => {
   for (const category of masterData) {
     const products = category?.productLiteDTOS || [];
     for (const product of products) {
+      if (!product) continue;
       const uomData = Array.isArray(product.uomData) ? product.uomData : [];
       const uom = uomData.find(
         (u) =>
           u?.uomName &&
           String(u.uomName).trim().toLowerCase() === targetName
       );
-      if (uom) return uom.id;
+      if (uom?.id != null && uom.id !== '') return uom.id;
     }
   }
   return null;
 };
 
 export const getBranchIdByName = (branchName, branchData) => {
-  if (!branchName || !branchData) return null;
+  if (!branchName || !branchData || !Array.isArray(branchData)) return null;
+  const normalizedName = String(branchName).trim().toLowerCase();
   const branch = branchData.find(
-    (branch) =>
-      branch.branchName.toLowerCase().trim() === branchName.toLowerCase().trim()
+    (entry) =>
+      entry?.branchName &&
+      String(entry.branchName).trim().toLowerCase() === normalizedName
   );
-  return branch ? branch.id : null;
+  return branch?.id ?? branch?.branchId ?? null;
 };
 
 export const formatBranchNameForDisplay = (branchName) => {
@@ -127,35 +131,45 @@ export const extractCategoriesFromMasterData = (masterData) => {
 
 export const extractAllProductsFromMasterData = (masterData) => {
   if (!masterData || !Array.isArray(masterData)) return [];
-  return masterData.flatMap((cat) =>
-    cat.productLiteDTOS.map((prod) => ({
-      id: prod.id,
-      name: prod.name,
-      categoryId: cat.categoryId,
-      uomData: prod.uomData.map((uom) => ({
-        id: uom.id,
-        uomCode: uom.uomCode,
-        uomName: uom.uomName,
-      })),
-    }))
-  );
+  return masterData.flatMap((cat) => {
+    const products = cat?.productLiteDTOS || [];
+    return products
+      .filter((prod) => prod?.id != null)
+      .map((prod) => ({
+        id: prod.id,
+        name: prod.name,
+        categoryId: cat?.categoryId,
+        uomData: (Array.isArray(prod.uomData) ? prod.uomData : [])
+          .filter((uom) => uom?.id != null)
+          .map((uom) => ({
+            id: uom.id,
+            uomCode: uom.uomCode,
+            uomName: uom.uomName,
+          })),
+      }));
+  });
 };
 
 export const extractProductsByCategory = (categoryId, masterData) => {
   if (!categoryId || !masterData) return [];
-  const category = masterData.find((cat) => cat.categoryId === categoryId);
+  const category = masterData.find((cat) => cat?.categoryId === categoryId);
   if (!category) return [];
 
-  return category.productLiteDTOS.map((prod) => ({
-    id: prod.id,
-    name: prod.name,
-    categoryId: category.categoryId,
-    uomData: prod.uomData.map((uom) => ({
-      id: uom.id,
-      uomCode: uom.uomCode,
-      uomName: uom.uomName,
-    })),
-  }));
+  const products = category.productLiteDTOS || [];
+  return products
+    .filter((prod) => prod?.id != null)
+    .map((prod) => ({
+      id: prod.id,
+      name: prod.name,
+      categoryId: category.categoryId,
+      uomData: (Array.isArray(prod.uomData) ? prod.uomData : [])
+        .filter((uom) => uom?.id != null)
+        .map((uom) => ({
+          id: uom.id,
+          uomCode: uom.uomCode,
+          uomName: uom.uomName,
+        })),
+    }));
 };
 
 export const extractPackageTypesFromPackageData = (packageData) => {
