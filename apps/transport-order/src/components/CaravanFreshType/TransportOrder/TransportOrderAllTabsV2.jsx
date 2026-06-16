@@ -1726,8 +1726,10 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
 
     const normalizedERP = erpBranchName.toLowerCase();
 
-    const match = branchData.find((b) =>
-      normalizedERP.includes(b.branchName.toLowerCase())
+    const match = branchData.find(
+      (b) =>
+        b?.branchName &&
+        normalizedERP.includes(String(b.branchName).toLowerCase())
     );
 
     return match?.id || null;

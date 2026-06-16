@@ -19,7 +19,9 @@ export const getFirstUomIdForProduct = (productName, masterData) => {
     );
     if (product) {
       const uomData = Array.isArray(product.uomData) ? product.uomData : [];
-      const firstUom = uomData.find((u) => u != null);
+      const firstUom = uomData.find(
+        (u) => u != null && u.id != null && u.id !== ''
+      );
       return firstUom?.id ?? null;
     }
   }
@@ -149,130 +151,130 @@ export const planPackingFromImportedRows = (
   });
 
   validRows.forEach((row) => {
-    const resolvedDeliveryDate =
-      row.deliveryDateFrom || row.deliveryDate || row.earliestDeliveryDate || '';
-    const orderKey = `${row.branchName || ''}_${resolvedDeliveryDate}`;
+    try {
+      const resolvedDeliveryDate =
+        row.deliveryDateFrom || row.deliveryDate || row.earliestDeliveryDate || '';
+      const orderKey = `${row.branchName || ''}_${resolvedDeliveryDate}`;
 
-    const productId = getProductIdByName(row.productName, masterData);
-    const uomId =
-      getUomIdByName(row.uomName, row.productName, masterData) ||
-      getFirstUomIdForProduct(row.productName, masterData);
-    if (!productId || !uomId) return;
+      const productId = getProductIdByName(row.productName, masterData);
+      const uomId =
+        getUomIdByName(row.uomName, row.productName, masterData) ||
+        getFirstUomIdForProduct(row.productName, masterData);
+      if (!productId || !uomId) return;
 
-    const totalQty = Math.max(0, Number(row.totalItemQty) || 0);
-    if (totalQty === 0) return;
-    // console.log({ productId, productPackageDefinitions });
+      const totalQty = Math.max(0, Number(row.totalItemQty) || 0);
+      if (totalQty === 0) return;
 
-    const product = productPackageDefinitions.find(
-      (p) =>
-        String(p.name || '')
+      const product = productPackageDefinitions.find(
+        (p) =>
+          String(p.name || '')
+            .trim()
+            .toLowerCase() ===
+          String(row.productName || '')
+            .trim()
+            .toLowerCase()
+      );
+      const packageId = product?.packageTypeId;
+      const pkgDef =
+        packageId != null
+          ? getPackageDefById(packageId, packageDefinitions)
+          : null;
+
+      const attrColor = getColorFromAttributes(
+        product?.packageTypeDTO?.attributes
+      );
+
+      const color = attrColor || getPackageColor(pkgDef, product);
+      const packageType = pkgDef?.type ?? DEFAULT_VALUES.PACKAGE_TYPE;
+      const primaryUom = product?.uomData?.find((u) => u?.uomCode === 'CRATE');
+
+      const qtyPerPackage = Math.max(1, Number(primaryUom?.factor) || 1);
+
+      if (!orderGroups[orderKey]) {
+        const branchId = getBranchIdByName(row.branchName, branchData);
+        const normalizedShift = (
+          row.routeScheduleTime ||
+          row.shiftName ||
+          ''
+        )
+          .toString()
           .trim()
-          .toLowerCase() ===
-        String(row.productName || '')
-          .trim()
-          .toLowerCase()
-    );
-    const packageId = product?.packageTypeId;
-    const pkgDef =
-      packageId != null
-        ? getPackageDefById(packageId, packageDefinitions)
-        : null;
+          .toUpperCase();
+        const normalizedPriority =
+          typeof row.priority === 'string'
+            ? row.priority.trim().toUpperCase()
+            : undefined;
+        const allowedPriorities = ['LOW', 'MEDIUM', 'HIGH'];
 
-    const attrColor = getColorFromAttributes(
-      product?.packageTypeDTO?.attributes
-    );
+        orderGroups[orderKey] = {
+          customerId: defaultCustomerId || DEFAULT_VALUES.CUSTOMER_ID,
+          branchId,
+          orderName: `Order from ${row.branchName || 'Unknown Branch'}`,
+          orderDate: new Date().toISOString(),
+          orderDateTime: row.orderDateTime || new Date().toISOString(),
+          pickupLocationId: 0,
+          deliveryLocationId: branchId,
+          routeScheduleTime: normalizedShift || null,
+          priority: allowedPriorities.includes(normalizedPriority)
+            ? normalizedPriority
+            : DEFAULT_VALUES.PRIORITY,
+          orderStatus: 'PENDING',
+          earliestDeliveryDate:
+            row.deliveryDateFrom ||
+            row.deliveryDate ||
+            row.earliestDeliveryDate ||
+            new Date().toISOString(),
+          ...(row.deliveryDateTo || row.latestDeliveryDate
+            ? { latestDeliveryDate: row.deliveryDateTo || row.latestDeliveryDate }
+            : {}),
+        };
+        displayByOrder[orderKey] = {
+          orderKey,
+          branchName: row.branchName || 'Unknown Branch',
+          deliveryDateFrom: resolvedDeliveryDate,
+          branchId: orderGroups[orderKey].branchId,
+          byTypeKey: {},
+        };
+      }
 
-    const color = attrColor || getPackageColor(pkgDef, product);
-    // const color = getPackageColor(pkgDef, product);
-    const packageType = pkgDef?.type ?? DEFAULT_VALUES.PACKAGE_TYPE;
-    // const qtyPerPackage = productDef?.quantityPerPackage ?? 1;
-    const primaryUom = product?.uomData?.find((u) => u.uomCode === 'CRATE');
+      const typeKey = `${
+        pkgDef?.packageTypeId ?? pkgDef?.id ?? packageType
+      }_${color}`;
+      const orderDisplay = displayByOrder[orderKey];
+      if (!orderDisplay.byTypeKey[typeKey]) {
+        orderDisplay.byTypeKey[typeKey] = {
+          packageTypeId: pkgDef?.packageTypeId ?? pkgDef?.id,
+          type: packageType,
+          colorCode: colorNameToHex(color),
+          color,
+          displayName: `${pkgDef?.name ?? packageType} (${color})`,
+          containers: [[]],
+          totalContainers: 0,
+        };
+      }
 
-    const qtyPerPackage = Math.max(1, Number(primaryUom?.factor) || 1);
+      const group = orderDisplay.byTypeKey[typeKey];
+      const containerItems = group.containers[0];
 
-    const fullContainers = Math.floor(totalQty / qtyPerPackage);
-    const remainder = totalQty % qtyPerPackage;
-
-    if (!orderGroups[orderKey]) {
-      const branchId = getBranchIdByName(row.branchName, branchData);
-      const normalizedShift = (
-        row.routeScheduleTime ||
-        row.shiftName ||
-        ''
-      )
-        .toString()
-        .trim()
-        .toUpperCase();
-      const normalizedPriority =
-        typeof row.priority === 'string'
-          ? row.priority.trim().toUpperCase()
-          : undefined;
-      const allowedPriorities = ['LOW', 'MEDIUM', 'HIGH'];
-
-      orderGroups[orderKey] = {
-        customerId: defaultCustomerId || DEFAULT_VALUES.CUSTOMER_ID,
-        branchId,
-        orderName: `Order from ${row.branchName || 'Unknown Branch'}`,
-        orderDate: new Date().toISOString(),
-        orderDateTime: row.orderDateTime || new Date().toISOString(),
-        pickupLocationId: 0,
-        deliveryLocationId: branchId,
-        routeScheduleTime: normalizedShift || null,
-        priority: allowedPriorities.includes(normalizedPriority)
-          ? normalizedPriority
-          : DEFAULT_VALUES.PRIORITY,
-        orderStatus: 'PENDING',
-        earliestDeliveryDate:
-          row.deliveryDateFrom ||
-          row.deliveryDate ||
-          row.earliestDeliveryDate ||
-          new Date().toISOString(),
-        ...(row.deliveryDateTo || row.latestDeliveryDate
-          ? { latestDeliveryDate: row.deliveryDateTo || row.latestDeliveryDate }
-          : {}),
-        // packageCreateDTOS: [],
-      };
-      displayByOrder[orderKey] = {
-        orderKey,
-        branchName: row.branchName || 'Unknown Branch',
-        deliveryDateFrom: resolvedDeliveryDate,
-        branchId: orderGroups[orderKey].branchId,
-        byTypeKey: {},
-      };
+      let itemEntry = containerItems.find(
+        (i) => i.productName === row.productName
+      );
+      if (!itemEntry) {
+        itemEntry = {
+          productName: row.productName,
+          quantity: 0,
+          qtyPerPackage: qtyPerPackage,
+        };
+        containerItems.push(itemEntry);
+      }
+      itemEntry.quantity += totalQty;
+    } catch (error) {
+      console.warn(
+        'Skipping row during packing plan:',
+        row?.productName || row?.branchName,
+        error
+      );
     }
-
-    const typeKey = `${
-      pkgDef?.packageTypeId ?? pkgDef?.id ?? packageType
-    }_${color}`;
-    const orderDisplay = displayByOrder[orderKey];
-    if (!orderDisplay.byTypeKey[typeKey]) {
-      orderDisplay.byTypeKey[typeKey] = {
-        packageTypeId: pkgDef?.packageTypeId ?? pkgDef?.id,
-        type: packageType,
-        colorCode: colorNameToHex(color),
-        color,
-        displayName: `${pkgDef?.name ?? packageType} (${color})`,
-        containers: [[]], // Initialize with one empty container for all items
-        totalContainers: 0,
-      };
-    }
-
-    const group = orderDisplay.byTypeKey[typeKey];
-    const containerItems = group.containers[0];
-    
-    // Find or create item entry in consolidated container
-    let itemEntry = containerItems.find(
-      (i) => i.productName === row.productName
-    );
-    if (!itemEntry) {
-      itemEntry = { 
-        productName: row.productName, 
-        quantity: 0,
-        qtyPerPackage: qtyPerPackage // Store factor for recalculation
-      };
-      containerItems.push(itemEntry);
-    }
-    itemEntry.quantity += totalQty;
   });
 
   // Second pass: Calculate totalContainers for each group after aggregation
