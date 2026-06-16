@@ -303,7 +303,7 @@ export const getMenuItems = (t, setActiveMenuItem, userInfo = {}) => {
           route: 'routes',
         },
         {
-          text: t('menu.parameters', 'Parameters'),
+          text: t('menu.parameters', 'Setup Parameters'),
           icon: <SettingsOutlinedIcon />,
           onClick: () => setActiveMenuItem('Parameters'),
           route: 'parameters',

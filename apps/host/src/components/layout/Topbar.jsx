@@ -266,6 +266,7 @@ const Topbar = ({ activeTab, user, logoutItem, isMobile, userInfo }) => {
             sx={{ fontSize: '24px', color: tenantColors.primary }}
           />
         );
+      case 'Wialon Geofences':
       case 'Branch Geofences':
       case 'branch-geofences':
         return (

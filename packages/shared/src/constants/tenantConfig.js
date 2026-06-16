@@ -35,6 +35,8 @@ const ALL_ROUTES = [
   'unassigned branches',
   'branch-geofences',
   'branch geofences',
+  'wialon-geofences',
+  'wialon geofences',
   'unassigned-vehicles',
   'unassigned vehicles',
   'unassigned-drivers',
@@ -234,6 +236,7 @@ const MENU_ROUTE_ALIASES = {
   'unassigned branches': 'unassigned-branches',
   'unassigned to routes': 'unassigned-branches',
   'branch geofences': 'branch-geofences',
+  'wialon geofences': 'branch-geofences',
   'branches without geofence': 'branch-geofences',
   'all vehicles': 'vehicles',
   'unassigned vehicles': 'unassigned-vehicles',
@@ -267,7 +270,7 @@ export const getMenuTabDisplayLabel = (activeItem) => {
   const route = resolveMenuRouteKey(activeItem);
   const labels = {
     'unassigned-branches': 'Unassigned to Routes',
-    'branch-geofences': 'Branch Geofences',
+    'branch-geofences': 'Wialon Geofences',
     'unassigned-vehicles': 'Vehicle Allocations',
     'unassigned-drivers': 'Driver Allocation',
   };

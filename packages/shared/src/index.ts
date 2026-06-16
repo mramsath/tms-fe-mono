@@ -124,6 +124,34 @@ export {
 };
 
 export { default as GoogleMapGeofenceDrawer } from './components/Generic/GoogleMap/GoogleMapGeofenceDrawer.jsx';
+export { default as OpenStreetMapGeofenceDrawer } from './components/Generic/OpenStreetMap/OpenStreetMapGeofenceDrawer.jsx';
+
+export {
+  SETUP_PARAM_KEYS,
+  SETUP_PARAM_DEFAULTS,
+  SETUP_PARAMETER_SECTIONS,
+  MAP_PROVIDER_OPTIONS,
+  getSetupParameterDefault,
+  findSetupParameterDefinition,
+  getVisibleSectionParameters,
+} from './constants/setupParameterDefinitions.js';
+
+export {
+  getTenantSetupParams,
+  getSetupParameterValue,
+  setSetupParameterValue,
+  setSetupParameterValues,
+  resetSetupParameterValues,
+  getActiveTenantId,
+  readSetupParameter,
+  SETUP_PARAMS_CHANGED_EVENT,
+} from './utils/setupParameterStore.js';
+
+export { default as useSetupParameter } from './hooks/useSetupParameter.js';
+
+export { default as useGoogleMapsEnabled } from './hooks/useGoogleMapsEnabled.js';
+
+export { searchNominatimLocations } from './utils/nominatimSearch.js';
 export { default as ProtectedRoute } from './components/ProtectedRoute';
 export * from './constants/tenantConfig';
 export { ThemeProviderWrapper, useTheme } from './contexts/ThemeContext.jsx';

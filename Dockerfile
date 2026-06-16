@@ -63,6 +63,7 @@ ARG BUILD_MODE=production
 RUN apk add --no-cache bash
 
 # Run setup scripts depending on BUILD_MODE
+ENV DOCKER_BUILD=1
 RUN if [ "$BUILD_MODE" = "production" ]; then \
       bash ./setup-production-env.sh; \
     elif [ "$BUILD_MODE" = "uat" ]; then \

@@ -13,14 +13,28 @@ import {
   MenuItem,
   ListItemIcon,
   ListItemText,
+  Paper,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  ToggleButton,
+  ToggleButtonGroup,
 } from '@mui/material';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import ExpandLessIcon from '@mui/icons-material/ExpandLess';
 import LocalShippingIcon from '@mui/icons-material/LocalShipping';
 import StorefrontIcon from '@mui/icons-material/Storefront';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
+import FormatListBulletedIcon from '@mui/icons-material/FormatListBulleted';
+import GridViewIcon from '@mui/icons-material/GridView';
+import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import DragIndicatorIcon from '@mui/icons-material/DragIndicator';
 import DriveFileMoveIcon from '@mui/icons-material/DriveFileMove';
+import Inventory2OutlinedIcon from '@mui/icons-material/Inventory2Outlined';
+import CategoryOutlinedIcon from '@mui/icons-material/CategoryOutlined';
 import { LoadingButton } from '@tms/shared';
 import ErpUploadProgressBanner from '../../common/ErpUploadProgressBanner';
 import {
@@ -51,19 +65,150 @@ const deepCloneBranchPlan = (branch) => ({
   })),
 });
 
+const getItemCrateCount = (item = {}) => {
+  const quantity = Number(item.quantity) || 0;
+  const qtyPerPackage = Math.max(1, Number(item.qtyPerPackage) || 1);
+  return Math.ceil(quantity / qtyPerPackage);
+};
+
+const getContainerCrateCount = (containerItems = []) =>
+  (containerItems || []).reduce(
+    (sum, item) => sum + getItemCrateCount(item),
+    0
+  );
+
+const getContainerItemQty = (containerItems = []) =>
+  (containerItems || []).reduce(
+    (sum, item) => sum + (Number(item.quantity) || 0),
+    0
+  );
+
+const getBranchPlanSummary = (branch = {}) => {
+  const packageTypes = branch.byPackageType || [];
+  const totalCrates = packageTypes.reduce(
+    (sum, group) =>
+      sum + (group.totalContainers || group.containers?.length || 0),
+    0
+  );
+  const totalItems = packageTypes.reduce(
+    (sum, group) =>
+      sum +
+      (group.containers || []).reduce(
+        (groupSum, container) => groupSum + getContainerItemQty(container),
+        0
+      ),
+    0
+  );
+
+  return { packageTypes, totalCrates, totalItems };
+};
+
+const formatBranchDeliveryDate = (value) => {
+  if (!value) return '—';
+  try {
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return String(value);
+    return date.toLocaleDateString(undefined, {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    });
+  } catch {
+    return String(value);
+  }
+};
+
+const BranchPackageBadges = ({ packageTypes = [], compact = false }) => (
+  <Box display="flex" flexWrap="wrap" gap={compact ? 0.5 : 0.75}>
+    {packageTypes.map((group) => {
+      const count = group.totalContainers || group.containers?.length || 0;
+      return (
+        <Box
+          key={String(group.packageTypeId ?? group.type)}
+          component="span"
+          sx={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            minWidth: compact ? 24 : 28,
+            height: compact ? 22 : 24,
+            px: compact ? 0.75 : 1,
+            borderRadius: '999px',
+            backgroundColor: `${group.colorCode}25`,
+            border: `1px solid ${group.colorCode}`,
+            color: group.colorCode,
+            fontSize: compact ? '0.7rem' : '0.75rem',
+            fontWeight: 700,
+          }}
+          title={`${group.displayName || group.type}: ${count}`}
+        >
+          {count}
+        </Box>
+      );
+    })}
+  </Box>
+);
+
+const PackingStatBadge = ({
+  icon: Icon,
+  value,
+  label,
+  color = '#1565C0',
+  compact = false,
+}) => (
+  <Box
+    sx={{
+      display: 'inline-flex',
+      alignItems: 'center',
+      gap: 0.4,
+      px: compact ? 0.6 : 0.75,
+      py: compact ? 0.15 : 0.25,
+      borderRadius: 1,
+      bgcolor: `${color}14`,
+      border: `1px solid ${color}35`,
+    }}
+  >
+    <Icon sx={{ fontSize: compact ? 12 : 14, color, flexShrink: 0 }} />
+    <Typography
+      component="span"
+      sx={{
+        fontSize: compact ? '0.68rem' : '0.75rem',
+        fontWeight: 700,
+        color,
+        lineHeight: 1,
+      }}
+    >
+      {value}
+    </Typography>
+    {!compact && (
+      <Typography
+        component="span"
+        sx={{
+          fontSize: '0.62rem',
+          fontWeight: 500,
+          color: 'text.secondary',
+          lineHeight: 1,
+        }}
+      >
+        {label}
+      </Typography>
+    )}
+  </Box>
+);
+
 function DraggablePackingItem({
   orderKey,
   packageTypeId,
   containerIdx,
   itemIdx,
   item,
-  colorCode,
+  colorCode = '#1565C0',
   onMoveToPackage,
   otherPackageTypes,
 }) {
-  console.log({ item });
-
   const id = `item-${orderKey}__${packageTypeId}__${containerIdx}__${itemIdx}`;
+  const crateCount = getItemCrateCount(item);
+  const qtyPerPackage = Math.max(1, Number(item.qtyPerPackage) || 1);
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id,
     data: { orderKey, packageTypeId, containerIdx, itemIdx, item },
@@ -76,14 +221,16 @@ function DraggablePackingItem({
       {...attributes}
       sx={{
         display: 'flex',
-        alignItems: 'center',
+        alignItems: 'flex-start',
         gap: 0.5,
-        py: 0.5,
+        py: 0.75,
         px: 1,
         mb: 0.5,
-        bgcolor: isDragging ? 'action.selected' : 'action.hover',
+        bgcolor: isDragging ? 'action.selected' : 'background.paper',
         borderRadius: 1,
-        opacity: isDragging ? 0.8 : 1,
+        border: '1px solid',
+        borderColor: isDragging ? `${colorCode}55` : 'divider',
+        opacity: isDragging ? 0.85 : 1,
       }}
     >
       <Box
@@ -93,14 +240,55 @@ function DraggablePackingItem({
           touchAction: 'none',
           display: 'flex',
           alignItems: 'center',
+          mt: 0.25,
         }}
         aria-label="Drag to move"
       >
         <DragIndicatorIcon sx={{ fontSize: 18, color: 'text.secondary' }} />
       </Box>
-      <Typography variant="body2" component="span" flex={1}>
-        {item.productName}: <strong>{item.quantity}</strong>
-      </Typography>
+      <Box sx={{ flex: 1, minWidth: 0 }}>
+        <Typography
+          variant="body2"
+          sx={{
+            fontWeight: 600,
+            fontSize: '0.8rem',
+            lineHeight: 1.25,
+            mb: 0.5,
+          }}
+        >
+          {item.productName}
+        </Typography>
+        <Box
+          sx={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            gap: 0.5,
+          }}
+        >
+          <PackingStatBadge
+            icon={CategoryOutlinedIcon}
+            value={item.quantity ?? 0}
+            label="items"
+            color="#1565C0"
+            compact
+          />
+          <PackingStatBadge
+            icon={Inventory2OutlinedIcon}
+            value={crateCount}
+            label="crates"
+            color={colorCode}
+            compact
+          />
+          <Typography
+            variant="caption"
+            color="text.secondary"
+            sx={{ fontSize: '0.65rem', ml: 0.25 }}
+          >
+            ({qtyPerPackage} per crate)
+          </Typography>
+        </Box>
+      </Box>
       <IconButton
         size="small"
         onClick={(e) => {
@@ -159,6 +347,7 @@ function DroppableContainer({
   children,
   colorCode,
   isOver,
+  containerItems = [],
 }) {
   const id = `drop-${orderKey}__${packageTypeId}__${containerIdx}`;
   const { setNodeRef, isOver: over } = useDroppable({
@@ -166,21 +355,71 @@ function DroppableContainer({
     data: { orderKey, packageTypeId, containerIdx },
   });
   const active = isOver ?? over;
+  const crateCount = getContainerCrateCount(containerItems);
+  const itemQty = getContainerItemQty(containerItems);
+  const hasItems = containerItems.length > 0;
 
   return (
     <Box
-      ref={setNodeRef}
       sx={{
-        py: 0.5,
-        px: 1,
-        mb: 0.5,
-        bgcolor: active ? `${colorCode}20` : 'action.hover',
-        borderRadius: 1,
-        border: active ? `2px dashed ${colorCode}` : '1px solid transparent',
-        minHeight: 28,
+        mb: 1,
+        borderRadius: 1.5,
+        border: '1px solid',
+        borderColor: active ? `${colorCode}55` : `${colorCode}30`,
+        bgcolor: active ? `${colorCode}12` : `${colorCode}06`,
+        overflow: 'hidden',
       }}
     >
-      {children}
+      {hasItems && (
+        <Box
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 1,
+            px: 1,
+            py: 0.5,
+            bgcolor: `${colorCode}14`,
+            borderBottom: '1px solid',
+            borderColor: `${colorCode}25`,
+          }}
+        >
+          <Typography
+            variant="caption"
+            sx={{ fontWeight: 700, color: colorCode, fontSize: '0.7rem' }}
+          >
+            Crate group {containerIdx + 1}
+          </Typography>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+            <PackingStatBadge
+              icon={CategoryOutlinedIcon}
+              value={itemQty}
+              label="items"
+              color="#1565C0"
+              compact
+            />
+            <PackingStatBadge
+              icon={Inventory2OutlinedIcon}
+              value={crateCount}
+              label="crates"
+              color={colorCode}
+              compact
+            />
+          </Box>
+        </Box>
+      )}
+      <Box
+        ref={setNodeRef}
+        sx={{
+          py: 0.5,
+          px: 0.75,
+          minHeight: hasItems ? 0 : 28,
+          border: active ? `2px dashed ${colorCode}` : 'none',
+          borderRadius: hasItems ? 0 : 1,
+        }}
+      >
+        {children}
+      </Box>
     </Box>
   );
 }
@@ -251,6 +490,7 @@ const PackingPlanningScreen = ({
   );
   const [loading, setLoading] = useState(true);
   const [expandedType, setExpandedType] = useState(null);
+  const [branchViewMode, setBranchViewMode] = useState('grid');
   const [selectedBranch, setSelectedBranch] = useState(null);
   const [editableByBranch, setEditableByBranch] = useState([]);
 
@@ -572,8 +812,8 @@ const PackingPlanningScreen = ({
           {selectedBranchPlan
             ? `${formatBranchNameForDisplay(
                 selectedBranchPlan.branchName
-              )} – Packing plan`
-            : 'Plan packing by branch'}
+              )} – Packaging plan`
+            : 'Packaging plan by branch'}
         </Typography>
         {!hideHeaderActions && (
           <Box display="flex" gap={1}>
@@ -654,6 +894,10 @@ const PackingPlanningScreen = ({
                 const isExpanded = expandedType === typeKey;
                 const packageCount =
                   group.totalContainers || group.containers?.length || 0;
+                const groupItemQty = (group.containers || []).reduce(
+                  (sum, container) => sum + getContainerItemQty(container),
+                  0
+                );
                 const otherPackageTypes = (
                   selectedBranchPlan.byPackageType || []
                 ).filter((g) => String(g.packageTypeId ?? g.type) !== typeKey);
@@ -694,17 +938,27 @@ const PackingPlanningScreen = ({
                           >
                             {group.displayName || group.type}
                           </Typography>
-                          <Typography
-                            component="span"
+                          <Box
                             sx={{
-                              fontSize: '1rem',
-                              fontWeight: 700,
-                              color: group.colorCode,
-                              lineHeight: 1.2,
+                              display: 'flex',
+                              flexWrap: 'wrap',
+                              alignItems: 'center',
+                              gap: 0.5,
                             }}
                           >
-                            {packageCount}
-                          </Typography>
+                            <PackingStatBadge
+                              icon={Inventory2OutlinedIcon}
+                              value={packageCount}
+                              label="crates"
+                              color={group.colorCode}
+                            />
+                            <PackingStatBadge
+                              icon={CategoryOutlinedIcon}
+                              value={groupItemQty}
+                              label="items"
+                              color="#1565C0"
+                            />
+                          </Box>
                         </Box>
                         <IconButton
                           size="small"
@@ -731,6 +985,7 @@ const PackingPlanningScreen = ({
                               packageTypeId={group.packageTypeId}
                               containerIdx={idx}
                               colorCode={group.colorCode ?? '#757575'}
+                              containerItems={containerItems}
                             >
                               {(containerItems || []).map((item, i) => (
                                 <DraggablePackingItem
@@ -772,138 +1027,217 @@ const PackingPlanningScreen = ({
         </>
       ) : (
         <>
-          <Box mb={2} display="flex" alignItems="center" gap={1}>
-            <StorefrontIcon sx={{ color: primaryColor, fontSize: 20 }} />
-            <Typography variant="body2" color="text.secondary">
-              Click a branch to view and edit its packing plan
-            </Typography>
+          <Box
+            mb={2}
+            display="flex"
+            alignItems="center"
+            justifyContent="space-between"
+            gap={1}
+            flexWrap="wrap"
+          >
+            <Box display="flex" alignItems="center" gap={1}>
+              <StorefrontIcon sx={{ color: primaryColor, fontSize: 20 }} />
+              <Typography variant="body2" color="text.secondary">
+                Click a branch to view and edit its packaging plan
+              </Typography>
+            </Box>
+            <ToggleButtonGroup
+              value={branchViewMode}
+              exclusive
+              size="small"
+              onChange={(_, nextMode) => {
+                if (nextMode) setBranchViewMode(nextMode);
+              }}
+              aria-label="Branch view mode"
+            >
+              <ToggleButton value="list" aria-label="List view">
+                <FormatListBulletedIcon fontSize="small" />
+              </ToggleButton>
+              <ToggleButton value="grid" aria-label="Cards view">
+                <GridViewIcon fontSize="small" />
+              </ToggleButton>
+            </ToggleButtonGroup>
           </Box>
-          <Grid container spacing={2}>
-            {byBranch.map((branch) => {
-              const totalPackages = (branch.byPackageType || []).reduce(
-                (sum, g) =>
-                  sum + (g.totalContainers || g.containers?.length || 0),
-                0
-              );
 
-              return (
-                <Grid item xs={12} sm={6} md={4} key={branch.orderKey}>
-                  <Card
-                    variant="outlined"
-                    sx={{
-                      height: '100%',
-                      cursor: 'pointer',
-                      border: `2px solid ${primaryColor}30`,
-                      borderRadius: 2,
-                      transition: 'all 0.2s ease',
-                      '&:hover': {
-                        borderColor: primaryColor,
-                        boxShadow: `0 4px 12px ${primaryColor}25`,
-                        bgcolor: `${primaryColor}08`,
-                      },
-                    }}
-                    onClick={() => setSelectedBranch(branch.orderKey)}
-                  >
-                    <CardContent>
-                      <Box display="flex" alignItems="flex-start" gap={1.5}>
-                        <Box
-                          sx={{
-                            width: 40,
-                            height: 40,
-                            borderRadius: 2,
-                            bgcolor: `${primaryColor}20`,
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                          }}
-                        >
-                          <StorefrontIcon
-                            sx={{ color: primaryColor, fontSize: 24 }}
-                          />
-                        </Box>
-                        <Box flex={1} minWidth={0}>
-                          <Typography
-                            variant="subtitle1"
-                            fontWeight={700}
-                            noWrap
-                            title={formatBranchNameForDisplay(
-                              branch.branchName
-                            )}
-                          >
-                            {formatBranchNameForDisplay(branch.branchName)}
-                          </Typography>
-                          <Box
-                            display="flex"
-                            flexWrap="wrap"
-                            gap={0.75}
-                            sx={{ mt: 1 }}
-                          >
-                            {(branch.byPackageType || []).map((g) => (
-                              <Box
-                                key={String(g.packageTypeId ?? g.type)}
-                                component="span"
-                                sx={{
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  justifyContent: 'center',
-                                  minWidth: 28,
-                                  height: 24,
-                                  px: 1,
-                                  borderRadius: '999px',
-                                  backgroundColor: `${g.colorCode}25`,
-                                  border: `1px solid ${g.colorCode}`,
-                                  color: g.colorCode,
-                                  fontSize: '0.75rem',
-                                  fontWeight: 700,
-                                }}
-                                title={`${g.displayName || g.type}: ${
-                                  g.totalContainers || g.containers?.length || 0
-                                }`}
-                              >
-                                {g.totalContainers || g.containers?.length || 0}
-                              </Box>
-                            ))}
-                          </Box>
+          {branchViewMode === 'grid' ? (
+            <Grid container spacing={2}>
+              {byBranch.map((branch) => {
+                const { packageTypes, totalCrates, totalItems } =
+                  getBranchPlanSummary(branch);
+
+                return (
+                  <Grid item xs={12} sm={6} md={4} key={branch.orderKey}>
+                    <Card
+                      variant="outlined"
+                      sx={{
+                        height: '100%',
+                        cursor: 'pointer',
+                        border: `2px solid ${primaryColor}30`,
+                        borderRadius: 2,
+                        transition: 'all 0.2s ease',
+                        '&:hover': {
+                          borderColor: primaryColor,
+                          boxShadow: `0 4px 12px ${primaryColor}25`,
+                          bgcolor: `${primaryColor}08`,
+                        },
+                      }}
+                      onClick={() => setSelectedBranch(branch.orderKey)}
+                    >
+                      <CardContent>
+                        <Box display="flex" alignItems="flex-start" gap={1.5}>
                           <Box
                             sx={{
-                              mt: 1.25,
+                              width: 40,
+                              height: 40,
+                              borderRadius: 2,
+                              bgcolor: `${primaryColor}20`,
                               display: 'flex',
-                              alignItems: 'baseline',
-                              gap: 0.5,
-                              flexWrap: 'wrap',
+                              alignItems: 'center',
+                              justifyContent: 'center',
                             }}
                           >
+                            <StorefrontIcon
+                              sx={{ color: primaryColor, fontSize: 24 }}
+                            />
+                          </Box>
+                          <Box flex={1} minWidth={0}>
                             <Typography
-                              component="span"
-                              sx={{
-                                fontSize: '1.125rem',
-                                fontWeight: 700,
-                                color: primaryColor,
-                                lineHeight: 1.2,
-                              }}
+                              variant="subtitle1"
+                              fontWeight={700}
+                              noWrap
+                              title={formatBranchNameForDisplay(
+                                branch.branchName
+                              )}
                             >
-                              {totalPackages}
+                              {formatBranchNameForDisplay(branch.branchName)}
                             </Typography>
                             <Typography
-                              component="span"
-                              variant="body2"
+                              variant="caption"
+                              color="text.secondary"
+                              display="block"
+                              sx={{ mt: 0.25 }}
+                            >
+                              Delivery:{' '}
+                              {formatBranchDeliveryDate(branch.deliveryDateFrom)}
+                            </Typography>
+                            <Box sx={{ mt: 1 }}>
+                              <BranchPackageBadges packageTypes={packageTypes} />
+                            </Box>
+                            <Box
                               sx={{
-                                fontWeight: 600,
-                                color: 'text.secondary',
-                                opacity: 0.85,
+                                mt: 1.25,
+                                display: 'flex',
+                                flexWrap: 'wrap',
+                                alignItems: 'center',
+                                gap: 1,
                               }}
                             >
-                              crates
-                            </Typography>
+                              <PackingStatBadge
+                                icon={Inventory2OutlinedIcon}
+                                value={totalCrates}
+                                label="crates"
+                                color={primaryColor}
+                              />
+                              <PackingStatBadge
+                                icon={CategoryOutlinedIcon}
+                                value={totalItems}
+                                label="items"
+                                color="#1565C0"
+                              />
+                            </Box>
                           </Box>
                         </Box>
-                      </Box>
-                    </CardContent>
-                  </Card>
-                </Grid>
-              );
-            })}
-          </Grid>
+                      </CardContent>
+                    </Card>
+                  </Grid>
+                );
+              })}
+            </Grid>
+          ) : (
+            <TableContainer
+              component={Paper}
+              variant="outlined"
+              sx={{ borderRadius: 2 }}
+            >
+              <Table size="small">
+                <TableHead>
+                  <TableRow sx={{ bgcolor: 'action.hover' }}>
+                    <TableCell sx={{ fontWeight: 700 }}>Branch</TableCell>
+                    <TableCell sx={{ fontWeight: 700 }}>Delivery</TableCell>
+                    <TableCell sx={{ fontWeight: 700 }}>Packages</TableCell>
+                    <TableCell sx={{ fontWeight: 700 }} align="right">
+                      Crates
+                    </TableCell>
+                    <TableCell sx={{ fontWeight: 700 }} align="right">
+                      Items
+                    </TableCell>
+                    <TableCell sx={{ fontWeight: 700 }} align="center" width={72}>
+                      Open
+                    </TableCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {byBranch.map((branch) => {
+                    const { packageTypes, totalCrates, totalItems } =
+                      getBranchPlanSummary(branch);
+
+                    return (
+                      <TableRow
+                        key={branch.orderKey}
+                        hover
+                        sx={{ cursor: 'pointer' }}
+                        onClick={() => setSelectedBranch(branch.orderKey)}
+                      >
+                        <TableCell>
+                          <Box display="flex" alignItems="center" gap={1}>
+                            <StorefrontIcon
+                              sx={{ color: primaryColor, fontSize: 18 }}
+                            />
+                            <Typography variant="body2" fontWeight={600}>
+                              {formatBranchNameForDisplay(branch.branchName)}
+                            </Typography>
+                          </Box>
+                        </TableCell>
+                        <TableCell>
+                          <Typography variant="body2" color="text.secondary">
+                            {formatBranchDeliveryDate(branch.deliveryDateFrom)}
+                          </Typography>
+                        </TableCell>
+                        <TableCell>
+                          <BranchPackageBadges
+                            packageTypes={packageTypes}
+                            compact
+                          />
+                        </TableCell>
+                        <TableCell align="right">
+                          <Typography variant="body2" fontWeight={700}>
+                            {totalCrates}
+                          </Typography>
+                        </TableCell>
+                        <TableCell align="right">
+                          <Typography variant="body2" fontWeight={700}>
+                            {totalItems}
+                          </Typography>
+                        </TableCell>
+                        <TableCell align="center">
+                          <IconButton
+                            size="small"
+                            aria-label="Open branch packaging plan"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setSelectedBranch(branch.orderKey);
+                            }}
+                          >
+                            <ChevronRightIcon fontSize="small" />
+                          </IconButton>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </TableContainer>
+          )}
         </>
       )}
     </Box>

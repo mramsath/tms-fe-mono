@@ -1,74 +1,94 @@
 import React, { useState } from 'react';
-import { GoogleMapGeofenceDrawer } from '@tms/shared';
-import { dummyGeofences } from './dummyGeofences';
+import { Alert, Box } from '@mui/material';
+import {
+  GoogleMapGeofenceDrawer,
+  OpenStreetMapGeofenceDrawer,
+  useSetupParameter,
+  SETUP_PARAM_KEYS,
+  SETUP_PARAM_DEFAULTS,
+  isGoogleMapsConfigured,
+} from '@tms/shared';
 import { createGeofenceByCustomerId } from '../../services/GeofenceService';
 
-const GeofenceDrawer = ({ onGeofenceCreated, customerId, existingGeofences }) => {
+const GeofenceDrawer = ({
+  onGeofenceCreated,
+  customerId,
+  existingGeofences,
+  isActive = true,
+}) => {
   const [isCreating, setIsCreating] = useState(false);
+  const [mapProvider] = useSetupParameter(
+    SETUP_PARAM_KEYS.GEOFENCE_MAP_PROVIDER,
+    SETUP_PARAM_DEFAULTS[SETUP_PARAM_KEYS.GEOFENCE_MAP_PROVIDER]
+  );
 
+  const useGoogleMaps =
+    mapProvider === 'google_maps' && isGoogleMapsConfigured();
 
   const handleGeofenceCreate = async (geofence) => {
     try {
       setIsCreating(true);
-      
-      // Normalize geofence data for API (convert from internal format to API format)
+
       const normalizedGeofence = {
         ...geofence,
         type: geofence.geofenceType,
-        points: geofence.geofencePoints
+        points: geofence.geofencePoints,
       };
-      
-      // Remove internal properties that shouldn't be sent to API
+
       delete normalizedGeofence.geofenceType;
       delete normalizedGeofence.geofencePoints;
-      
+
       const response = await createGeofenceByCustomerId(customerId, normalizedGeofence);
 
-      console.log('Geofence created successfully:', response);
-      
-      // Notify parent to refresh data
       if (onGeofenceCreated) {
         onGeofenceCreated(response);
       }
-      
+
       return Promise.resolve(response);
     } catch (error) {
       console.error('Failed to create geofence:', error);
-      
-      // Return rejected promise to trigger error message
       return Promise.reject(new Error(error.message || 'Failed to create geofence'));
     } finally {
       setIsCreating(false);
     }
   };
 
-  const handleGeofenceUpdate = (coordinates) => {
-    console.log('Geofence updated:', coordinates);
+  const drawerProps = {
+    onGeofenceCreate: handleGeofenceCreate,
+    onGeofenceUpdate: () => {},
+    onGeofenceClear: () => {},
+    existingGeofences,
+    isActive,
+    initialCenter: { lat: 6.9271, lng: 79.8612 },
+    initialZoom: 12,
+    title: isCreating ? 'Creating Geofence…' : 'Draw New Geofence Polygon',
+    showNameField: true,
+    validateName: true,
+    customValidation: (_name, polygon) => {
+      if (polygon.length < 4) {
+        return 'Polygon must have at least 3 points';
+      }
+      return null;
+    },
   };
 
-  const handleGeofenceClear = () => {
-    console.log('Geofence cleared');
-  };
+  if (mapProvider === 'google_maps' && !isGoogleMapsConfigured()) {
+    return (
+      <Box sx={{ p: 2 }}>
+        <Alert severity="warning" sx={{ mb: 2 }}>
+          Google Maps is selected but no API key is configured. Add your key in
+          Setup Parameters → Maps & Geofencing, or switch to OpenStreetMap.
+        </Alert>
+        <OpenStreetMapGeofenceDrawer {...drawerProps} />
+      </Box>
+    );
+  }
 
-  return (
-    <GoogleMapGeofenceDrawer
-      onGeofenceCreate={handleGeofenceCreate}
-      onGeofenceUpdate={handleGeofenceUpdate}
-      onGeofenceClear={handleGeofenceClear}
-      existingGeofences={existingGeofences}
-      initialCenter={{ lat: 6.9271, lng: 79.8612 }}
-      initialZoom={12}
-      title={isCreating ? "Creating Geofence..." : "Draw New Geofence Polygon"}
-      showNameField={true}
-      validateName={true}
-      customValidation={(name, polygon) => {
-        if (polygon.length < 4) {
-          return 'Polygon must have at least 3 points';
-        }
-        return null;
-      }}
-    />
-  );
+  if (useGoogleMaps) {
+    return <GoogleMapGeofenceDrawer {...drawerProps} />;
+  }
+
+  return <OpenStreetMapGeofenceDrawer {...drawerProps} />;
 };
 
 export default GeofenceDrawer;

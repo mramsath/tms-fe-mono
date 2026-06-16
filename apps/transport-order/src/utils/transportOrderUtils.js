@@ -11,8 +11,9 @@ export const getCategoryIdByName = (categoryName, masterData) => {
   if (!categoryName || !masterData) return null;
   const category = masterData.find(
     (cat) =>
+      cat?.categoryName &&
       cat.categoryName.toLowerCase().trim() ===
-      categoryName.toLowerCase().trim()
+        categoryName.toLowerCase().trim()
   );
   return category ? category.categoryId : null;
 };
@@ -20,56 +21,87 @@ export const getCategoryIdByName = (categoryName, masterData) => {
 export const getProductIdByName = (productName, masterData) => {
   if (!productName || !masterData) return null;
   for (const category of masterData) {
-    const product = category.productLiteDTOS.find(
+    const products = category?.productLiteDTOS || [];
+    const product = products.find(
       (prod) =>
+        prod?.name &&
         prod.name.toLowerCase().trim() === productName.toLowerCase().trim()
     );
-    if (product) return product.id;
+    if (product) return product.id ?? null;
   }
   return null;
 };
 
 export const getUomIdByName = (uomName, productName, masterData) => {
-  // if (!uomName || !masterData) return null;
-  const targetName = String(uomName).trim().toLowerCase();
+  if (!masterData) return null;
+
+  const getFirstUomId = (product) => {
+    const uomData = Array.isArray(product?.uomData) ? product.uomData : [];
+    const firstUom = uomData.find((u) => u != null && u.id != null && u.id !== '');
+    return firstUom?.id ?? null;
+  };
+
+  const targetName =
+    uomName != null && String(uomName).trim() !== ''
+      ? String(uomName).trim().toLowerCase()
+      : '';
 
   // If product context is provided, resolve within that product only
   if (productName) {
     const targetProductName = String(productName).trim().toLowerCase();
     for (const category of masterData) {
-      const product = category.productLiteDTOS.find(
-        (p) => String(p.name).trim().toLowerCase() === targetProductName
+      const products = category?.productLiteDTOS || [];
+      const product = products.find(
+        (p) =>
+          p?.name &&
+          String(p.name).trim().toLowerCase() === targetProductName
       );
 
       if (product) {
-        const uom = product.uomData.find(
-          (u) => String(u.uomName).trim().toLowerCase() === targetName
+        if (!targetName) {
+          return getFirstUomId(product);
+        }
+
+        const uomData = Array.isArray(product.uomData) ? product.uomData : [];
+        const uom = uomData.find(
+          (u) =>
+            u?.uomName &&
+            String(u.uomName).trim().toLowerCase() === targetName
         );
-        return uom ? uom.id : product.uomData[0].id;
+        return uom?.id ?? getFirstUomId(product);
       }
     }
     return null;
   }
 
+  if (!targetName) return null;
+
   // Fallback: search globally
   for (const category of masterData) {
-    for (const product of category.productLiteDTOS) {
-      const uom = product.uomData.find(
-        (u) => String(u.uomName).trim().toLowerCase() === targetName
+    const products = category?.productLiteDTOS || [];
+    for (const product of products) {
+      if (!product) continue;
+      const uomData = Array.isArray(product.uomData) ? product.uomData : [];
+      const uom = uomData.find(
+        (u) =>
+          u?.uomName &&
+          String(u.uomName).trim().toLowerCase() === targetName
       );
-      if (uom) return uom.id;
+      if (uom?.id != null && uom.id !== '') return uom.id;
     }
   }
   return null;
 };
 
 export const getBranchIdByName = (branchName, branchData) => {
-  if (!branchName || !branchData) return null;
+  if (!branchName || !branchData || !Array.isArray(branchData)) return null;
+  const normalizedName = String(branchName).trim().toLowerCase();
   const branch = branchData.find(
-    (branch) =>
-      branch.branchName.toLowerCase().trim() === branchName.toLowerCase().trim()
+    (entry) =>
+      entry?.branchName &&
+      String(entry.branchName).trim().toLowerCase() === normalizedName
   );
-  return branch ? branch.id : null;
+  return branch?.id ?? branch?.branchId ?? null;
 };
 
 export const formatBranchNameForDisplay = (branchName) => {
@@ -99,35 +131,45 @@ export const extractCategoriesFromMasterData = (masterData) => {
 
 export const extractAllProductsFromMasterData = (masterData) => {
   if (!masterData || !Array.isArray(masterData)) return [];
-  return masterData.flatMap((cat) =>
-    cat.productLiteDTOS.map((prod) => ({
-      id: prod.id,
-      name: prod.name,
-      categoryId: cat.categoryId,
-      uomData: prod.uomData.map((uom) => ({
-        id: uom.id,
-        uomCode: uom.uomCode,
-        uomName: uom.uomName,
-      })),
-    }))
-  );
+  return masterData.flatMap((cat) => {
+    const products = cat?.productLiteDTOS || [];
+    return products
+      .filter((prod) => prod?.id != null)
+      .map((prod) => ({
+        id: prod.id,
+        name: prod.name,
+        categoryId: cat?.categoryId,
+        uomData: (Array.isArray(prod.uomData) ? prod.uomData : [])
+          .filter((uom) => uom?.id != null)
+          .map((uom) => ({
+            id: uom.id,
+            uomCode: uom.uomCode,
+            uomName: uom.uomName,
+          })),
+      }));
+  });
 };
 
 export const extractProductsByCategory = (categoryId, masterData) => {
   if (!categoryId || !masterData) return [];
-  const category = masterData.find((cat) => cat.categoryId === categoryId);
+  const category = masterData.find((cat) => cat?.categoryId === categoryId);
   if (!category) return [];
 
-  return category.productLiteDTOS.map((prod) => ({
-    id: prod.id,
-    name: prod.name,
-    categoryId: category.categoryId,
-    uomData: prod.uomData.map((uom) => ({
-      id: uom.id,
-      uomCode: uom.uomCode,
-      uomName: uom.uomName,
-    })),
-  }));
+  const products = category.productLiteDTOS || [];
+  return products
+    .filter((prod) => prod?.id != null)
+    .map((prod) => ({
+      id: prod.id,
+      name: prod.name,
+      categoryId: category.categoryId,
+      uomData: (Array.isArray(prod.uomData) ? prod.uomData : [])
+        .filter((uom) => uom?.id != null)
+        .map((uom) => ({
+          id: uom.id,
+          uomCode: uom.uomCode,
+          uomName: uom.uomName,
+        })),
+    }));
 };
 
 export const extractPackageTypesFromPackageData = (packageData) => {
@@ -710,7 +752,6 @@ export const processTransportOrderPayload = (values, isUpdate = false) => {
   return processedValues;
 };
 
-// Package quantity utility functions
 export const calculateTotalPackageQty = (transportOrders) => {
   if (!transportOrders || !Array.isArray(transportOrders)) {
     return 0;
@@ -746,6 +787,42 @@ export const calculateTotalPackageQty = (transportOrders) => {
     }
 
     return total;
+  }, 0);
+};
+
+const parseNumericPackageQty = (value) => {
+  if (value == null) return 0;
+  if (typeof value === 'number') return value;
+  if (value?.parsedValue != null) return Number(value.parsedValue) || 0;
+  return Number(value) || 0;
+};
+
+/** Total crates across all orders in a transport job (route/vehicle load). */
+export const getTotalCratesForTransportOrders = (transportOrders = []) => {
+  if (!Array.isArray(transportOrders)) return 0;
+
+  return transportOrders.reduce((jobTotal, order) => {
+    const packages = order?.packageDTOS;
+    if (!Array.isArray(packages) || packages.length === 0) {
+      return jobTotal + parseNumericPackageQty(order?.packageQty);
+    }
+
+    return (
+      jobTotal +
+      packages.reduce((pkgTotal, pkg) => {
+        const items = pkg?.transportItemDTOS || [];
+        if (items.length > 0) {
+          return (
+            pkgTotal +
+            items.reduce(
+              (sum, item) => sum + (Number(item.crateCount) || 0),
+              0
+            )
+          );
+        }
+        return pkgTotal + parseNumericPackageQty(pkg?.packageQty);
+      }, 0)
+    );
   }, 0);
 };
 
@@ -797,8 +874,70 @@ export const getPackageQty = (order) => {
   return 0;
 };
 
+const normalizePackageQty = (packageQty) => {
+  if (typeof packageQty === 'number') return packageQty;
+  if (packageQty?.parsedValue != null) return Number(packageQty.parsedValue) || 0;
+  return 0;
+};
+
+export const getTransportOrderCrateCounts = (transportOrder) => {
+  if (!transportOrder) return [];
+
+  const typeCountMap = {};
+  (transportOrder.packageDTOS || []).forEach((pkg) => {
+    const packageTypeName = pkg.type || pkg.description || 'Unknown';
+    const qty = normalizePackageQty(pkg.packageQty);
+    typeCountMap[packageTypeName] = (typeCountMap[packageTypeName] || 0) + qty;
+  });
+
+  return Object.entries(typeCountMap).map(([name, count]) => ({ name, count }));
+};
+
+export const buildPackageSummaryByBranchFromOrders = (transportOrders = []) => {
+  const summary = {};
+
+  transportOrders.forEach((order) => {
+    const branchId = order.branchId || order.deliveryLocationId;
+    if (branchId == null || branchId === '') return;
+
+    const key = String(branchId);
+    if (!summary[key]) {
+      summary[key] = { packageTypeCounts: [] };
+    }
+
+    const typeCountMap = {};
+    summary[key].packageTypeCounts.forEach((entry) => {
+      typeCountMap[entry.packageType.name] = entry;
+    });
+
+    (order.packageDTOS || []).forEach((pkg) => {
+      const packageTypeName = pkg.type || pkg.description || 'Unknown';
+      const qty = normalizePackageQty(pkg.packageQty);
+
+      if (typeCountMap[packageTypeName]) {
+        typeCountMap[packageTypeName].count += qty;
+      } else {
+        const entry = {
+          packageType: { name: packageTypeName },
+          count: qty,
+        };
+        typeCountMap[packageTypeName] = entry;
+        summary[key].packageTypeCounts.push(entry);
+      }
+    });
+  });
+
+  return summary;
+};
+
 export const getBranchCrateCounts = (packageSummaryByBranch, branchId) => {
-  const branchData = packageSummaryByBranch?.[branchId];
+  if (branchId == null || !packageSummaryByBranch) return [];
+
+  const branchData =
+    packageSummaryByBranch[branchId] ??
+    packageSummaryByBranch[String(branchId)] ??
+    packageSummaryByBranch[Number(branchId)];
+
   if (!branchData?.packageTypeCounts) return [];
 
   return branchData.packageTypeCounts.map((item) => ({
@@ -920,4 +1059,35 @@ export const calculateTotalItemQty = (transportOrders) => {
   return transportOrders.reduce((total, order) => {
     return total + getOrderItemQty(order);
   }, 0);
+};
+
+/** Whether an ERP preview row has validation errors (errors object is second-to-last cell). */
+export const erpPreviewRowHasErrors = (row) => {
+  const errors = row?.[row.length - 2];
+  return Boolean(
+    errors && typeof errors === 'object' && Object.keys(errors).length > 0
+  );
+};
+
+/** Count total / error / valid rows in ERP preview data (excludes header row). */
+export const countErpPreviewRows = (previewData) => {
+  if (!previewData || previewData.length < 2) {
+    return { total: 0, errors: 0, valid: 0 };
+  }
+  const rows = previewData.slice(1);
+  const errors = rows.filter(erpPreviewRowHasErrors).length;
+  return { total: rows.length, errors, valid: rows.length - errors };
+};
+
+/** Sort ERP preview rows so invalid rows appear first (header row unchanged). */
+export const sortErpPreviewErrorsFirst = (previewData) => {
+  if (!previewData || previewData.length < 2) return previewData;
+  const [headers, ...rows] = previewData;
+  const sortedRows = [...rows].sort((a, b) => {
+    const aHas = erpPreviewRowHasErrors(a);
+    const bHas = erpPreviewRowHasErrors(b);
+    if (aHas === bHas) return 0;
+    return aHas ? -1 : 1;
+  });
+  return [headers, ...sortedRows];
 };

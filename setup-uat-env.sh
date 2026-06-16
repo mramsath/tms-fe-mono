@@ -4,6 +4,7 @@
 
 echo "🚀 Setting up local environment files for all MFEs..."
 
+FAILED=0
 MFES=("host" "customer" "vehicle" "driver" "transport-order")
 
 # Function to setup environment for an MFE
@@ -13,8 +14,8 @@ setup_mfe_env() {
     
     echo "📁 Setting up environment for $mfe..."
     
-    # Check if .env already exists
-    if [ -f "$app_path/.env" ]; then
+    # Check if .env already exists (always overwrite in Docker/CI builds)
+    if [ -f "$app_path/.env" ] && [ -z "$CI" ] && [ -z "$DOCKER_BUILD" ]; then
         echo "⚠️  $mfe/.env already exists. Skipping..."
         return
     fi
@@ -25,6 +26,7 @@ setup_mfe_env() {
         echo "✅ Created $mfe/.env from template"
     else
         echo "❌ Template file not found for $mfe"
+        FAILED=1
     fi
 }
 
@@ -54,3 +56,9 @@ for mfe in "${MFES[@]}"; do
         echo "   ❌ apps/$mfe/.env (failed)"
     fi
 done
+
+if [ "$FAILED" -ne 0 ]; then
+    echo ""
+    echo "❌ Environment setup failed. Missing template files."
+    exit 1
+fi

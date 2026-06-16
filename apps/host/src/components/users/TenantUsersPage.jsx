@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo, useCallback } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import {
   Box,
   IconButton,
@@ -68,6 +68,7 @@ const TenantUsersPage = ({ userInfo, onUserCreated }) => {
       const response = await getUsersByTenantId(userInfo.tenantId, {
         page: currentPage - 1,
         size: pageSize,
+        search: searchQuery || undefined,
       });
       const data = response?.data;
       let userArray = [];
@@ -102,7 +103,7 @@ const TenantUsersPage = ({ userInfo, onUserCreated }) => {
     } finally {
       setLoading(false);
     }
-  }, [userInfo?.tenantId, currentPage, pageSize]);
+  }, [userInfo?.tenantId, currentPage, pageSize, searchQuery]);
 
   useEffect(() => {
     if (userInfo?.tenantId) {
@@ -182,30 +183,9 @@ const TenantUsersPage = ({ userInfo, onUserCreated }) => {
     );
   };
 
-  // Client-side filtering
-  const filteredUsers = useMemo(() => {
-    if (!searchQuery) return users;
-    const query = searchQuery.toLowerCase();
-    return users.filter(
-      (user) =>
-        (user.userName?.toLowerCase() || '').includes(query) ||
-        (user.firstName?.toLowerCase() || '').includes(query) ||
-        (user.lastName?.toLowerCase() || '').includes(query) ||
-        (user.email?.toLowerCase() || '').includes(query)
-    );
-  }, [users, searchQuery]);
-
-  // Determine if we are doing client-side pagination (flat list)
-  // If users.length is significantly larger than pageSize, we have a flat list.
-  const isClientSidePagination = users.length > pageSize;
-
-  // Calculate the slice for display
-  const displayUsers = isClientSidePagination
-    ? filteredUsers.slice((currentPage - 1) * pageSize, currentPage * pageSize)
-    : filteredUsers;
-
-  // Update effective total items for pagination component
-  const effectiveTotalItems = isClientSidePagination ? filteredUsers.length : totalItems;
+  // Server-side search and pagination
+  const displayUsers = users;
+  const effectiveTotalItems = totalItems;
 
   // Helper function to get initials for avatar
   const getInitials = (user) => {
@@ -361,7 +341,7 @@ const TenantUsersPage = ({ userInfo, onUserCreated }) => {
                 fontSize: { xs: '1.05rem', sm: '1.2rem' },
               }}
             >
-              {users.length}
+              {totalItems}
             </Typography>
           </Box>
           <Divider orientation="vertical" flexItem sx={{ my: 0.75 }} />
