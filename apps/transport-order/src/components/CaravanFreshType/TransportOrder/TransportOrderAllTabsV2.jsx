@@ -6,7 +6,6 @@ import React, {
   useMemo,
 } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useSearchParams } from 'react-router-dom';
 import { Calendar } from 'primereact/calendar';
 import TransportOrderPage from './TransportOrderPageV2';
 import OrderForm from './OrderForm';
@@ -89,6 +88,7 @@ import {
   getUomIdByName,
   getBranchIdByName,
   organizeBulkUploadDataERP,
+  sortErpPreviewErrorsFirst,
 } from '../../../index';
 import { exportToCSV, formatDataForExport } from '@tms/shared';
 import DateNavigation from './DateNavigation';
@@ -193,7 +193,6 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
   const { t } = useTranslation('transportOrder');
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('lg'));
-  const [searchParams, setSearchParams] = useSearchParams();
   const [isStatusDropdown, setIsStatusDropdown] = useState(false);
   const headerRef = useRef(null);
   const chipsMeasurerRef = useRef(null);
@@ -242,6 +241,10 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
   const [branchData, setBranchData] = useState([]); // Store branch data from customers
   const [packageData, setPackageData] = useState([]); // Store package data from API
   const [routeMap, setRouteMap] = useState({}); // Map branchId -> routeName
+
+  const applyPreviewData = useCallback((data) => {
+    setPreviewData(sortErpPreviewErrorsFirst(data));
+  }, []);
 
   // Date navigation state
   const [anchorEl, setAnchorEl] = useState(null);
@@ -488,9 +491,10 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
 
   const handleAssignRoute = () => {
     setModalOpenERP(false);
-    const params = new URLSearchParams(searchParams);
-    params.set('tab', 'Routes');
-    setSearchParams(params);
+
+    if (typeof window !== 'undefined' && window.setActiveTab) {
+      window.setActiveTab('Routes');
+    }
   };
 
   // 🔹 Function: fetch customers and extract branches
@@ -1676,7 +1680,7 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
           console.error('Validation failed for rows:', failedRows);
         }
 
-        setPreviewData(previewWithErrors);
+        setPreviewData(sortErpPreviewErrorsFirst(previewWithErrors));
         // Keep tableData in sync with what we validate / show (drop zero-quantity rows)
         setTableData([headers, ...effectiveRows]);
         setUploading(false);
@@ -1726,8 +1730,10 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
 
     const normalizedERP = erpBranchName.toLowerCase();
 
-    const match = branchData.find((b) =>
-      normalizedERP.includes(b.branchName.toLowerCase())
+    const match = branchData.find(
+      (b) =>
+        b?.branchName &&
+        normalizedERP.includes(String(b.branchName).toLowerCase())
     );
 
     return match?.id || null;
@@ -2062,7 +2068,7 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
       /* ================================
        STEP 7: PREVIEW & STATUS
     ================================ */
-      setPreviewData([headers, ...validatedRows]);
+      applyPreviewData([headers, ...validatedRows]);
       setTableData([headers, ...effectiveRows]);
       const hasMetaErrors = Object.keys(metaValidationErrors).length > 0;
       if (hasMetaErrors) {
@@ -2364,7 +2370,7 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
       return row;
     });
 
-    setPreviewData(updatedPreviewData);
+    applyPreviewData(updatedPreviewData);
     // Update tableData to reflect the edited row
     const updatedTableData = tableData.map((row, idx) => {
       if (idx === rowIdx + 1) {
@@ -2412,7 +2418,7 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
     const updatedPreviewData = previewData.filter(
       (_, idx) => idx !== rowIdx + 1
     );
-    setPreviewData(updatedPreviewData);
+    applyPreviewData(updatedPreviewData);
 
     // Update tableData to remove the corresponding row
     const updatedTableData = tableData.filter((_, idx) => idx !== rowIdx + 1);
@@ -2720,7 +2726,7 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
 
     // Update preview data with new validation results
     const newPreviewData = [headers, ...validatedRows];
-    setPreviewData(newPreviewData);
+    applyPreviewData(newPreviewData);
 
     // Update status based on validation results
     if (hasError) {
@@ -2844,7 +2850,7 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
       return row;
     });
 
-    setPreviewData(updatedPreviewData);
+    applyPreviewData(updatedPreviewData);
 
     const updatedTableData = tableData.map((row, idx) =>
       idx === rowIdx + 1 ? editRowData : row
@@ -2942,7 +2948,7 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
 
     const newPreviewData = [headers, ...validatedRows];
 
-    setPreviewData(newPreviewData);
+    applyPreviewData(newPreviewData);
 
     // ✅ IMPORTANT: update status properly
     if (hasError || Object.keys(erpMetaErrors || {}).length > 0) {
@@ -2968,7 +2974,7 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
       ...tableData.slice(1).filter((_, idx) => idx !== rowIdx),
     ];
 
-    setPreviewData(updatedPreviewData);
+    applyPreviewData(updatedPreviewData);
     setTableData(updatedTableData);
 
     // ✅ Instead of re-validating all rows, just recompute status from existing error data

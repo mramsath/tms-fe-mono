@@ -137,3 +137,32 @@ export const normalizeProductData = (productData, categories = []) => {
 
   return normalized;
 };
+
+/** Whether a single UOM row has a resolvable id, label, and conversion factor. */
+export const uomEntryHasConversion = (uom) => {
+  if (!uom) return false;
+
+  const hasResolvableId = uom.id != null && uom.id !== '';
+  const hasLabel =
+    (uom.uomCode && String(uom.uomCode).trim()) ||
+    (uom.uomName && String(uom.uomName).trim());
+  const factor = Number(uom.factor ?? uom.qtyPerBase);
+  const hasFactor = !Number.isNaN(factor) && factor > 0;
+
+  return hasResolvableId && hasLabel && hasFactor;
+};
+
+/** Whether a product has at least one UOM with conversion data (required for ERP packing). */
+export const productHasUomConversion = (product) => {
+  const uomData = Array.isArray(product?.uomData) ? product.uomData : [];
+  if (!uomData.length) return false;
+  return uomData.some(uomEntryHasConversion);
+};
+
+/** Products missing UOM conversion configuration. */
+export const getProductsMissingUomConversion = (products) => {
+  if (!Array.isArray(products)) return [];
+  return products.filter(
+    (product) => product && !productHasUomConversion(product)
+  );
+};
