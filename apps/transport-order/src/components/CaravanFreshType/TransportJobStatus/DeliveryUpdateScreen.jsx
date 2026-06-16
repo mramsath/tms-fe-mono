@@ -77,7 +77,7 @@ const WialonNotificationScreen = ({ onBack, userEmail, preSelectedJob }) => {
         sort: 'id,desc',
       };
       const response = await getAllTransportJobsByFilter(body, {});
-      const content = response.data || [];
+      const content = response.content || [];
 
       // Map API fields to UI model (similar to TransportJobStatusPage)
       const mapped = content.map(job => ({
