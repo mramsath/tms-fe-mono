@@ -199,6 +199,15 @@ const buildOrderItems = (order) => {
   return flattened;
 };
 
+/** Total crates for a branch = sum of packageQty across all package types (matches color cards). */
+const getOrderCrateCount = (order) => {
+  const packages = Array.isArray(order?.packageDTOS) ? order.packageDTOS : [];
+  return packages.reduce(
+    (sum, pkg) => sum + (pkg?.packageQty != null ? Number(pkg.packageQty) : 0),
+    0
+  );
+};
+
 const LoadCard = ({
   title,
   id,
@@ -220,6 +229,10 @@ const LoadCard = ({
 }) => {
   const statusMeta = getOrderStatusMeta(status);
   const [expanded, setExpanded] = useState(false);
+  const crateCount =
+    Array.isArray(packages) && packages.length > 0
+      ? packages.reduce((sum, group) => sum + (Number(group.packageQty) || 0), 0)
+      : itemsCount ?? 0;
 
   const formatDistance = (distanceInMeters) => {
     if (!distanceInMeters) return null;
@@ -279,7 +292,7 @@ const LoadCard = ({
                   fontSize: '18px',
                 }}
               >
-                {title} - {itemsCount ?? 0} Crates
+                {title} - {crateCount} Crates
               </Typography>
             </Box>
             <Typography
@@ -739,7 +752,7 @@ const LoadScreen = () => {
           else progress = 0;
 
           const flattenedItems = buildOrderItems(o);
-          const itemsCount = flattenedItems.length;
+          const itemsCount = getOrderCrateCount(o);
           const itemsTotal = flattenedItems.reduce(
             (sum, item) => sum + (Number(item.itemQty) || 0),
             0
@@ -896,7 +909,7 @@ const LoadScreen = () => {
           else progress = 0;
 
           const flattenedItems = buildOrderItems(o);
-          const itemsCount = flattenedItems.length;
+          const itemsCount = getOrderCrateCount(o);
           const itemsTotal = flattenedItems.reduce(
             (sum, item) => sum + (Number(item.itemQty) || 0),
             0
@@ -1069,7 +1082,7 @@ const LoadScreen = () => {
           else progress = 0;
 
           const flattenedItems = buildOrderItems(o);
-          const itemsCount = flattenedItems.length;
+          const itemsCount = getOrderCrateCount(o);
           const itemsTotal = flattenedItems.reduce(
             (sum, item) => sum + (Number(item.itemQty) || 0),
             0
