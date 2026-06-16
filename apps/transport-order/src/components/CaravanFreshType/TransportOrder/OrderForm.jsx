@@ -34,7 +34,7 @@ import {
 } from '../../../index';
 import { processTransportOrderPayload } from '../../../utils/transportOrderUtils';
 
-const OrderForm = ({ order, packageData = [] }) => {
+const OrderForm = ({ order, packageData = [], userEmail }) => {
   const [isEditingOrderName, setIsEditingOrderName] = useState(false);
   const [showTransportOrderTabs, setShowTransportOrderTabs] = useState(false);
   const [editingProductIndex, setEditingProductIndex] = useState(null);
@@ -273,7 +273,7 @@ const OrderForm = ({ order, packageData = [] }) => {
   const defaultCustomerSetRef = useRef(false);
 
   if (showTransportOrderTabs) {
-    return <TransportOrderAllTabs />;
+    return <TransportOrderAllTabs userEmail={userEmail} />;
   }
 
   return (
