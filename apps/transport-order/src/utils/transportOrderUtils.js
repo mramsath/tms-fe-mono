@@ -20,42 +20,70 @@ export const getCategoryIdByName = (categoryName, masterData) => {
 export const getProductIdByName = (productName, masterData) => {
   if (!productName || !masterData) return null;
   for (const category of masterData) {
-    const product = category.productLiteDTOS.find(
+    const products = category?.productLiteDTOS || [];
+    const product = products.find(
       (prod) =>
+        prod?.name &&
         prod.name.toLowerCase().trim() === productName.toLowerCase().trim()
     );
-    if (product) return product.id;
+    if (product) return product.id ?? null;
   }
   return null;
 };
 
 export const getUomIdByName = (uomName, productName, masterData) => {
-  // if (!uomName || !masterData) return null;
-  const targetName = String(uomName).trim().toLowerCase();
+  if (!masterData) return null;
+
+  const getFirstUomId = (product) => {
+    const uomData = Array.isArray(product?.uomData) ? product.uomData : [];
+    const firstUom = uomData.find((u) => u != null);
+    return firstUom?.id ?? null;
+  };
+
+  const targetName =
+    uomName != null && String(uomName).trim() !== ''
+      ? String(uomName).trim().toLowerCase()
+      : '';
 
   // If product context is provided, resolve within that product only
   if (productName) {
     const targetProductName = String(productName).trim().toLowerCase();
     for (const category of masterData) {
-      const product = category.productLiteDTOS.find(
-        (p) => String(p.name).trim().toLowerCase() === targetProductName
+      const products = category?.productLiteDTOS || [];
+      const product = products.find(
+        (p) =>
+          p?.name &&
+          String(p.name).trim().toLowerCase() === targetProductName
       );
 
       if (product) {
-        const uom = product.uomData.find(
-          (u) => String(u.uomName).trim().toLowerCase() === targetName
+        if (!targetName) {
+          return getFirstUomId(product);
+        }
+
+        const uomData = Array.isArray(product.uomData) ? product.uomData : [];
+        const uom = uomData.find(
+          (u) =>
+            u?.uomName &&
+            String(u.uomName).trim().toLowerCase() === targetName
         );
-        return uom ? uom.id : product.uomData[0].id;
+        return uom?.id ?? getFirstUomId(product);
       }
     }
     return null;
   }
 
+  if (!targetName) return null;
+
   // Fallback: search globally
   for (const category of masterData) {
-    for (const product of category.productLiteDTOS) {
-      const uom = product.uomData.find(
-        (u) => String(u.uomName).trim().toLowerCase() === targetName
+    const products = category?.productLiteDTOS || [];
+    for (const product of products) {
+      const uomData = Array.isArray(product.uomData) ? product.uomData : [];
+      const uom = uomData.find(
+        (u) =>
+          u?.uomName &&
+          String(u.uomName).trim().toLowerCase() === targetName
       );
       if (uom) return uom.id;
     }

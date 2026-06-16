@@ -12,11 +12,15 @@ export const getFirstUomIdForProduct = (productName, masterData) => {
   if (!productName || !masterData) return null;
   const targetName = String(productName).trim().toLowerCase();
   for (const category of masterData) {
-    const product = category.productLiteDTOS.find(
-      (p) => String(p.name).trim().toLowerCase() === targetName
+    const products = category?.productLiteDTOS || [];
+    const product = products.find(
+      (p) =>
+        p?.name && String(p.name).trim().toLowerCase() === targetName
     );
-    if (product && product.uomData?.length) {
-      return product.uomData[0].id;
+    if (product) {
+      const uomData = Array.isArray(product.uomData) ? product.uomData : [];
+      const firstUom = uomData.find((u) => u != null);
+      return firstUom?.id ?? null;
     }
   }
   return null;
