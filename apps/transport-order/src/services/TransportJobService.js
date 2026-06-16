@@ -61,7 +61,17 @@ export const getAllTransportJobsByFilter = async (filterData = {}, params = {}) 
         }
 
         const response = await coreApiClient.post('/transport-jobs/filter', filterData);
-        return response
+        const data = response?.data;
+        if (Array.isArray(data)) {
+            return {
+                content: data,
+                totalElements: data.length,
+            };
+        }
+        return {
+            content: data?.content || [],
+            totalElements: data?.totalElements || 0,
+        };
     } catch (error) {
         console.error('Error fetching filtered transport jobs:', error);
         throw error;

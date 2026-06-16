@@ -198,7 +198,7 @@ export const normalizeCoreNotification = (payload) => {
     return {
       kind: NOTIFICATION_TYPES.FACTORY_EXIT,
       ephemeralId: `factory_exit_${payload.jobId}`,
-      title: 'Factory Exit',
+      title: payload.title || 'Factory Exit',
       message: payload.message || 'Vehicle has exited the factory.',
       jobId: payload.jobId,
       routeName: payload.routeName,
