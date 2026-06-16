@@ -1,5 +1,5 @@
 import { getTenantColors, StatusDropdown } from '@tms/shared';
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import ProductCard from './ProductCard';
 import {
   getAllProducts,
@@ -14,6 +14,9 @@ import {
   IconButton,
   useMediaQuery,
   useTheme,
+  Alert,
+  Typography,
+  Chip,
 } from '@mui/material';
 import ProductForm from './ProductFormV2';
 import { useTranslation } from 'react-i18next';
@@ -38,6 +41,7 @@ import {
 import {
   convertExcelDataToJson,
   normalizeProductData,
+  getProductsMissingUomConversion,
 } from '../../../utils/productUtils';
 import { bulkUploadValidationSchema } from '../../../validation/productValidation';
 import { exportToCSV } from '@tms/shared';
@@ -1080,6 +1084,11 @@ const ProductPageV2 = ({ userEmail }) => {
     });
   };
 
+  const productsMissingUom = useMemo(
+    () => getProductsMissingUomConversion(allProducts),
+    [allProducts]
+  );
+
   if (showProductForm) {
     return <ProductForm product={selectedProduct} />;
   }
@@ -1291,6 +1300,44 @@ const ProductPageV2 = ({ userEmail }) => {
           </ToggleButtonGroup>
         </Box>
       </Box>
+
+      {productsMissingUom.length > 0 && (
+        <Alert
+          severity="warning"
+          sx={{
+            marginRight: '10px',
+            borderRadius: '12px',
+            alignItems: 'flex-start',
+          }}
+        >
+          <Typography variant="subtitle2" fontWeight={700} gutterBottom>
+            {productsMissingUom.length} item
+            {productsMissingUom.length !== 1 ? 's' : ''} without unit of measure
+            conversion
+          </Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
+            These items cannot be used in ERP order import or packing until UOM
+            conversion is configured. Click an item below to edit it.
+          </Typography>
+          <Box display="flex" flexWrap="wrap" gap={0.75}>
+            {productsMissingUom.map((product) => (
+              <Chip
+                key={product.id}
+                label={
+                  product.name ||
+                  product.itemCode ||
+                  `Item #${product.id}`
+                }
+                size="small"
+                clickable
+                variant="outlined"
+                onClick={() => handleUpdate(product)}
+                sx={{ maxWidth: 280 }}
+              />
+            ))}
+          </Box>
+        </Alert>
+      )}
 
       {/* Content Section */}
       <Box sx={{ flex: 1, overflow: 'auto' }}>
