@@ -52,7 +52,7 @@ import {
   getAllVehicles,
   getAllCustomers,
 } from '../../../services/TransportOrderService';
-import { getAllTransportJobsByFilter } from '../../../services/TransportJobServicesV2';
+import { getAllTransportJobsByFilterLite } from '../../../services/TransportJobServicesV2';
 import {
   DEFAULT_JOB_STATUS,
   JOB_STATUS_COLORS,
@@ -119,8 +119,11 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
     const orders = job.transportOrders || [];
     const totalOrders = orders.length;
     const completedOrders = orders.filter((order) => {
-      const status = order.orderStatus?.toUpperCase();
-      return status === 'DELIVERED';
+      const status =
+        typeof order.orderStatus === 'string'
+          ? order.orderStatus
+          : order.orderStatus?.name || order.orderStatus || '';
+      return String(status).toUpperCase() === 'DELIVERED';
     }).length;
     const progressPercentage =
       totalOrders > 0
@@ -222,13 +225,17 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
             keyValue: 'PENDING',
           });
         }
-        const response = await getAllTransportJobsByFilter(body, {});
+        const response = await getAllTransportJobsByFilterLite(body, {});
         const content = response.content || [];
         setTransportJobs(content.map(mapJobToUiModel));
         setTotalItems(response.totalElements || 0);
       } catch (error) {
         console.error('Error fetching transport jobs:', error);
-        setError('Failed to fetch transport jobs');
+        const detail =
+          error?.response?.data?.message ||
+          error?.message ||
+          'Failed to fetch transport jobs';
+        setError(detail);
       } finally {
         if (!isRefresh) {
           setLoading(false);
