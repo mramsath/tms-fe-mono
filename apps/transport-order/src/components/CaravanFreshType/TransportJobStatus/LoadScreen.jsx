@@ -199,6 +199,28 @@ const buildOrderItems = (order) => {
   return flattened;
 };
 
+  const getOrderCrateCount = (order) => {
+  const packages = Array.isArray(order?.packageDTOS) ? order.packageDTOS : [];
+
+  return packages.reduce((total, pkg) => {
+    if (pkg?.packageQty != null) {
+      return total + Number(pkg.packageQty || 0);
+    }
+
+    const transportItems = Array.isArray(pkg?.transportItemDTOS)
+      ? pkg.transportItemDTOS
+      : [];
+
+    return (
+      total +
+      transportItems.reduce(
+        (sum, item) => sum + Number(item?.crateCount || 0),
+        0
+      )
+    );
+  }, 0);
+};
+
 const LoadCard = ({
   title,
   id,
@@ -217,6 +239,7 @@ const LoadCard = ({
   confirmingJobs,
   distanceLoading,
   googleMapsEnabled,
+  vehicleName
 }) => {
   const statusMeta = getOrderStatusMeta(status);
   const [expanded, setExpanded] = useState(false);
@@ -302,6 +325,21 @@ const LoadCard = ({
             justifyContent: 'flex-end',
           }}
         >
+
+  {/* {vehicleName && (
+    <Typography
+      variant="body2"
+      sx={{
+        fontWeight: 600,
+        lineHeight: 1.2,
+        fontSize: '18px',
+        color: '#313131',
+        whiteSpace: 'nowrap',
+      }}
+    >
+      {vehicleName}
+    </Typography>
+  )} */}
           {/* Distance and duration badges */}
           {googleMapsEnabled &&
             (distance || distanceLoading || duration || distanceLoading) && (
@@ -343,6 +381,8 @@ const LoadCard = ({
                     </>
                   )}
                 </Box>
+
+                
 
                 {/* Duration Badge */}
                 <Box
@@ -739,7 +779,7 @@ const LoadScreen = () => {
           else progress = 0;
 
           const flattenedItems = buildOrderItems(o);
-          const itemsCount = flattenedItems.length;
+          const itemsCount = getOrderCrateCount(o);
           const itemsTotal = flattenedItems.reduce(
             (sum, item) => sum + (Number(item.itemQty) || 0),
             0
@@ -777,6 +817,7 @@ const LoadScreen = () => {
             itemsCount,
             arrivalTime,
             dispatchTime,
+            vehicleName: o.vehicleRegistration || o.vehicleName || '',
             items: flattenedItems,
             rawOrder: o,
           };
@@ -1207,6 +1248,8 @@ const LoadScreen = () => {
       window.location.href = '/?tab=Job%20Tracking';
     }
   };
+const vehicleNumber =
+  job?.vehicleRegistration || job?.vehicleName || '';
 
   const jobHeaderLabel =
     job?.routeName ||
@@ -1290,7 +1333,34 @@ const LoadScreen = () => {
                 variant="h6"
                 sx={{ fontWeight: 600, fontSize: '18px' }}
               >
-                {jobHeaderLabel}
+<>
+  {jobHeaderLabel}
+
+  {vehicleNumber && (
+    <>
+      <Box
+        component="span"
+        sx={{
+          mx: 0.5,
+          color: 'inherit',
+          fontWeight: 'inherit',
+        }}
+      >
+        -
+      </Box>
+
+      <Box
+        component="span"
+        sx={{
+          color: '#1976D2',
+          fontWeight: 600,
+        }}
+      >
+        {vehicleNumber}
+      </Box>
+    </>
+  )}
+</>
                 {jobIndexLabel ? (
                   <Box
                     component="span"
