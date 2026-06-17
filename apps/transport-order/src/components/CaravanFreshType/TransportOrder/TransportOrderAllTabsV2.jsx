@@ -4328,7 +4328,7 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
   });
 
   if (showForm) {
-    return <OrderForm order={selectedItem} packageData={packageData} />;
+    return <OrderForm order={selectedItem} packageData={packageData} userEmail={userEmail} />;
   }
 
   return (
@@ -4506,7 +4506,7 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
               }
               executeIcon={<DeleteForeverIcon />}
               onDeleteToday={
-                selectedTab === 0 ? handleDeleteTodayOrders : undefined
+                (selectedTab === 0 && userEmail === 'tmssuperadmin@gmail.com') ? handleDeleteTodayOrders : undefined
               }
               deleteTodayLabel={`Delete orders for ${formatDateDisplay(dateRange)}`}
               deleteTodayDisabled={deleteTodayLoading || selectedTab !== 0}
