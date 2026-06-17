@@ -53,12 +53,64 @@ export const baseValidationSchema = Yup.object({
   healthCondition: Yup.string().required("Health condition is required"),
 });
 
-// Form validation schema (less strict for form inputs)
-export const formValidationSchema = baseValidationSchema.concat(
-  Yup.object({
-    // Add form-specific validations here if needed
-  })
-);
+// Form validation schema — only first/last name required; others optional with format checks
+export const formValidationSchema = Yup.object({
+  firstName: Yup.string().required('First name is required'),
+  lastName: Yup.string().required('Last name is required'),
+  dateOfBirth: Yup.date()
+    .nullable()
+    .transform((value, originalValue) => {
+      if (originalValue === '' || originalValue === null || originalValue === undefined) {
+        return null;
+      }
+      return value;
+    })
+    .max(new Date(), 'Date of birth cannot be in the future'),
+  nationalId: Yup.string()
+    .transform((value) => (value === '' ? undefined : value))
+    .matches(/^(\d{9}[VvXx]|\d{12})$/, 'NIC must be 9 digits followed by V/X or 12-digit number', {
+      excludeEmptyString: true,
+    }),
+  gender: Yup.string(),
+  bloodGroup: Yup.string()
+    .matches(/^(A|B|AB|O)[+-]$/, 'Enter a valid blood group', { excludeEmptyString: true })
+    .nullable(),
+  email: Yup.string()
+    .transform((value) => (value === '' ? undefined : value))
+    .email('Invalid email format'),
+  primaryPhoneNumber: Yup.string().test(
+    'is-valid-phone',
+    'Invalid primary phone number',
+    (value) => !value || isPhoneValid(value)
+  ),
+  secondaryPhoneNumber: Yup.string().test(
+    'is-valid-emergency',
+    'Invalid secondary phone number',
+    (value) => !value || isPhoneValid(value)
+  ),
+  address: Yup.string(),
+  licenseNumber: Yup.string(),
+  licenseValidity: Yup.date()
+    .nullable()
+    .transform((value, originalValue) => {
+      if (originalValue === '' || originalValue === null || originalValue === undefined) {
+        return null;
+      }
+      return value;
+    }),
+  licenseType: Yup.string(),
+  vehicleCategories: Yup.array(),
+  hireDate: Yup.date()
+    .nullable()
+    .transform((value, originalValue) => {
+      if (originalValue === '' || originalValue === null || originalValue === undefined) {
+        return null;
+      }
+      return value;
+    }),
+  active: Yup.string(),
+  healthCondition: Yup.string(),
+});
 
 // Bulk upload validation schema (standalone with all required fields and enhanced validation)
 export const bulkUploadValidationSchema = Yup.object({

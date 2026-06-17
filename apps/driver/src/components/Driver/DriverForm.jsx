@@ -144,7 +144,7 @@ const DriverForm = ({ onCancelClick, snackbar, setSnackbar, getAllDriversData, s
               </Box>
               <Box display={"flex"} flexDirection={{ xs: "column", md: "row" }} gap={2} mt={2}>
                 <Box flex={1}>
-                  <InputTextLabel isRequired={true} labelText={"Date of Birth"} />
+                  <InputTextLabel labelText={"Date of Birth"} />
                   <InputDateField
                     disableFuture={true}
                     name="dateOfBirth"
@@ -156,7 +156,7 @@ const DriverForm = ({ onCancelClick, snackbar, setSnackbar, getAllDriversData, s
                   />
                 </Box>
                 <Box flex={1}>
-                  <InputTextLabel isRequired={true} labelText={"Gender"} />
+                  <InputTextLabel labelText={"Gender"} />
                   <InputSelectField
                     name="gender"
                     isError={formik.touched.gender && formik.errors.gender}
@@ -170,7 +170,7 @@ const DriverForm = ({ onCancelClick, snackbar, setSnackbar, getAllDriversData, s
               </Box>
               <Box display={"flex"} flexDirection={{ xs: "column", md: "row" }} gap={2} mt={2}>
                 <Box flex={1}>
-                  <InputTextLabel isRequired={true} labelText={"National ID Number"} />
+                  <InputTextLabel labelText={"National ID Number"} />
                   <InputTextField
                     name="nationalId"
                     isError={formik.touched.nationalId && formik.errors.nationalId}
@@ -198,7 +198,7 @@ const DriverForm = ({ onCancelClick, snackbar, setSnackbar, getAllDriversData, s
             <Box bgcolor={"#F7F7F7"} my={2} p={2} borderRadius={2}>
               <Box display={"flex"} flexDirection={{ xs: "column", md: "row" }} gap={2}>
                 <Box flex={1}>
-                  <InputTextLabel isRequired={true} labelText={"Primary Phone Number"} />
+                  <InputTextLabel labelText={"Primary Phone Number"} />
                   <InputTextField
                     name="primaryPhoneNumber"
                     isError={formik.touched.primaryPhoneNumber && formik.errors.primaryPhoneNumber}
@@ -211,7 +211,7 @@ const DriverForm = ({ onCancelClick, snackbar, setSnackbar, getAllDriversData, s
                   />
                 </Box>
                 <Box flex={1}>
-                  <InputTextLabel isRequired={true} labelText={"Email Address"} />
+                  <InputTextLabel labelText={"Email Address"} />
                   <InputTextField
                     name="email"
                     isError={formik.touched.email && formik.errors.email}
@@ -224,7 +224,7 @@ const DriverForm = ({ onCancelClick, snackbar, setSnackbar, getAllDriversData, s
               </Box>
               <Box display={"flex"} flexDirection={{ xs: "column", md: "row" }} gap={2} mt={2}>
                 <Box flex={1}>
-                  <InputTextLabel isRequired={true} labelText={"Secondary Phone Number"} />
+                  <InputTextLabel labelText={"Secondary Phone Number"} />
                   <InputTextField
                     name="secondaryPhoneNumber"
                     isError={formik.touched.secondaryPhoneNumber && formik.errors.secondaryPhoneNumber}
@@ -237,7 +237,7 @@ const DriverForm = ({ onCancelClick, snackbar, setSnackbar, getAllDriversData, s
                   />
                 </Box>
                 <Box flex={1}>
-                  <InputTextLabel isRequired={true} labelText={"Address"} />
+                  <InputTextLabel labelText={"Address"} />
                   <InputTextField
                     name="address"
                     isError={formik.touched.address && formik.errors.address}
@@ -268,7 +268,7 @@ const DriverForm = ({ onCancelClick, snackbar, setSnackbar, getAllDriversData, s
             <Box bgcolor={"#F7F7F7"} my={2} p={2} borderRadius={2} display={"flex"} flexDirection={"row"}>
               <Box gap={2} width={"100%"}>
                 <Box>
-                  <InputTextLabel isRequired={true} labelText={"License Number"} />
+                  <InputTextLabel labelText={"License Number"} />
                   <InputTextField
                     name="licenseNumber"
                     isError={formik.touched.licenseNumber && formik.errors.licenseNumber}
@@ -279,7 +279,7 @@ const DriverForm = ({ onCancelClick, snackbar, setSnackbar, getAllDriversData, s
                   />
                 </Box>
                 <Box mt={2}>
-                  <InputTextLabel isRequired={true} labelText={"License Validity"} />
+                  <InputTextLabel labelText={"License Validity"} />
                   <InputDateField
                     name="licenseValidity"
                     isError={formik.touched.licenseValidity && formik.errors.licenseValidity}
@@ -290,7 +290,7 @@ const DriverForm = ({ onCancelClick, snackbar, setSnackbar, getAllDriversData, s
                   />
                 </Box>
                 <Box mt={2}>
-                  <InputTextLabel isRequired={true} labelText={"License Type"} />
+                  <InputTextLabel labelText={"License Type"} />
                   <InputSelectField
                     name="licenseType"
                     isError={formik.touched.licenseType && formik.errors.licenseType}
@@ -302,7 +302,7 @@ const DriverForm = ({ onCancelClick, snackbar, setSnackbar, getAllDriversData, s
                   />
                 </Box>
                 <Box mt={2}>
-                  <InputTextLabel isRequired={true} labelText={"Vehicle Categories Eligible"} />
+                  <InputTextLabel labelText={"Vehicle Categories Eligible"} />
                   <InputSelectField
                     name="vehicleCategories"
                     isError={formik.touched.vehicleCategories && formik.errors.vehicleCategories}
@@ -315,7 +315,7 @@ const DriverForm = ({ onCancelClick, snackbar, setSnackbar, getAllDriversData, s
                   />
                 </Box>
                 <Box mt={2}>
-                  <InputTextLabel isRequired={true} labelText={"Hire Date"} />
+                  <InputTextLabel labelText={"Hire Date"} />
                   <InputDateField
                     name="hireDate"
                     isError={formik.touched.hireDate && formik.errors.hireDate}
@@ -326,7 +326,7 @@ const DriverForm = ({ onCancelClick, snackbar, setSnackbar, getAllDriversData, s
                   />
                 </Box>
                 <Box mt={2}>
-                  <InputTextLabel isRequired={true} labelText={"Health Condition"} />
+                  <InputTextLabel labelText={"Health Condition"} />
                   <InputSelectField
                     name="healthCondition"
                     isError={formik.touched.healthCondition && formik.errors.healthCondition}
@@ -338,7 +338,7 @@ const DriverForm = ({ onCancelClick, snackbar, setSnackbar, getAllDriversData, s
                   />
                 </Box>
                 <Box mt={2}>
-                  <InputTextLabel isRequired={true} labelText={"Active/Inactive"} />
+                  <InputTextLabel labelText={"Active/Inactive"} />
                   <InputSelectField
                     name="active"
                     isError={formik.touched.active && formik.errors.active}
