@@ -107,7 +107,7 @@ const AppContent = () => {
           />,
         1: <CategoryPageV1 />,
         2: <ProductPageV1 />,
-        3: <TransportOrderAllTabs />,
+        3: <TransportOrderAllTabs userEmail={userInfo?.email} />,
         4: <BranchManagerUpdateScreen userEmail={userInfo?.email} branchName={userInfo?.branchName} onBack={() => { }} />,
       },
     },

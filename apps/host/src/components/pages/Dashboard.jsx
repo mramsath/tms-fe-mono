@@ -426,7 +426,7 @@ const Dashboard = ({ userInfo }) => {
                     subtitle="Created today"
                     icon={<AssignmentIcon />}
                     userEmail={userInfo?.email}
-                    onClick={() => window.setActiveTab?.('Transport Order')}
+                    onClick={() => window.setActiveTab?.('Transport Orders')}
                   />
                   <Card
                     variant="hero"

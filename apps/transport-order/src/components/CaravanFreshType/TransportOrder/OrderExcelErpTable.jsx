@@ -22,6 +22,9 @@ import {
   FormControl,
   InputLabel,
   Autocomplete,
+  Tabs,
+  Tab,
+  Chip,
 } from '@mui/material';
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
@@ -31,6 +34,16 @@ import Tooltip from '@mui/material/Tooltip';
 import { LoadingButton } from '@tms/shared';
 import ErpUploadProgressBanner from '../../common/ErpUploadProgressBanner';
 import { Calendar } from 'primereact/calendar';
+import {
+  countErpPreviewRows,
+  erpPreviewRowHasErrors,
+} from '../../../utils/transportOrderUtils';
+
+const ROW_FILTER = {
+  ALL: 'all',
+  ERRORS: 'errors',
+  VALID: 'valid',
+};
 
 const getAllProducts = (masterData = []) => {
   const products = masterData.flatMap((cat) =>
@@ -722,10 +735,26 @@ const OrderExcelErpTable = ({
   // ✅ Virtualization state
   const containerRef = useRef(null);
   const [scrollTop, setScrollTop] = useState(0);
+  const [rowFilter, setRowFilter] = useState(ROW_FILTER.ALL);
+  const prevPreviewRowCountRef = useRef(0);
 
   const handleScroll = useCallback((e) => {
     setScrollTop(e.target.scrollTop);
   }, []);
+
+  // Default to Errors tab when a new file is imported with validation issues
+  useEffect(() => {
+    const rowCount = previewData?.length ?? 0;
+    if (rowCount < 2) {
+      prevPreviewRowCountRef.current = 0;
+      return;
+    }
+    if (prevPreviewRowCountRef.current < 2) {
+      const { errors } = countErpPreviewRows(previewData);
+      setRowFilter(errors > 0 ? ROW_FILTER.ERRORS : ROW_FILTER.ALL);
+    }
+    prevPreviewRowCountRef.current = rowCount;
+  }, [previewData]);
 
   // Handle cascading dropdown clearing when dependencies change
   useEffect(() => {
@@ -771,6 +800,49 @@ const OrderExcelErpTable = ({
   const rows =
     previewData && previewData.length >= 2 ? previewData.slice(1) : [];
 
+  const rowCounts = useMemo(
+    () => countErpPreviewRows(previewData),
+    [previewData]
+  );
+
+  useEffect(() => {
+    if (
+      rowFilter === ROW_FILTER.ERRORS &&
+      rowCounts.errors === 0 &&
+      rowCounts.valid > 0
+    ) {
+      setRowFilter(ROW_FILTER.VALID);
+    }
+  }, [rowCounts.errors, rowCounts.valid, rowFilter]);
+
+  const indexedRows = useMemo(
+    () => rows.map((row, originalIdx) => ({ row, originalIdx })),
+    [rows]
+  );
+
+  const filteredIndexedRows = useMemo(() => {
+    let result = indexedRows;
+    if (rowFilter === ROW_FILTER.ERRORS) {
+      result = indexedRows.filter(({ row }) => erpPreviewRowHasErrors(row));
+    } else if (rowFilter === ROW_FILTER.VALID) {
+      result = indexedRows.filter(({ row }) => !erpPreviewRowHasErrors(row));
+    }
+
+    if (
+      editRowIdx !== null &&
+      !result.some(({ originalIdx }) => originalIdx === editRowIdx)
+    ) {
+      const editingRow = indexedRows.find(
+        ({ originalIdx }) => originalIdx === editRowIdx
+      );
+      if (editingRow) {
+        result = [editingRow, ...result];
+      }
+    }
+
+    return result;
+  }, [indexedRows, rowFilter, editRowIdx]);
+
   const visibleHeaders = useMemo(
     () =>
       headers.filter(
@@ -781,16 +853,7 @@ const OrderExcelErpTable = ({
     [headers]
   );
 
-  const hasAnyErrors = useMemo(
-    () =>
-      rows.some((row) => {
-        const errors = row[row.length - 2];
-        return (
-          errors && typeof errors === 'object' && Object.keys(errors).length > 0
-        );
-      }),
-    [rows]
-  );
+  const hasAnyErrors = rowCounts.errors > 0;
 
   const headerLabels = useMemo(
     () =>
@@ -807,7 +870,7 @@ const OrderExcelErpTable = ({
   const hasValidationErrors = hasAnyErrors || hasMetaErrors;
 
   // ✅ Virtualization: compute visible range
-  const totalRows = rows.length;
+  const totalRows = filteredIndexedRows.length;
   const useVirtualization = totalRows > VISIBLE_ROWS * 2; // Only virtualize if many rows
 
   let startIdx = 0;
@@ -821,18 +884,80 @@ const OrderExcelErpTable = ({
 
     // Always include the editing row in the visible range
     if (editRowIdx !== null) {
-      startIdx = Math.min(startIdx, editRowIdx);
-      endIdx = Math.max(endIdx, editRowIdx + 1);
+      const editingVisibleIdx = filteredIndexedRows.findIndex(
+        ({ originalIdx }) => originalIdx === editRowIdx
+      );
+      if (editingVisibleIdx !== -1) {
+        startIdx = Math.min(startIdx, editingVisibleIdx);
+        endIdx = Math.max(endIdx, editingVisibleIdx + 1);
+      }
     }
 
     topPadding = startIdx * ROW_HEIGHT;
     bottomPadding = Math.max(0, (totalRows - endIdx) * ROW_HEIGHT);
   }
 
-  const visibleRows = useVirtualization ? rows.slice(startIdx, endIdx) : rows;
+  const visibleRows = useVirtualization
+    ? filteredIndexedRows.slice(startIdx, endIdx)
+    : filteredIndexedRows;
 
   return (
     <Box>
+      <Box
+        display="flex"
+        justifyContent="space-between"
+        alignItems="center"
+        flexWrap="wrap"
+        gap={1}
+        mb={1}
+      >
+        <Tabs
+          value={rowFilter}
+          onChange={(_, value) => setRowFilter(value)}
+          sx={{ minHeight: 36 }}
+        >
+          <Tab
+            value={ROW_FILTER.ALL}
+            label={`All (${rowCounts.total})`}
+            sx={{ minHeight: 36, py: 0.5, textTransform: 'none' }}
+          />
+          <Tab
+            value={ROW_FILTER.ERRORS}
+            label={
+              <Box display="flex" alignItems="center" gap={0.75}>
+                Errors
+                <Chip
+                  label={rowCounts.errors}
+                  size="small"
+                  color={rowCounts.errors > 0 ? 'error' : 'default'}
+                  sx={{ height: 20, fontSize: '0.75rem' }}
+                />
+              </Box>
+            }
+            sx={{ minHeight: 36, py: 0.5, textTransform: 'none' }}
+          />
+          <Tab
+            value={ROW_FILTER.VALID}
+            label={
+              <Box display="flex" alignItems="center" gap={0.75}>
+                Valid
+                <Chip
+                  label={rowCounts.valid}
+                  size="small"
+                  color={rowCounts.valid > 0 ? 'success' : 'default'}
+                  sx={{ height: 20, fontSize: '0.75rem' }}
+                />
+              </Box>
+            }
+            sx={{ minHeight: 36, py: 0.5, textTransform: 'none' }}
+          />
+        </Tabs>
+        {rowFilter === ROW_FILTER.ERRORS && rowCounts.errors > 0 && (
+          <Typography variant="caption" color="text.secondary">
+            Invalid rows are listed first. Delete them to import the rest.
+          </Typography>
+        )}
+      </Box>
       <TableContainer
         component={Paper}
         sx={{ maxHeight: 200 }}
@@ -851,7 +976,7 @@ const OrderExcelErpTable = ({
           </TableHead>
           <TableBody>
             {/* Top spacer for virtualization */}
-            {useVirtualization && topPadding > 0 && (
+            {useVirtualization && topPadding > 0 && visibleRows.length > 0 && (
               <TableRow>
                 <TableCell
                   colSpan={visibleHeaders.length + 2}
@@ -859,31 +984,49 @@ const OrderExcelErpTable = ({
                 />
               </TableRow>
             )}
-            {visibleRows.map((row, localIdx) => {
-              const rIdx = useVirtualization ? startIdx + localIdx : localIdx;
-              return (
-                <MemoizedRow
-                  key={rIdx}
-                  row={row}
-                  rIdx={rIdx}
-                  headers={headers}
-                  visibleHeaders={visibleHeaders}
-                  editRowIdx={editRowIdx}
-                  editRowData={editRowData}
-                  setEditRowData={setEditRowData}
-                  onEditRow={onEditRow}
-                  onDeleteRow={onDeleteRow}
-                  onSaveRow={onSaveRow}
-                  onCancelEdit={onCancelEdit}
-                  masterData={masterData}
-                  branchData={branchData}
-                  packageData={packageData}
-                  fieldConfigCache={fieldConfigCache}
-                />
-              );
-            })}
+            {visibleRows.length === 0 ? (
+              <TableRow>
+                <TableCell
+                  colSpan={visibleHeaders.length + 2}
+                  align="center"
+                  sx={{ py: 3 }}
+                >
+                  <Typography variant="body2" color="text.secondary">
+                    {rowFilter === ROW_FILTER.ERRORS
+                      ? 'No invalid rows. Switch to Valid to continue.'
+                      : rowFilter === ROW_FILTER.VALID
+                      ? 'No valid rows yet. Fix or delete invalid rows first.'
+                      : 'No rows to display.'}
+                  </Typography>
+                </TableCell>
+              </TableRow>
+            ) : (
+              visibleRows.map(({ row, originalIdx }) => {
+                const rIdx = originalIdx;
+                return (
+                  <MemoizedRow
+                    key={rIdx}
+                    row={row}
+                    rIdx={rIdx}
+                    headers={headers}
+                    visibleHeaders={visibleHeaders}
+                    editRowIdx={editRowIdx}
+                    editRowData={editRowData}
+                    setEditRowData={setEditRowData}
+                    onEditRow={onEditRow}
+                    onDeleteRow={onDeleteRow}
+                    onSaveRow={onSaveRow}
+                    onCancelEdit={onCancelEdit}
+                    masterData={masterData}
+                    branchData={branchData}
+                    packageData={packageData}
+                    fieldConfigCache={fieldConfigCache}
+                  />
+                );
+              })
+            )}
             {/* Bottom spacer for virtualization */}
-            {useVirtualization && bottomPadding > 0 && (
+            {useVirtualization && bottomPadding > 0 && visibleRows.length > 0 && (
               <TableRow>
                 <TableCell
                   colSpan={visibleHeaders.length + 2}

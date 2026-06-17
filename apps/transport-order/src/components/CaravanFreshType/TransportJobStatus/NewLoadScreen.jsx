@@ -148,7 +148,7 @@ const NewLoadScreen = () => {
     try {
       const body = buildNewLoadFilterBody(filters);
       const response = await getAllTransportJobsByFilter(body, {});
-      const content = response.data || [];
+      const content = response.content || [];
       const jobs = Array.isArray(content)
         ? content
             .map((job) => ({

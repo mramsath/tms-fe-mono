@@ -542,8 +542,9 @@ export const getStatusesWithCounts = (orderCountByStatus = []) => {
 
   // Create a map of status counts for quick lookup
   const countMap = safeCounts.reduce((acc, countItem) => {
-    if (countItem?.status) {
-      acc[countItem.status] = countItem.count ?? 0;
+    const statusKey = countItem?.status || countItem?.orderStatus;
+    if (statusKey) {
+      acc[statusKey] = countItem.count ?? 0;
     }
     return acc;
   }, {});
@@ -1084,4 +1085,35 @@ export const calculateTotalItemQty = (transportOrders) => {
   return transportOrders.reduce((total, order) => {
     return total + getOrderItemQty(order);
   }, 0);
+};
+
+/** Whether an ERP preview row has validation errors (errors object is second-to-last cell). */
+export const erpPreviewRowHasErrors = (row) => {
+  const errors = row?.[row.length - 2];
+  return Boolean(
+    errors && typeof errors === 'object' && Object.keys(errors).length > 0
+  );
+};
+
+/** Count total / error / valid rows in ERP preview data (excludes header row). */
+export const countErpPreviewRows = (previewData) => {
+  if (!previewData || previewData.length < 2) {
+    return { total: 0, errors: 0, valid: 0 };
+  }
+  const rows = previewData.slice(1);
+  const errors = rows.filter(erpPreviewRowHasErrors).length;
+  return { total: rows.length, errors, valid: rows.length - errors };
+};
+
+/** Sort ERP preview rows so invalid rows appear first (header row unchanged). */
+export const sortErpPreviewErrorsFirst = (previewData) => {
+  if (!previewData || previewData.length < 2) return previewData;
+  const [headers, ...rows] = previewData;
+  const sortedRows = [...rows].sort((a, b) => {
+    const aHas = erpPreviewRowHasErrors(a);
+    const bHas = erpPreviewRowHasErrors(b);
+    if (aHas === bHas) return 0;
+    return aHas ? -1 : 1;
+  });
+  return [headers, ...sortedRows];
 };

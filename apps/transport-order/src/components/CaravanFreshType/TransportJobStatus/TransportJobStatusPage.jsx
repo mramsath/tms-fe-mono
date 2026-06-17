@@ -50,12 +50,13 @@ import {
   LoadingSpinner,
   GenericSearch,
   getTenantColors,
+  PaginationComponent,
 } from '@tms/shared';
 import {
   getAllVehicles,
   getAllCustomers,
 } from '../../../services/TransportOrderService';
-import { getAllTransportJobsByFilter } from '../../../services/TransportJobServicesV2';
+import { getAllTransportJobsByFilterLite } from '../../../services/TransportJobServicesV2';
 import {
   DEFAULT_JOB_STATUS,
   JOB_STATUS_COLORS,
@@ -63,6 +64,7 @@ import {
   JOB_STATUS_OPTIONS,
   ROUTE_TYPE_COLORS,
 } from '../../../constants/transportJobStatusConstants';
+import { PAGINATION_DEFAULTS } from '../../../constants/transportOrderConstants';
 import { getTotalCratesForTransportOrders } from '../../../utils/transportOrderUtils';
 import DateNavigation from '../TransportOrder/DateNavigation';
 import JobStatusTable from './JobStatusTable';
@@ -152,6 +154,13 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
   const [selectedJobStatus, setSelectedJobStatus] =
     useState(getInitialJobStatus); // PENDING, CANCELLED
   const [refreshing, setRefreshing] = useState(false);
+  const [totalItems, setTotalItems] = useState(0);
+  const [currentPage, setCurrentPage] = useState(
+    PAGINATION_DEFAULTS.DEFAULT_PAGE
+  );
+  const [pageSize, setPageSize] = useState(
+    PAGINATION_DEFAULTS.DEFAULT_PAGE_SIZE
+  );
   // Get tenant theme colors
   const themeColors = getTenantColors(userEmail);
   const currentTheme = useMemo(() => theme(themeColors), [themeColors]);
@@ -180,29 +189,99 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
     return () => clearTimeout(handler);
   }, [searchQuery]);
 
+  const mapJobToUiModel = useCallback((job) => {
+    const orders = job.transportOrders || [];
+    const totalOrders = orders.length;
+    const completedOrders = orders.filter((order) => {
+      const status =
+        typeof order.orderStatus === 'string'
+          ? order.orderStatus
+          : order.orderStatus?.name || order.orderStatus || '';
+      return String(status).toUpperCase() === 'DELIVERED';
+    }).length;
+    const progressPercentage =
+      totalOrders > 0
+        ? Math.round((completedOrders / totalOrders) * 100)
+        : 0;
+
+    const deliveryPointGroups = {};
+    orders.forEach((order) => {
+      const deliveryPointName =
+        order?.branchName ||
+        order?.deliveryLocationName ||
+        order?.orderName ||
+        'Unknown Delivery Point';
+      const key = deliveryPointName.toLowerCase();
+
+      if (!deliveryPointGroups[key]) {
+        deliveryPointGroups[key] = {
+          name: deliveryPointName,
+          orders: [],
+        };
+      }
+      deliveryPointGroups[key].orders.push(order);
+    });
+
+    const deliveryPoints = Object.values(deliveryPointGroups);
+    const totalDeliveryPoints = deliveryPoints.length;
+
+    const routeScheduleTime =
+      job.routeScheduleTime ||
+      orders.find((order) => order.routeScheduleTime)?.routeScheduleTime ||
+      'ALL';
+
+    return {
+      id: job.id,
+      vehicle: job.vehicleRegistration || job.vehicleName || '-',
+      vehicleType: job.vehicleType || 'Truck',
+      route: job.routeName || '-',
+      destination: job.endLocation || '-',
+      deliveryPoint:
+        job.deliveryPoint ||
+        job.deliveryLocation ||
+        job.branchName ||
+        '-',
+      progress: progressPercentage,
+      currentSteps: completedOrders,
+      totalSteps: totalOrders,
+      currentLocation: job.startLocation || '-',
+      driver: { name: job.driverName || '', avatar: null },
+      status: job.transportJobStatus || 'PENDING',
+      routeType: 'Standard',
+      routeScheduleTime,
+      transportOrders: orders,
+      deliveryPoints,
+      totalDeliveryPoints,
+      totalCrates: getTotalCratesForTransportOrders(orders),
+      vehicleId: job.vehicleId,
+      vehicleName: job.vehicleName,
+      vehicleRegistration: job.vehicleRegistration,
+      routeName: job.routeName,
+      driverName: job.driverName,
+      tenantId: job.tenantId,
+      deliveredAt: job.deliveredAt,
+      dispatchedAt: job.dispatchedAt,
+    };
+  }, []);
+
   // Fetch transport jobs function - moved outside useEffect to be accessible by handleRefresh
   const fetchTransportJobs = useCallback(
     async (isRefresh = false) => {
-      console.log({ globalFilters });
       try {
         if (!isRefresh) {
           setLoading(true);
         }
         const body = {
           filterFields: [],
-          page: 0,
-          size: 20,
-          sort: 'id,desc',
+          page: currentPage - 1,
+          size: pageSize,
+          sort: PAGINATION_DEFAULTS.SORT_ORDER,
           ...(debouncedSearch ? { allSearchValue: debouncedSearch } : {}),
         };
         if (globalFilters?.date) {
-          // const range = formatAssignedAtRange(globalFilters.date);
-          // if (range) {
-          //   body.filterFields.push({ key: 'createdAt', keyValue: range });
-          // }
           const jobDate = new Date(globalFilters.date)
             .toISOString()
-            .split('T')[0]; // YYYY-MM-DD
+            .split('T')[0];
           body.filterFields.push({ key: 'jobDate', keyValue: jobDate });
         }
         if (scheduleTime && scheduleTime !== 'ALL') {
@@ -228,88 +307,23 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
             key: 'transportJobStatus',
             keyValue: selectedJobStatus,
           });
-        }
-        const response = await getAllTransportJobsByFilter(body, {});
-        const content = response.data || [];
-        // Map API fields to UI model
-        const mapped = content.map((job) => {
-          // Calculate progress based on order status
-          const orders = job.transportOrders || [];
-          const totalOrders = orders.length;
-          const completedOrders = orders.filter((order) => {
-            const status = order.orderStatus?.toUpperCase();
-            return status === 'DELIVERED';
-          }).length;
-          const progressPercentage =
-            totalOrders > 0
-              ? Math.round((completedOrders / totalOrders) * 100)
-              : 0;
-
-          // Group orders by delivery point to get accurate delivery point count
-          const deliveryPointGroups = {};
-          orders.forEach((order) => {
-            const deliveryPointName =
-              order?.branchName ||
-              order?.deliveryLocationName ||
-              order?.orderName ||
-              'Unknown Delivery Point';
-            const key = deliveryPointName.toLowerCase();
-
-            if (!deliveryPointGroups[key]) {
-              deliveryPointGroups[key] = {
-                name: deliveryPointName,
-                orders: [],
-              };
-            }
-            deliveryPointGroups[key].orders.push(order);
+        } else {
+          body.filterFields.push({
+            key: 'excludeTransportJobStatus',
+            keyValue: 'PENDING',
           });
-
-          const deliveryPoints = Object.values(deliveryPointGroups);
-          const totalDeliveryPoints = deliveryPoints.length;
-
-          const routeScheduleTime =
-            job.routeScheduleTime ||
-            orders.find((order) => order.routeScheduleTime)?.routeScheduleTime ||
-            'ALL';
-
-          return {
-            id: job.id,
-            vehicle: job.vehicleRegistration || job.vehicleName || '-',
-            vehicleType: job.vehicleType || 'Truck',
-            route: job.routeName || '-',
-            destination: job.endLocation || '-',
-            deliveryPoint:
-              job.deliveryPoint ||
-              job.deliveryLocation ||
-              job.branchName ||
-              '-',
-            progress: progressPercentage,
-            currentSteps: completedOrders,
-            totalSteps: totalOrders,
-            currentLocation: job.startLocation || '-',
-            driver: { name: job.driverName || '', avatar: null },
-            status: job.transportJobStatus || 'PENDING',
-            routeType: 'Standard',
-            routeScheduleTime,
-            transportOrders: orders,
-            deliveryPoints: deliveryPoints, // Add delivery points for tooltip
-            totalDeliveryPoints: totalDeliveryPoints, // Add delivery point count
-            totalCrates: getTotalCratesForTransportOrders(orders),
-            // Preserve original properties for Wialon notification
-            vehicleId: job.vehicleId,
-            vehicleName: job.vehicleName,
-            vehicleRegistration: job.vehicleRegistration,
-            routeName: job.routeName,
-            driverName: job.driverName,
-            tenantId: job.tenantId,
-            deliveredAt: job.deliveredAt,
-            dispatchedAt: job.dispatchedAt,
-          };
-        });
-        setTransportJobs(mapped);
+        }
+        const response = await getAllTransportJobsByFilterLite(body, {});
+        const content = response.content || [];
+        setTransportJobs(content.map(mapJobToUiModel));
+        setTotalItems(response.totalElements || 0);
       } catch (error) {
         console.error('Error fetching transport jobs:', error);
-        setError('Failed to fetch transport jobs');
+        const detail =
+          error?.response?.data?.message ||
+          error?.message ||
+          'Failed to fetch transport jobs';
+        setError(detail);
       } finally {
         if (!isRefresh) {
           setLoading(false);
@@ -317,19 +331,19 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
       }
     },
     [
+      currentPage,
+      pageSize,
       debouncedSearch,
       globalFilters.date,
       scheduleTime,
       selectedVehicleId,
       selectedBranchId,
       selectedJobStatus,
+      mapJobToUiModel,
     ]
   );
 
   useEffect(() => {
-    // No need for URL detection - the host application handles routing
-    // and passes loadView prop when needed
-
     const fetchVehicles = async () => {
       try {
         const res = await getAllVehicles({ page: 0, size: 1000 });
@@ -361,7 +375,6 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
             });
           }
         });
-        // dedupe by id
         const unique = allBranches
           .filter((b, i, self) => i === self.findIndex((x) => x.id === b.id))
           .sort((a, b) =>
@@ -379,6 +392,20 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
 
     fetchVehicles();
     fetchBranches();
+  }, []);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [
+    selectedVehicleId,
+    selectedBranchId,
+    selectedJobStatus,
+    debouncedSearch,
+    globalFilters.date,
+    scheduleTime,
+  ]);
+
+  useEffect(() => {
     fetchTransportJobs();
   }, [
     selectedVehicleId,
@@ -386,6 +413,9 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
     selectedJobStatus,
     debouncedSearch,
     globalFilters.date,
+    scheduleTime,
+    currentPage,
+    pageSize,
     fetchTransportJobs,
   ]);
 
@@ -551,6 +581,15 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
     }
   };
 
+  const handlePageChange = (newPage) => {
+    setCurrentPage(newPage);
+  };
+
+  const handlePageSizeChange = (newSize) => {
+    setPageSize(newSize);
+    setCurrentPage(1);
+  };
+
   const normalizeStatusKey = (status) =>
     typeof status === 'string' ? status.toUpperCase() : status;
 
@@ -566,41 +605,6 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
 
   const getRouteTypeColor = (routeType) =>
     ROUTE_TYPE_COLORS[routeType] || ROUTE_TYPE_COLORS.DEFAULT;
-  const filteredJobs = transportJobs.filter((job) => {
-    // General search query match
-    const matchesSearch =
-      !searchQuery ||
-      job.vehicleName?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      job.driverName?.toLowerCase().includes(searchQuery.toLowerCase());
-
-    // Check if any order in this job matches the searchQuery
-    const orderMatchesSearch =
-      job.transportOrders?.some((order) => {
-        return (
-          (order.branchName &&
-            order.branchName
-              .toLowerCase()
-              .includes(searchQuery.toLowerCase())) ||
-          (order.customerName &&
-            order.customerName
-              .toLowerCase()
-              .includes(searchQuery.toLowerCase()))
-        );
-      }) ?? false;
-
-    // ✅ Job-level route schedule filter
-    const routeMatches =
-      scheduleTime === 'ALL' ||
-      job.routeScheduleTime === scheduleTime ||
-      job.transportOrders?.some((order) => order.routeScheduleTime === scheduleTime) ||
-      false;
-
-    // Exclude PENDING status jobs from display
-    const isNotPending = job.status !== 'PENDING';
-
-    // Include job if it matches search query AND route schedule AND is not PENDING
-    return (matchesSearch || orderMatchesSearch) && routeMatches && isNotPending;
-  });
 
   const hasPlannedJobs = transportJobs?.some((job) => job.status === 'PLANNED');
 
@@ -628,10 +632,6 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
       sessionStorage.setItem(
         'tms_new_load_filter_params',
         JSON.stringify(filterParams)
-      );
-      sessionStorage.setItem(
-        'tms_new_load_jobs',
-        JSON.stringify(filteredJobs)
       );
     } catch (error) {
       console.error('Error storing new load screen filters:', error);
@@ -1073,7 +1073,7 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
             />
           ) : viewMode === 'list' ? (
             <JobStatusTable
-              filteredJobs={filteredJobs}
+              filteredJobs={transportJobs}
               getRouteTypeColor={getRouteTypeColor}
               formatStatus={formatStatus}
               getStatusColor={getStatusColor}
@@ -1081,7 +1081,7 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
             />
           ) : (
             <JobStatusCardDetails
-              filteredJobs={filteredJobs}
+              filteredJobs={transportJobs}
               getRouteTypeColor={getRouteTypeColor}
               formatStatus={formatStatus}
               getStatusColor={getStatusColor}
@@ -1089,6 +1089,19 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
             />
           )}
         </Box>
+
+        <PaginationComponent
+          totalItems={totalItems}
+          pageSize={pageSize}
+          currentPage={currentPage}
+          onPageChange={handlePageChange}
+          onPageSizeChange={handlePageSizeChange}
+          pageSizeOptions={[10, 20, 30, 50]}
+          isLoading={loading}
+          first={currentPage === 1}
+          last={currentPage >= Math.ceil(totalItems / pageSize)}
+          empty={totalItems === 0}
+        />
 
         {/* Right-side Details Drawer */}
         <Drawer
