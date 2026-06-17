@@ -291,7 +291,6 @@ const DriverForm = ({ getAllDriversData, selectedDriver, userEmail }) => {
               onChange={formik.handleChange}
               onBlur={formik.handleBlur}
               error={formik.touched.dateOfBirth && formik.errors.dateOfBirth}
-              required={true}
               maxDate={new Date()}
             />
 
@@ -381,7 +380,6 @@ const DriverForm = ({ getAllDriversData, selectedDriver, userEmail }) => {
                 onBlur={formik.handleBlur}
                 error={formik.touched.gender && Boolean(formik.errors.gender)}
                 helperText={formik.touched.gender && formik.errors.gender}
-                required={true}
               />
               <AutocompleteField
                 label={t('bloodGroup')}
@@ -398,7 +396,6 @@ const DriverForm = ({ getAllDriversData, selectedDriver, userEmail }) => {
                 helperText={
                   formik.touched.bloodGroup && formik.errors.bloodGroup
                 }
-                required={true}
               />
             </Box>
 
@@ -411,7 +408,6 @@ const DriverForm = ({ getAllDriversData, selectedDriver, userEmail }) => {
               error={
                 formik.touched.nationalId && Boolean(formik.errors.nationalId)
               }
-              required={true}
               helperText={formik.touched.nationalId && formik.errors.nationalId}
               placeholder={'9 digits followed by V/X or 12-digit number'}
             />
@@ -458,7 +454,6 @@ const DriverForm = ({ getAllDriversData, selectedDriver, userEmail }) => {
                 formik.touched.primaryPhoneNumber &&
                 Boolean(formik.errors.primaryPhoneNumber)
               }
-              required={true}
               helperText={
                 formik.touched.primaryPhoneNumber &&
                 formik.errors.primaryPhoneNumber
@@ -471,7 +466,6 @@ const DriverForm = ({ getAllDriversData, selectedDriver, userEmail }) => {
               onChange={formik.handleChange}
               onBlur={formik.handleBlur}
               error={formik.touched.email && Boolean(formik.errors.email)}
-              required={true}
               helperText={formik.touched.email && formik.errors.email}
             />
             {/* <InputField
@@ -503,7 +497,6 @@ const DriverForm = ({ getAllDriversData, selectedDriver, userEmail }) => {
                 formik.touched.secondaryPhoneNumber &&
                 Boolean(formik.errors.secondaryPhoneNumber)
               }
-              required={true}
               helperText={
                 formik.touched.secondaryPhoneNumber &&
                 formik.errors.secondaryPhoneNumber
@@ -516,7 +509,6 @@ const DriverForm = ({ getAllDriversData, selectedDriver, userEmail }) => {
               onChange={formik.handleChange}
               onBlur={formik.handleBlur}
               error={formik.touched.address && Boolean(formik.errors.address)}
-              required={true}
               helperText={formik.touched.address && formik.errors.address}
             />
           </Box>
@@ -543,7 +535,6 @@ const DriverForm = ({ getAllDriversData, selectedDriver, userEmail }) => {
                 formik.touched.licenseNumber &&
                 Boolean(formik.errors.licenseNumber)
               }
-              required={true}
               helperText={
                 formik.touched.licenseNumber && formik.errors.licenseNumber
               }
@@ -557,7 +548,6 @@ const DriverForm = ({ getAllDriversData, selectedDriver, userEmail }) => {
               error={
                 formik.touched.licenseValidity && formik.errors.licenseValidity
               }
-              required={true}
               helperText={
                 formik.touched.licenseValidity && formik.errors.licenseValidity
               }
@@ -577,7 +567,6 @@ const DriverForm = ({ getAllDriversData, selectedDriver, userEmail }) => {
               helperText={
                 formik.touched.licenseType && formik.errors.licenseType
               }
-              required={true}
             />
           </Box>
         )}
@@ -610,7 +599,6 @@ const DriverForm = ({ getAllDriversData, selectedDriver, userEmail }) => {
                 formik.touched.vehicleCategories &&
                 formik.errors.vehicleCategories
               }
-              required={true}
               // placeholder={t('selectVehicleCategories')}
               limitTags={2}
             />
@@ -621,7 +609,6 @@ const DriverForm = ({ getAllDriversData, selectedDriver, userEmail }) => {
               onChange={formik.handleChange}
               onBlur={formik.handleBlur}
               error={formik.touched.hireDate && formik.errors.hireDate}
-              required={true}
               helperText={formik.touched.hireDate && formik.errors.hireDate}
             />
             <AutocompleteField
@@ -640,7 +627,6 @@ const DriverForm = ({ getAllDriversData, selectedDriver, userEmail }) => {
               helperText={
                 formik.touched.healthCondition && formik.errors.healthCondition
               }
-              required={true}
             />
             <AutocompleteField
               label={t('activeOrInactive')}
@@ -651,7 +637,6 @@ const DriverForm = ({ getAllDriversData, selectedDriver, userEmail }) => {
               onBlur={formik.handleBlur}
               error={formik.touched.active && Boolean(formik.errors.active)}
               helperText={formik.touched.active && formik.errors.active}
-              required={true}
             />
           </Box>
         )}
