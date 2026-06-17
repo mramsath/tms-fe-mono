@@ -1,9 +1,115 @@
-import {
-  getBranchIdByName,
-  getProductIdByName,
-  getUomIdByName,
-} from './transportOrderUtils';
 import { DEFAULT_VALUES } from '../constants/transportOrderConstants';
+
+const asArray = (value) => (Array.isArray(value) ? value : []);
+
+const normalizeMasterCategories = (masterData) => {
+  if (!masterData) return [];
+  if (Array.isArray(masterData)) return masterData;
+  if (Array.isArray(masterData.content)) return masterData.content;
+  return [];
+};
+
+const getProductsFromCategory = (category) => {
+  const lite = category?.productLiteDTOS ?? category?.productLiteDtos;
+  if (Array.isArray(lite)) return lite.filter(Boolean);
+  if (lite && typeof lite === 'object') return [lite];
+  return [];
+};
+
+const getUomArray = (product) => {
+  const uomData = product?.uomData;
+  if (Array.isArray(uomData)) return uomData.filter(Boolean);
+  if (uomData && typeof uomData === 'object') return [uomData];
+  return [];
+};
+
+const safeGetBranchIdByName = (branchName, branchData) => {
+  if (!branchName || !Array.isArray(branchData)) return null;
+  const normalizedName = String(branchName).trim().toLowerCase();
+  const branch = branchData.find(
+    (entry) =>
+      entry?.branchName &&
+      String(entry.branchName).trim().toLowerCase() === normalizedName
+  );
+  return branch?.id ?? branch?.branchId ?? null;
+};
+
+const safeGetProductIdByName = (productName, masterData) => {
+  if (!productName) return null;
+  const targetName = String(productName).trim().toLowerCase();
+  for (const category of normalizeMasterCategories(masterData)) {
+    for (const product of getProductsFromCategory(category)) {
+      if (
+        product?.name &&
+        String(product.name).trim().toLowerCase() === targetName &&
+        product.id != null &&
+        product.id !== ''
+      ) {
+        return product.id;
+      }
+    }
+  }
+  return null;
+};
+
+const safeGetFirstUomId = (product) => {
+  const firstUom = getUomArray(product).find(
+    (u) => u?.id != null && u.id !== ''
+  );
+  return firstUom?.id ?? null;
+};
+
+const safeGetUomIdByName = (uomName, productName, masterData) => {
+  const targetName =
+    uomName != null && String(uomName).trim() !== ''
+      ? String(uomName).trim().toLowerCase()
+      : '';
+
+  if (productName) {
+    const targetProductName = String(productName).trim().toLowerCase();
+    for (const category of normalizeMasterCategories(masterData)) {
+      for (const product of getProductsFromCategory(category)) {
+        if (
+          !product?.name ||
+          String(product.name).trim().toLowerCase() !== targetProductName
+        ) {
+          continue;
+        }
+
+        if (!targetName) {
+          return safeGetFirstUomId(product);
+        }
+
+        const uom = getUomArray(product).find(
+          (u) =>
+            u?.uomName &&
+            String(u.uomName).trim().toLowerCase() === targetName &&
+            u.id != null &&
+            u.id !== ''
+        );
+        if (uom) return uom.id;
+        return safeGetFirstUomId(product);
+      }
+    }
+    return null;
+  }
+
+  if (!targetName) return null;
+
+  for (const category of normalizeMasterCategories(masterData)) {
+    for (const product of getProductsFromCategory(category)) {
+      const uom = getUomArray(product).find(
+        (u) =>
+          u?.uomName &&
+          String(u.uomName).trim().toLowerCase() === targetName &&
+          u.id != null &&
+          u.id !== ''
+      );
+      if (uom) return uom.id;
+    }
+  }
+  return null;
+};
 
 /**
  * Get first UOM id for a product (used when row has no uomName e.g. ERP import).
@@ -11,18 +117,14 @@ import { DEFAULT_VALUES } from '../constants/transportOrderConstants';
 export const getFirstUomIdForProduct = (productName, masterData) => {
   if (!productName || !masterData) return null;
   const targetName = String(productName).trim().toLowerCase();
-  for (const category of masterData) {
-    const products = category?.productLiteDTOS || [];
-    const product = products.find(
-      (p) =>
-        p?.name && String(p.name).trim().toLowerCase() === targetName
-    );
-    if (product) {
-      const uomData = Array.isArray(product.uomData) ? product.uomData : [];
-      const firstUom = uomData.find(
-        (u) => u != null && u.id != null && u.id !== ''
-      );
-      return firstUom?.id ?? null;
+  for (const category of normalizeMasterCategories(masterData)) {
+    for (const product of getProductsFromCategory(category)) {
+      if (
+        product?.name &&
+        String(product.name).trim().toLowerCase() === targetName
+      ) {
+        return safeGetFirstUomId(product);
+      }
     }
   }
   return null;
@@ -65,21 +167,20 @@ export const getPackageDefById = (packageId, packageDefinitions) => {
   const id = Number(packageId);
   if (Number.isNaN(id)) return null;
   return (
-    packageDefinitions.find((d) => Number(d.packageTypeId ?? d.id) === id) ||
-    null
+    packageDefinitions.find(
+      (d) => d && Number(d.packageTypeId ?? d.id) === id
+    ) || null
   );
 };
 
 const getPackageColor = (pkgDef, product) => {
-  // 1️⃣ From packageDefinitions (PRIMARY SOURCE)
   const colorAttr = pkgDef?.attributes?.find(
-    (attr) => attr.name?.toLowerCase() === 'color'
+    (attr) => attr?.name?.toLowerCase() === 'color'
   );
   if (colorAttr?.value) return colorAttr.value;
 
-  // 2️⃣ Fallback: product.packageTypeDTO
   const fallbackColor = product?.packageTypeDTO?.attributes?.find(
-    (attr) => attr.name?.toLowerCase() === 'color'
+    (attr) => attr?.name?.toLowerCase() === 'color'
   );
   if (fallbackColor?.value) return fallbackColor.value;
 
@@ -141,13 +242,24 @@ export const planPackingFromImportedRows = (
   branchData,
   defaultCustomerId
 ) => {
+  if (!Array.isArray(rawData)) {
+    return { ordersPayload: [], displayPlan: { byBranch: [] } };
+  }
+
+  const safePackageDefinitions = asArray(packageDefinitions);
+  const safeProductPackageDefinitions = asArray(productPackageDefinitions);
+  const safeBranchData = asArray(branchData);
+
   const orderGroups = {};
-  // Per-order display: orderKey -> { branchName, deliveryDateFrom, byTypeKey: { typeKey -> { packageDef, containers } } }
   const displayByOrder = {};
 
   const validRows = rawData.filter((row) => {
-    const branchId = getBranchIdByName(row.branchName, branchData);
-    return !!branchId;
+    if (!row) return false;
+    try {
+      return !!safeGetBranchIdByName(row.branchName, safeBranchData);
+    } catch {
+      return false;
+    }
   });
 
   validRows.forEach((row) => {
@@ -156,28 +268,29 @@ export const planPackingFromImportedRows = (
         row.deliveryDateFrom || row.deliveryDate || row.earliestDeliveryDate || '';
       const orderKey = `${row.branchName || ''}_${resolvedDeliveryDate}`;
 
-      const productId = getProductIdByName(row.productName, masterData);
+      const productId = safeGetProductIdByName(row.productName, masterData);
       const uomId =
-        getUomIdByName(row.uomName, row.productName, masterData) ||
+        safeGetUomIdByName(row.uomName, row.productName, masterData) ||
         getFirstUomIdForProduct(row.productName, masterData);
       if (!productId || !uomId) return;
 
       const totalQty = Math.max(0, Number(row.totalItemQty) || 0);
       if (totalQty === 0) return;
 
-      const product = productPackageDefinitions.find(
+      const product = safeProductPackageDefinitions.find(
         (p) =>
+          p &&
           String(p.name || '')
             .trim()
             .toLowerCase() ===
-          String(row.productName || '')
-            .trim()
-            .toLowerCase()
+            String(row.productName || '')
+              .trim()
+              .toLowerCase()
       );
       const packageId = product?.packageTypeId;
       const pkgDef =
         packageId != null
-          ? getPackageDefById(packageId, packageDefinitions)
+          ? getPackageDefById(packageId, safePackageDefinitions)
           : null;
 
       const attrColor = getColorFromAttributes(
@@ -186,12 +299,14 @@ export const planPackingFromImportedRows = (
 
       const color = attrColor || getPackageColor(pkgDef, product);
       const packageType = pkgDef?.type ?? DEFAULT_VALUES.PACKAGE_TYPE;
-      const primaryUom = product?.uomData?.find((u) => u?.uomCode === 'CRATE');
+      const primaryUom = getUomArray(product).find(
+        (u) => String(u?.uomCode || '').toUpperCase() === 'CRATE'
+      );
 
       const qtyPerPackage = Math.max(1, Number(primaryUom?.factor) || 1);
 
       if (!orderGroups[orderKey]) {
-        const branchId = getBranchIdByName(row.branchName, branchData);
+        const branchId = safeGetBranchIdByName(row.branchName, safeBranchData);
         const normalizedShift = (
           row.routeScheduleTime ||
           row.shiftName ||
@@ -281,7 +396,10 @@ export const planPackingFromImportedRows = (
   Object.values(displayByOrder).forEach((orderDisplay) => {
     Object.values(orderDisplay.byTypeKey).forEach((group) => {
       let total = 0;
-      group.containers[0].forEach((item) => {
+      const containerItems = group?.containers?.[0];
+      if (!Array.isArray(containerItems)) return;
+      containerItems.forEach((item) => {
+        if (!item) return;
         total += Math.ceil(item.quantity / (item.qtyPerPackage || 1));
       });
       group.totalContainers = total;
@@ -333,7 +451,8 @@ export const buildOrdersPayloadFromEditablePlan = (
       const groupedItems = {};
       (group.containers || []).forEach((containerItems) => {
         (containerItems || []).forEach((item) => {
-          const productId = getProductIdByName(item.productName, masterData);
+          if (!item?.productName) return;
+          const productId = safeGetProductIdByName(item.productName, masterData);
           if (productId && item.quantity > 0) {
             if (!groupedItems[productId]) {
               groupedItems[productId] = {
