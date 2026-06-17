@@ -361,6 +361,18 @@ const InfoScreen = ({
     return groupPackageDisplayRows(fetchedPackages);
   };
 
+  const getTotalPackageCountForOrders = (orders = []) =>
+    orders.reduce((total, order) => {
+      const packages =
+        packagesByOrderId[order?.id] ?? order?.packageDTOS ?? [];
+      if (!Array.isArray(packages)) return total;
+
+      return (
+        total +
+        packages.reduce((sum, pkg) => sum + (Number(pkg.packageQty) || 0), 0)
+      );
+    }, 0);
+
   const getBranchDistanceInfo = (
     orders,
     ordersDistanceMap,
@@ -661,6 +673,7 @@ const InfoScreen = ({
 
         return deliveryPoints.map((deliveryPoint, idx) => {
           const { name, orders } = deliveryPoint;
+          const totalPackages = getTotalPackageCountForOrders(orders);
           const branchDistance = getBranchDistanceInfo(
             orders,
             ordersDistance,
@@ -1074,7 +1087,8 @@ const InfoScreen = ({
                     sx={{ mb: 1, display: 'block' }}
                   >
                     Orders for {name} ({orders.length} order
-                    {orders.length !== 1 ? 's' : ''})
+                    {orders.length !== 1 ? 's' : ''}) · {totalPackages} crate
+                    {totalPackages !== 1 ? 's' : ''}
                   </Typography>
 
                   {orders.map((order, orderIdx) => {

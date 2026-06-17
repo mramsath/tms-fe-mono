@@ -158,9 +158,7 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
   const [currentPage, setCurrentPage] = useState(
     PAGINATION_DEFAULTS.DEFAULT_PAGE
   );
-  const [pageSize, setPageSize] = useState(
-    PAGINATION_DEFAULTS.DEFAULT_PAGE_SIZE
-  );
+  const [pageSize, setPageSize] = useState(5);
   // Get tenant theme colors
   const themeColors = getTenantColors(userEmail);
   const currentTheme = useMemo(() => theme(themeColors), [themeColors]);
@@ -663,12 +661,12 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
         sx={{
           display: 'flex',
           flexDirection: 'column',
-          height: '90vh',
+          height: '95vh',
           overflow: 'hidden',
           backgroundColor: themeColors?.backgroundTertiary || '#f7f7f7',
         }}
       >
-        <Box sx={{ p: 2, pl: 1 }}>
+        <Box sx={{ p: 2, pb: 0 }}>
           {/* Header with Controls on same line */}
           <Box
             sx={{
@@ -696,52 +694,162 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
               </Typography>
             </Box>
 
-            {/* Search Bar with Refresh, View Toggle and Export - Right Side */}
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-              {/* <Box
+            {/* Global Filters, Refresh, Load, and View Toggle */}
+            <Box
               sx={{
-                width: { xs: 160, sm: 180, md: 200 },
-                '& > div': {
-                  height: { xs: '40px', sm: '38px', md: '36px' },
-                },
-                '& .MuiTextField-root': {
-                  height: { xs: '40px', sm: '38px', md: '36px' },
-                  width: '100% !important',
-                },
-                '& .MuiInputBase-root': {
-                  height: { xs: '40px', sm: '38px', md: '36px' },
-                  minHeight: { xs: '40px', sm: '38px', md: '36px' },
-                },
-                '& .MuiOutlinedInput-input': {
-                  padding: {
-                    xs: '8px 12px',
-                    sm: '7px 12px',
-                    md: '6px 12px',
-                  },
-                  fontSize: { xs: '0.75rem', sm: '0.8rem', md: '0.875rem' },
-                },
-                '& > div > div:last-child': {
-                  display: 'none',
-                },
-                '& .MuiOutlinedInput-root': {
-                  height: { xs: '40px', sm: '38px', md: '36px' },
-                  backgroundColor: 'white',
-                  borderRadius: '8px !important',
-                  '& fieldset': {
-                    borderRadius: '8px !important',
-                  },
-                },
+                display: 'flex',
+                alignItems: 'center',
+                gap: 2,
+                flexWrap: 'wrap',
+                justifyContent: 'flex-end',
               }}
             >
-              <GenericSearch
-                placeholder="Search jobs..."
-                onSearch={setSearchQuery}
-                value={searchQuery}
-                isMobile={false}
-              />
-            </Box> */}
+              <Stack
+                direction="row"
+                spacing={0.5}
+                sx={{ flexWrap: 'wrap', gap: 0.5, alignItems: 'center' }}
+              >
+                <SelectRouteScheduleTime
+                  scheduleTime={scheduleTime}
+                  setScheduleTime={setScheduleTime}
+                />
+                <DateNavigation
+                  label={formatDateDisplay(globalFilters.date)}
+                  onPrev={() => navigateDate('left')}
+                  onNext={() => navigateDate('right')}
+                  onLabelClick={handleCalendarClick}
+                  sx={{ borderRadius: { xs: 1, sm: 2, md: 2 } }}
+                  labelSx={{ color: themeColors.primary }}
+                />
 
-              {/* Refresh Button */}
+                <FormControl
+                  size="small"
+                  sx={{
+                    minWidth: 160,
+                    width: 160,
+                    '& .MuiOutlinedInput-root': {
+                      borderRadius: 2,
+                      height: '40px',
+                      '& fieldset': {
+                        border: '1px solid #E0E0E0',
+                      },
+                      '&:hover fieldset': {
+                        border: '1px solid #E0E0E0',
+                      },
+                      '&.Mui-focused fieldset': {
+                        border: `1px solid ${themeColors.primary}`,
+                      },
+                    },
+                    '& .MuiInputBase-input': {
+                      padding: '8px 12px',
+                      fontSize: '0.875rem',
+                    },
+                  }}
+                >
+                  <Select
+                    value={selectedBranchId}
+                    onChange={(e) => setSelectedBranchId(e.target.value)}
+                    displayEmpty
+                    sx={{ backgroundColor: 'white' }}
+                  >
+                    <SelectMenuItem value="ALL">
+                      {t('jobTrack.allBranches')}
+                    </SelectMenuItem>
+                    {branches.map((b) => (
+                      <SelectMenuItem key={b.id} value={b.id}>
+                        {b.branchName}
+                      </SelectMenuItem>
+                    ))}
+                  </Select>
+                </FormControl>
+
+                <FormControl
+                  size="small"
+                  sx={{
+                    minWidth: 100,
+                    width: 120,
+                    '& .MuiOutlinedInput-root': {
+                      borderRadius: 2,
+                      height: '40px',
+                      '& fieldset': {
+                        border: '1px solid #E0E0E0',
+                      },
+                      '&:hover fieldset': {
+                        border: '1px solid #E0E0E0',
+                      },
+                      '&.Mui-focused fieldset': {
+                        border: `1px solid ${themeColors.primary}`,
+                      },
+                    },
+                    '& .MuiInputBase-input': {
+                      padding: '8px 12px',
+                      fontSize: '0.875rem',
+                    },
+                  }}
+                >
+                  <Select
+                    value={selectedVehicleId}
+                    onChange={(e) => setSelectedVehicleId(e.target.value)}
+                    displayEmpty
+                    sx={{ backgroundColor: 'white' }}
+                  >
+                    <SelectMenuItem value="ALL">
+                      {t('jobTrack.allVehicles')}
+                    </SelectMenuItem>
+                    {vehicles.map((v) => (
+                      <SelectMenuItem key={v.id} value={v.id}>
+                        {v.registrationNumber ||
+                          v.vehicleRegistration ||
+                          v.name ||
+                          v.id}
+                      </SelectMenuItem>
+                    ))}
+                  </Select>
+                </FormControl>
+
+                <FormControl
+                  size="small"
+                  sx={{
+                    minWidth: 100,
+                    width: 120,
+                    '& .MuiOutlinedInput-root': {
+                      borderRadius: 2,
+                      height: '40px',
+                      '& fieldset': {
+                        border: '1px solid #E0E0E0',
+                      },
+                      '&:hover fieldset': {
+                        border: '1px solid #E0E0E0',
+                      },
+                      '&.Mui-focused fieldset': {
+                        border: `1px solid ${themeColors.primary}`,
+                      },
+                    },
+                    '& .MuiInputBase-input': {
+                      padding: '8px 12px',
+                      fontSize: '0.875rem',
+                    },
+                  }}
+                >
+                  <Select
+                    value={selectedJobStatus}
+                    onChange={(e) => setSelectedJobStatus(e.target.value)}
+                    displayEmpty
+                    sx={{ backgroundColor: 'white' }}
+                  >
+                    <SelectMenuItem value="ALL">All Status</SelectMenuItem>
+                    {JOB_STATUS_OPTIONS.map((statusOption) => (
+                      <SelectMenuItem
+                        key={statusOption.value}
+                        value={statusOption.value}
+                      >
+                        {statusOption.label}
+                      </SelectMenuItem>
+                    ))}
+                  </Select>
+                </FormControl>
+              </Stack>
+
               <Button
                 variant="outlined"
                 size="small"
@@ -899,168 +1007,10 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
               </ToggleButtonGroup>
             </Box>
           </Box>
-
-          {/* Global Filters */}
-          <Box
-            sx={{
-              display: 'flex',
-              justifyContent: 'flex-end',
-              alignItems: 'center',
-              mb: 1,
-              flexWrap: 'wrap',
-            }}
-          >
-            <Stack
-              direction="row"
-              spacing={0.5}
-              sx={{ flexWrap: 'nowrap', gap: 0.5, alignItems: 'center' }}
-            >
-                <SelectRouteScheduleTime
-                  scheduleTime={scheduleTime}
-                  setScheduleTime={setScheduleTime}
-                />
-                {/* Date Navigation with Left/Right Arrows */}
-                <DateNavigation
-                  label={formatDateDisplay(globalFilters.date)}
-                  onPrev={() => navigateDate('left')}
-                  onNext={() => navigateDate('right')}
-                  onLabelClick={handleCalendarClick}
-                  sx={{ borderRadius: { xs: 1, sm: 2, md: 2 } }}
-                  labelSx={{ color: themeColors.primary }}
-                />
-
-                <FormControl
-                  size="small"
-                  sx={{
-                    minWidth: 160,
-                    width: 160,
-                    '& .MuiOutlinedInput-root': {
-                      borderRadius: 2,
-                      height: '40px',
-                      '& fieldset': {
-                        border: '1px solid #E0E0E0',
-                      },
-                      '&:hover fieldset': {
-                        border: '1px solid #E0E0E0',
-                      },
-                      '&.Mui-focused fieldset': {
-                        border: `1px solid ${themeColors.primary}`,
-                      },
-                    },
-                    '& .MuiInputBase-input': {
-                      padding: '8px 12px',
-                      fontSize: '0.875rem',
-                    },
-                  }}
-                >
-                  <Select
-                    value={selectedBranchId}
-                    onChange={(e) => setSelectedBranchId(e.target.value)}
-                    displayEmpty
-                    sx={{ backgroundColor: 'white' }}
-                  >
-                    <SelectMenuItem value="ALL">
-                      {t('jobTrack.allBranches')}
-                    </SelectMenuItem>
-                    {branches.map((b) => (
-                      <SelectMenuItem key={b.id} value={b.id}>
-                        {b.branchName}
-                      </SelectMenuItem>
-                    ))}
-                  </Select>
-                </FormControl>
-
-                <FormControl
-                  size="small"
-                  sx={{
-                    minWidth: 100,
-                    width: 120,
-                    '& .MuiOutlinedInput-root': {
-                      borderRadius: 2,
-                      height: '40px',
-                      '& fieldset': {
-                        border: '1px solid #E0E0E0',
-                      },
-                      '&:hover fieldset': {
-                        border: '1px solid #E0E0E0',
-                      },
-                      '&.Mui-focused fieldset': {
-                        border: `1px solid ${themeColors.primary}`,
-                      },
-                    },
-                    '& .MuiInputBase-input': {
-                      padding: '8px 12px',
-                      fontSize: '0.875rem',
-                    },
-                  }}
-                >
-                  <Select
-                    value={selectedVehicleId}
-                    onChange={(e) => setSelectedVehicleId(e.target.value)}
-                    displayEmpty
-                    sx={{ backgroundColor: 'white' }}
-                  >
-                    <SelectMenuItem value="ALL">
-                      {t('jobTrack.allVehicles')}
-                    </SelectMenuItem>
-                    {vehicles.map((v) => (
-                      <SelectMenuItem key={v.id} value={v.id}>
-                        {v.registrationNumber ||
-                          v.vehicleRegistration ||
-                          v.name ||
-                          v.id}
-                      </SelectMenuItem>
-                    ))}
-                  </Select>
-                </FormControl>
-
-                <FormControl
-                  size="small"
-                  sx={{
-                    minWidth: 100,
-                    width: 120,
-                    '& .MuiOutlinedInput-root': {
-                      borderRadius: 2,
-                      height: '40px',
-                      '& fieldset': {
-                        border: '1px solid #E0E0E0',
-                      },
-                      '&:hover fieldset': {
-                        border: '1px solid #E0E0E0',
-                      },
-                      '&.Mui-focused fieldset': {
-                        border: `1px solid ${themeColors.primary}`,
-                      },
-                    },
-                    '& .MuiInputBase-input': {
-                      padding: '8px 12px',
-                      fontSize: '0.875rem',
-                    },
-                  }}
-                >
-                  <Select
-                    value={selectedJobStatus}
-                    onChange={(e) => setSelectedJobStatus(e.target.value)}
-                    displayEmpty
-                    sx={{ backgroundColor: 'white' }}
-                  >
-                    <SelectMenuItem value="ALL">All Status</SelectMenuItem>
-                    {JOB_STATUS_OPTIONS.map((statusOption) => (
-                      <SelectMenuItem
-                        key={statusOption.value}
-                        value={statusOption.value}
-                      >
-                        {statusOption.label}
-                      </SelectMenuItem>
-                    ))}
-                  </Select>
-                </FormControl>
-            </Stack>
-          </Box>
         </Box>
 
         {/* Jobs Display - Table or Grid - Scrollable */}
-        <Box sx={{ px: 2, pl: 1, pb: 3, flexGrow: 1, overflow: 'hidden' }}>
+        <Box sx={{ px: 2, pb: 0, flexGrow: 1, overflow: 'hidden' }}>
           {loading ? (
             <PageLoader
               message="Loading transport job status..."
@@ -1096,7 +1046,7 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
           currentPage={currentPage}
           onPageChange={handlePageChange}
           onPageSizeChange={handlePageSizeChange}
-          pageSizeOptions={[10, 20, 30, 50]}
+          pageSizeOptions={[5, 10, 20, 30, 50]}
           isLoading={loading}
           first={currentPage === 1}
           last={currentPage >= Math.ceil(totalItems / pageSize)}
