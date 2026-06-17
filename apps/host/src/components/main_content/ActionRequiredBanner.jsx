@@ -3,6 +3,10 @@ import { Box, Typography, Paper, Button, Divider } from '@mui/material';
 import WarningAmberIcon from '@mui/icons-material/WarningAmber';
 import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline';
 import { getTenantColors } from '@tms/shared';
+import {
+  navigateToTransportOrdersWithFilter,
+  DASHBOARD_ORDER_FILTER_SOURCES,
+} from '../../constants/dashboardOrderFilter';
 
 const AlertItem = ({ label, count, color, onClick }) => (
   <Box
@@ -54,9 +58,34 @@ const ActionRequiredBanner = ({ alertIndicators, userEmail, onViewOrders }) => {
   const totalAlerts = overdue + highPriority + attention;
   const allClear = totalAlerts === 0;
 
-  const handleNavigate = () => {
-    onViewOrders?.();
-    window.setActiveTab?.('Transport Order');
+  const handleNavigateOverdue = () => {
+    navigateToTransportOrdersWithFilter(
+      { orderStatus: 'PENDING' },
+      DASHBOARD_ORDER_FILTER_SOURCES.OVERDUE,
+      'Overdue pending orders (all dates)'
+    );
+  };
+
+  const handleNavigateNeedAttention = () => {
+    navigateToTransportOrdersWithFilter(
+      { orderStatus: 'PENDING', priority: 'HIGH' },
+      DASHBOARD_ORDER_FILTER_SOURCES.NEED_ATTENTION,
+      'Orders needing attention (pending, high priority)'
+    );
+  };
+
+  const handleNavigateHighPriority = () => {
+    navigateToTransportOrdersWithFilter(
+      { orderStatus: 'PENDING', priority: 'HIGH' },
+      DASHBOARD_ORDER_FILTER_SOURCES.HIGH_PRIORITY,
+      'High-priority pending orders (all dates)'
+    );
+  };
+
+  const handleNavigateAll = () => {
+    if (typeof window !== 'undefined' && window.setActiveTab) {
+      window.setActiveTab('Transport Orders');
+    }
   };
 
   return (
@@ -110,8 +139,8 @@ const ActionRequiredBanner = ({ alertIndicators, userEmail, onViewOrders }) => {
               <AlertItem
                 label="Overdue"
                 count={overdue}
-                color={tenantColors.error}
-                onClick={handleNavigate}
+                color={tenantColors.info || tenantColors.primary}
+                onClick={handleNavigateOverdue}
               />
               {(highPriority > 0 || attention > 0) && (
                 <Divider orientation="vertical" flexItem sx={{ mx: 0.5, display: { xs: 'none', sm: 'block' } }} />
@@ -124,7 +153,7 @@ const ActionRequiredBanner = ({ alertIndicators, userEmail, onViewOrders }) => {
                 label="High Priority"
                 count={highPriority}
                 color={tenantColors.warning || '#ff9800'}
-                onClick={handleNavigate}
+                onClick={handleNavigateHighPriority}
               />
               {attention > 0 && (
                 <Divider orientation="vertical" flexItem sx={{ mx: 0.5, display: { xs: 'none', sm: 'block' } }} />
@@ -135,8 +164,8 @@ const ActionRequiredBanner = ({ alertIndicators, userEmail, onViewOrders }) => {
             <AlertItem
               label="Need Attention"
               count={attention}
-              color={tenantColors.info || tenantColors.primary}
-              onClick={handleNavigate}
+              color={tenantColors.error}
+              onClick={handleNavigateNeedAttention}
             />
           )}
         </Box>
@@ -146,7 +175,7 @@ const ActionRequiredBanner = ({ alertIndicators, userEmail, onViewOrders }) => {
         <Button
           variant="outlined"
           size="small"
-          onClick={handleNavigate}
+          onClick={handleNavigateAll}
           sx={{
             alignSelf: { xs: 'stretch', sm: 'center' },
             borderColor: tenantColors.primary,

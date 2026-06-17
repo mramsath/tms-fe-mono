@@ -183,23 +183,34 @@ export const getAllTransportOrderData = async (params = {}) => {
   }
 };
 
-export const getAllTransportOrdersByFilter = async (filterData, params) => {
+export const getAllTransportOrdersByFilter = async (filterData, params = {}) => {
   try {
-    const queryParams = createPaginationParams(params);
-    console.log({ queryParams, filterData });
+    const queryParams = createPaginationParams({
+      page: params.page,
+      size: params.size,
+      sort: params.sort || 'createdAt,desc',
+    });
 
     const response = await coreApiClient.post(
       '/transport-orders/filter',
       filterData,
       { params: queryParams }
     );
-    // Return both paginated content and status counts
+
+    const orderDTOS = response.data?.orderDTOS ?? response.data;
+    const orderCountByStatusDTOS = (
+      response.data?.orderCountByStatusDTOS || []
+    ).map((item) => ({
+      status: item.orderStatus || item.status,
+      count: item.count ?? 0,
+    }));
+
     return {
-      ...getPaginatedContent(response),
-      statusCounts: response.data.statusCounts || [],
+      ...getPaginatedContentV2(orderDTOS),
+      orderCountByStatusDTOS,
     };
   } catch (error) {
-    console.error('Error fetching all transport orders:', error);
+    console.error('Error fetching filtered transport orders:', error);
     throw error;
   }
 };

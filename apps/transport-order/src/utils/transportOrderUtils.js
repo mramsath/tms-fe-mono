@@ -517,8 +517,9 @@ export const getStatusesWithCounts = (orderCountByStatus = []) => {
 
   // Create a map of status counts for quick lookup
   const countMap = safeCounts.reduce((acc, countItem) => {
-    if (countItem?.status) {
-      acc[countItem.status] = countItem.count ?? 0;
+    const statusKey = countItem?.status || countItem?.orderStatus;
+    if (statusKey) {
+      acc[statusKey] = countItem.count ?? 0;
     }
     return acc;
   }, {});
