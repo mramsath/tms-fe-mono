@@ -62,3 +62,25 @@ export const searchItems = async (query) => {
         throw error;
     }
 };
+
+export const getTransportItemsByOrderId = async (orderId) => {
+    try {
+        const response = await coreApiClient.get(`/transport-items/order/${orderId}`);
+        const data = response.data;
+
+        if (Array.isArray(data)) {
+            return data;
+        }
+        if (Array.isArray(data?.content)) {
+            return data.content;
+        }
+        if (Array.isArray(data?.data)) {
+            return data.data;
+        }
+
+        return [];
+    } catch (error) {
+        console.error('Error fetching transport items for order:', orderId, error);
+        throw error;
+    }
+};

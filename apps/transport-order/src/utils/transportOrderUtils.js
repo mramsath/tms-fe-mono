@@ -798,6 +798,139 @@ const parseNumericPackageQty = (value) => {
   return Number(value) || 0;
 };
 
+/** Parse API numeric fields that may be a number or `{ parsedValue }`. */
+export const parseNumericFieldValue = (value) => {
+  if (value == null || value === '') return null;
+  if (typeof value === 'number') return Number.isNaN(value) ? null : value;
+  if (typeof value === 'object' && value.parsedValue != null) {
+    const parsed = Number(value.parsedValue);
+    return Number.isNaN(parsed) ? null : parsed;
+  }
+  const num = Number(value);
+  return Number.isNaN(num) ? null : num;
+};
+
+/** Item quantity (pieces) from a transport item DTO. */
+export const getTransportItemQty = (item) => {
+  if (!item) return 0;
+
+  return (
+    parseNumericFieldValue(item.totalItemQty) ??
+    parseNumericFieldValue(item.originalQuantity) ??
+    parseNumericFieldValue(item.qty) ??
+    parseNumericFieldValue(item.itemQty) ??
+    parseNumericFieldValue(item.qtyPerPack) ??
+    parseNumericFieldValue(item.quantity) ??
+    0
+  );
+};
+
+export const normalizeUnitLabel = (unit) => {
+  if (!unit) return 'pieces';
+  return String(unit).toLowerCase() === 'piece' ? 'pieces' : unit;
+};
+
+/** Flatten PackageDTO[] into display rows with package + item quantities. */
+export const flattenPackageItemsForDisplay = (packages = []) => {
+  if (!Array.isArray(packages)) return [];
+
+  const rows = [];
+
+  packages.forEach((pkg, pkgIdx) => {
+    const packageQty = parseNumericFieldValue(pkg?.packageQty) ?? 0;
+    const packageType = pkg?.type || pkg?.description || 'Crate';
+    const transportItems = Array.isArray(pkg?.transportItemDTOS)
+      ? pkg.transportItemDTOS
+      : [];
+
+    if (transportItems.length === 0) {
+      rows.push({
+        key: `pkg-${pkg?.id ?? pkgIdx}`,
+        name: pkg?.description || packageType,
+        packageQty,
+        packageType,
+        itemQty: packageQty,
+        unit: 'pieces',
+        transportItemId: null,
+        originalItem: null,
+      });
+      return;
+    }
+
+    transportItems.forEach((item, itemIdx) => {
+      const unitRaw = item?.product?.baseUom || item?.product?.uom || '';
+      const itemCrateCount = parseNumericFieldValue(item?.crateCount);
+
+      rows.push({
+        key: `${pkg?.id ?? pkgIdx}-${item?.id ?? itemIdx}`,
+        name:
+          item?.product?.name ||
+          item?.product?.itemCode ||
+          pkg?.description ||
+          'Product',
+        packageQty: itemCrateCount ?? packageQty,
+        packageType,
+        itemQty: getTransportItemQty(item),
+        unit: normalizeUnitLabel(unitRaw),
+        transportItemId: item?.id,
+        originalItem: item,
+      });
+    });
+  });
+
+  return rows;
+};
+
+/** Group flattened package rows by product name + unit (Job Tracking drawer). */
+export const groupPackageDisplayRows = (packages = []) => {
+  const rows = flattenPackageItemsForDisplay(packages);
+  const groupedMap = new Map();
+
+  rows.forEach((row) => {
+    const key = `${row.name}-${row.unit}`;
+    if (!groupedMap.has(key)) {
+      groupedMap.set(key, {
+        name: row.name,
+        unit: row.unit,
+        packageQty: row.packageQty,
+        itemQty: row.itemQty,
+        transportItemId: row.transportItemId,
+        items: [
+          {
+            name: row.name,
+            itemQty: row.itemQty,
+            crateCount: row.packageQty,
+            unit: row.unit,
+            transportItemId: row.transportItemId,
+            originalItem: row.originalItem,
+          },
+        ],
+      });
+    } else {
+      const group = groupedMap.get(key);
+      group.packageQty += row.packageQty;
+      group.itemQty += row.itemQty;
+      group.items.push({
+        name: row.name,
+        itemQty: row.itemQty,
+        crateCount: row.packageQty,
+        unit: row.unit,
+        transportItemId: row.transportItemId,
+        originalItem: row.originalItem,
+      });
+    }
+  });
+
+  const flattenedItems = Array.from(groupedMap.values());
+  const itemsCount = flattenedItems.length;
+  const itemsTotal = flattenedItems.reduce(
+    (sum, it) => sum + (it.itemQty || 0),
+    0
+  );
+
+  return { flattenedItems, itemsCount, itemsTotal };
+};
+
 /** Total crates across all orders in a transport job (route/vehicle load). */
 export const getTotalCratesForTransportOrders = (transportOrders = []) => {
   if (!Array.isArray(transportOrders)) return 0;
@@ -1032,10 +1165,7 @@ export const getOrderItemQty = (order) => {
         return (
           total +
           pkg.transportItemDTOS.reduce((pkgTotal, item) => {
-            return (
-              pkgTotal +
-              (Number(item.totalItemQty) || Number(item.qtyPerPack) || 0)
-            );
+            return pkgTotal + getTransportItemQty(item);
           }, 0)
         );
       }
