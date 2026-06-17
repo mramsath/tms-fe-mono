@@ -263,10 +263,13 @@ const RouteScheduleCard = ({
   }, [transportOrders]);
 
   // Always derive crate badges from the route's current transport orders so DnD moves stay in sync
-  const packageSummaryByBranch = useMemo(
-    () => buildPackageSummaryByBranchFromOrders(transportOrders),
-    [transportOrders]
-  );
+  // const packageSummaryByBranch = useMemo(
+  //   () => buildPackageSummaryByBranchFromOrders(transportOrders),
+  //   [transportOrders]
+  // );
+  const packageSummaryByBranch = useMemo(() => {
+    return route.packageSummaryByBranch ? route.packageSummaryByBranch : null;
+  }, [route]);
 
   const capacity = getCapacity();
   const filledPercentage = (totalItems / capacity) * 100;
@@ -1088,18 +1091,18 @@ const RouteScheduleCard = ({
                   className="vehicle-link"
                   onClick={handleVehicleClick}
                   sx={{
-                      color: 'info.main',
-                      fontSize: { xs: '0.75rem', sm: '0.8rem', md: '0.85rem' },
-                      cursor: 'pointer',
-                      textDecoration: 'underline',
-                      display: 'inline-block',
-                      maxWidth: { xs: '70px', sm: '100px', md: '90px' },
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                      whiteSpace: 'nowrap',
-                      '&:hover': {
-                        color: 'info.dark',
-                      },
+                    color: 'info.main',
+                    fontSize: { xs: '0.75rem', sm: '0.8rem', md: '0.85rem' },
+                    cursor: 'pointer',
+                    textDecoration: 'underline',
+                    display: 'inline-block',
+                    maxWidth: { xs: '70px', sm: '100px', md: '90px' },
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    whiteSpace: 'nowrap',
+                    '&:hover': {
+                      color: 'info.dark',
+                    },
                   }}
                 >
                   {getVehicleNo()}
@@ -1257,7 +1260,9 @@ const RouteScheduleCard = ({
             flexDirection: 'column',
             minHeight: 0,
             mb: 1,
-            maxHeight: inlineExpanded ? 'min(48vh, 420px)' : { xs: 200, sm: 210, md: 220 },
+            maxHeight: inlineExpanded
+              ? 'min(48vh, 420px)'
+              : { xs: 200, sm: 210, md: 220 },
             ...(inlineExpanded && { minHeight: 140 }),
           }}
         >

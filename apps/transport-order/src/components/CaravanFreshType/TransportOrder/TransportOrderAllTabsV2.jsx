@@ -13,6 +13,7 @@ import {
   deleteTransportOrder,
   getAllCustomers,
   searchTransportOrder,
+  getAllTransportOrdersByFilter,
   createBulkTransportOrders,
   updateBulkTransportOrders,
   deleteBulkTransportOrders,
@@ -93,6 +94,10 @@ import {
 import { exportToCSV, formatDataForExport } from '@tms/shared';
 import DateNavigation from './DateNavigation';
 import FieldSelectionDialog from './FieldSelectionDialog';
+import {
+  consumeDashboardOrderFilter,
+  getDashboardFilterLabel,
+} from '../../../constants/dashboardOrderFilter';
 
 // No fallback branch data - only use branches from backend
 
@@ -241,6 +246,9 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
   const [branchData, setBranchData] = useState([]); // Store branch data from customers
   const [packageData, setPackageData] = useState([]); // Store package data from API
   const [routeMap, setRouteMap] = useState({}); // Map branchId -> routeName
+  const [dashboardOrderFilter, setDashboardOrderFilter] = useState(null);
+  const [ordersFetchReady, setOrdersFetchReady] = useState(false);
+  const [useServerOrderPagination, setUseServerOrderPagination] = useState(false);
 
   const applyPreviewData = useCallback((data) => {
     setPreviewData(sortErpPreviewErrorsFirst(data));
@@ -3598,6 +3606,10 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
 
   // Date navigation functions
   const navigateDate = (direction) => {
+    if (dashboardOrderFilter) {
+      clearDashboardOrderFilter();
+    }
+
     const newDate = new Date(dateRange);
 
     if (direction === 'left') {
@@ -3618,6 +3630,9 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
   };
 
   const handleDateSelect = (date) => {
+    if (dashboardOrderFilter) {
+      clearDashboardOrderFilter();
+    }
     setDateRange(date);
     handleCalendarClose();
   };
@@ -3688,23 +3703,55 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
   };
 
   const handleSearch = (query) => {
+    if (dashboardOrderFilter) {
+      clearDashboardOrderFilter();
+    }
     setSearchQuery(query);
-    // fetchTransportOrders(query); // explicitly pass query
   };
+
+  const clearDashboardOrderFilter = useCallback(() => {
+    setDashboardOrderFilter(null);
+    setUseServerOrderPagination(false);
+    setSelectedStatus('All');
+    setCurrentPage(PAGINATION_DEFAULTS.DEFAULT_PAGE);
+  }, []);
 
   const fetchTransportOrders = async (searchTerm, isSearch = false) => {
     try {
       if (isSearch) setSearchLoading(true);
       else setLoading(true);
 
+      if (dashboardOrderFilter?.filter) {
+        const response = await getAllTransportOrdersByFilter(
+          dashboardOrderFilter.filter,
+          {
+            page: currentPage - 1,
+            size: pageSize,
+            sort: 'createdAt,desc',
+          }
+        );
+
+        const pageItems = response.content || [];
+        setTransportOrders(pageItems);
+        setAllTransportOrders([]);
+        setTotalItems(response.totalElements || pageItems.length || 0);
+        setUseServerOrderPagination(true);
+        setSelectedOrders([]);
+
+        if (response.orderCountByStatusDTOS) {
+          setOrderCountByStatus(response.orderCountByStatusDTOS);
+        }
+        return;
+      }
+
+      setUseServerOrderPagination(false);
+
       const params = {
-        // Do not pass page/size for front-end pagination
         sort: PAGINATION_DEFAULTS.SORT_ORDER,
         search: searchTerm?.trim() || undefined,
         status: selectedStatus,
       };
 
-      // Single source of truth
       const payload = buildSearchPayload(
         searchTerm,
         enabledFields,
@@ -3718,8 +3765,6 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
       const full = response.content || [];
       setAllTransportOrders(full);
       setTotalItems(full.length || response.totalElements || 0);
-
-      // Clear selection when data changes (pagination, search, filter)
       setSelectedOrders([]);
 
       if (response.orderCountByStatusDTOS) {
@@ -3735,11 +3780,12 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
 
   // Client-side pagination: slice full results into current page
   useEffect(() => {
+    if (useServerOrderPagination) return;
     const startIndex = (currentPage - 1) * pageSize;
     const endIndex = startIndex + pageSize;
     const pageItems = allTransportOrders.slice(startIndex, endIndex);
     setTransportOrders(pageItems);
-  }, [allTransportOrders, currentPage, pageSize]);
+  }, [allTransportOrders, currentPage, pageSize, useServerOrderPagination]);
 
   const navigateToJobPlanningAfterErpImport = () => {
     handleModalCloseERP();
@@ -3774,6 +3820,16 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
     fetchCustomers();
     fetchMasterData(); // Fetch master data on mount
     fetchPackageData(); // Fetch package data on mount
+
+    const dashboardNav = consumeDashboardOrderFilter();
+    if (dashboardNav?.filter) {
+      setDashboardOrderFilter(dashboardNav);
+      if (dashboardNav.filter.orderStatus) {
+        setSelectedStatus(dashboardNav.filter.orderStatus);
+      }
+      setCurrentPage(PAGINATION_DEFAULTS.DEFAULT_PAGE);
+    }
+    setOrdersFetchReady(true);
   }, []);
 
   // Update order statuses when order count data changes
@@ -3783,18 +3839,18 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
 
   // Debounced search effect - only trigger API call after user stops typing
   useEffect(() => {
-    const delayedSearch = setTimeout(() => {
-      // Single date: no need to wait for end date
+    if (!ordersFetchReady || dashboardOrderFilter) return;
 
+    const delayedSearch = setTimeout(() => {
       if (currentPage !== 1) {
         setCurrentPage(1);
       } else {
-        fetchTransportOrders(searchQuery, true); // Pass true to indicate this is a search
+        fetchTransportOrders(searchQuery, true);
       }
-    }, 800); // Increased debounce time to 800ms
+    }, 800);
 
     return () => clearTimeout(delayedSearch);
-  }, [searchQuery]);
+  }, [searchQuery, ordersFetchReady, dashboardOrderFilter]);
 
   // Clear search loading when search query is empty
   useEffect(() => {
@@ -3805,10 +3861,16 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
 
   // Main effect for pagination and status changes (without search)
   useEffect(() => {
-    // Single date: no need to wait for end date
-
+    if (!ordersFetchReady) return;
     fetchTransportOrders(searchQuery);
-  }, [currentPage, pageSize, selectedStatus, dateRange]);
+  }, [
+    currentPage,
+    pageSize,
+    selectedStatus,
+    dateRange,
+    ordersFetchReady,
+    dashboardOrderFilter,
+  ]);
 
   // Keyboard navigation support
   useEffect(() => {
@@ -4045,6 +4107,7 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
   };
 
   const clearAllFilters = () => {
+    clearDashboardOrderFilter();
     setSearchQuery('');
     setDateRange(new Date());
     setSelectedStatus('All');
@@ -4084,8 +4147,10 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
   };
 
   const handleStatusClick = (status) => {
-    // Map display names back to API status values using organized constants
-    // IN_PROGRESS and COMPLETED are hidden from frontend display
+    if (dashboardOrderFilter) {
+      clearDashboardOrderFilter();
+    }
+
     const statusMapping = {
       [ORDER_STATUS_DISPLAY_NAMES[ORDER_STATUSES.PLANNED]]:
         ORDER_STATUSES.PLANNED,
@@ -4328,7 +4393,7 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
   });
 
   if (showForm) {
-    return <OrderForm order={selectedItem} packageData={packageData} />;
+    return <OrderForm order={selectedItem} packageData={packageData} userEmail={userEmail} />;
   }
 
   return (
@@ -4506,7 +4571,7 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
               }
               executeIcon={<DeleteForeverIcon />}
               onDeleteToday={
-                selectedTab === 0 ? handleDeleteTodayOrders : undefined
+                (selectedTab === 0 && userEmail === 'tmssuperadmin@gmail.com') ? handleDeleteTodayOrders : undefined
               }
               deleteTodayLabel={`Delete orders for ${formatDateDisplay(dateRange)}`}
               deleteTodayDisabled={deleteTodayLoading || selectedTab !== 0}
@@ -4616,6 +4681,21 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
       </Box>
 
       {/* Filters, Search, and Action Buttons */}
+
+      {selectedTab === 0 && dashboardOrderFilter && (
+        <Alert
+          severity="info"
+          sx={{ mx: 2, mb: 1 }}
+          action={
+            <Button color="inherit" size="small" onClick={clearDashboardOrderFilter}>
+              Clear dashboard filter
+            </Button>
+          }
+        >
+          Showing {getDashboardFilterLabel(dashboardOrderFilter)}. Date filters are
+          ignored while this view is active.
+        </Alert>
+      )}
 
       {selectedTab === 0 && ordersPageError && (
         <Alert
