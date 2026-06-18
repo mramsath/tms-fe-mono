@@ -333,9 +333,10 @@ export const getMenuItems = (t, setActiveMenuItem, userInfo = {}) => {
     const hasAccess = isRouteAllowed(tenantId, userRole, item.route);
     const isBranchManagerUpdate = item.route === 'branch manager update';
     const email = userInfo?.email?.toLowerCase() || '';
-    const isCaravanAdmin = email === 'caravanadmin@gmail.com';
+    // const isCaravanAdmin = email === 'caravanadmin@gmail.com';
     const isCaravanUser =
       userInfo?.tenantId === 24 || email.includes('caravan');
+    const isCaravanAdmin = isCaravanUser && userRole === 'admin';
 
     let isVisible = true;
     if (isCaravanUser) {
