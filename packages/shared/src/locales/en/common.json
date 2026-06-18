@@ -32,7 +32,8 @@
     "setup": "Setup",
     "packages": "Packages",
     "routes": "Routes",
-    "branchManagerUpdate": "Branch Manager Update"
+    "branchManagerUpdate": "Branch Manager Update",
+    "branchManagers": "Branch Managers"
   },
   "common": {
     "cancel": "Cancel",

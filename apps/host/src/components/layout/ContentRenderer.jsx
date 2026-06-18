@@ -19,6 +19,7 @@ import SetupPage from '../pages/SetupPage';
 import SetupParametersPage from '../pages/setup-parameters/SetupParametersPage';
 import AdminCreateUser from '../users/AdminCreateUser';
 import UsersPage from '../users/UsersPage';
+import BranchManagersPage from '../users/BranchManagersPage';
 import TenantPage from '../tenants/TenantPage';
 import BusinessTypePage from '../business-types/BusinessTypePage';
 import UITypePage from '../ui-types/UITypePage';
@@ -314,6 +315,14 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
   }
 
   if (
+    lowerActive === 'branch managers' ||
+    route === 'branch-managers' ||
+    lowerActive === 'branch-managers'
+  ) {
+    normalizedActive = 'Branch Managers';
+  }
+
+  if (
     lowerActive === 'unassigned vehicles' ||
     lowerActive === 'unassigned vehicles (today)' ||
     lowerActive === 'unassigned vehicles today' ||
@@ -459,6 +468,8 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
       case 'Wialon Geofences':
       case 'Branch Geofences':
         return <BranchGeofencesPage userInfo={userInfo} />;
+      case 'Branch Managers':
+        return <BranchManagersPage userInfo={userInfo} />;
       case 'Notifications':
         return <NotificationsPage userInfo={userInfo} />;
 

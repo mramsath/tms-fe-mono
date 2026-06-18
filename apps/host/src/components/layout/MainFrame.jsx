@@ -46,6 +46,7 @@ const MainFrame = ({ token, keycloak, userInfo, userRoles }) => {
     if (resolvedRoute === 'unassigned-vehicles') return 'unassigned-vehicles';
     if (resolvedRoute === 'unassigned-drivers') return 'unassigned-drivers';
     if (resolvedRoute === 'branch-geofences') return 'branch-geofences';
+    if (resolvedRoute === 'branch-managers') return 'branch-managers';
 
     return value;
   }, []);

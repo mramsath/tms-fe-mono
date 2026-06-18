@@ -71,6 +71,8 @@ const ALL_ROUTES = [
   'settings',
   'profile',
   'notifications',
+  'branch-managers',
+  'branch managers',
 ];
 
 // Tenant-specific configurations
@@ -226,6 +228,7 @@ const UNASSIGNED_ROUTE_PARENTS = {
   'unassigned-vehicles': 'vehicles',
   'unassigned-drivers': 'drivers',
   'branch-geofences': 'branches',
+  'branch-managers': 'branches',
 };
 
 /** Maps menu display labels to route keys used in ALL_ROUTES / excludeRoutes. */
@@ -236,6 +239,7 @@ const MENU_ROUTE_ALIASES = {
   'unassigned branches': 'unassigned-branches',
   'unassigned to routes': 'unassigned-branches',
   'branch geofences': 'branch-geofences',
+  'branch managers': 'branch-managers',
   'wialon geofences': 'branch-geofences',
   'branches without geofence': 'branch-geofences',
   'all vehicles': 'vehicles',
@@ -273,6 +277,7 @@ export const getMenuTabDisplayLabel = (activeItem) => {
     'branch-geofences': 'Wialon Geofences',
     'unassigned-vehicles': 'Vehicle Allocations',
     'unassigned-drivers': 'Driver Allocation',
+    'branch-managers': 'Branch Managers',
   };
   return labels[route] || activeItem;
 };

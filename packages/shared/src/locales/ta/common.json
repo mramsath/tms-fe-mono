@@ -20,7 +20,8 @@
     "logout": "வெளியேறு",
     "setup": "அமைப்பு",
     "packages": "தொகுப்புகள்",
-    "routes": "பாதைகள்"
+    "routes": "பாதைகள்",
+    "branchManagers": "கிளை மேலாளர்கள்"
   },
   "common": {
     "cancel": "ரத்து செய்",

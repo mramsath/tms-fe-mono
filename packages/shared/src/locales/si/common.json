@@ -17,7 +17,8 @@
     "logout": "පිටවීම",
     "setup": "සැකසුම්",
     "packages": "පැකේජ",
-    "routes": "මාර්ග"
+    "routes": "මාර්ග",
+    "branchManagers": "ශාඛා කළමනාකරුවන්"
   },
   "settings": {
     "title": "සැකසුම්",
