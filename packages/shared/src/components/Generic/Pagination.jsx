@@ -39,7 +39,7 @@ const PaginationComponent = ({
                 },
                 gap: 2,
                 alignItems: 'center',
-                padding: { xs: '12px 8px', md: '16px' },
+                padding: { xs: '12px 8px', md: '12px' },
                 backgroundColor: '#F7F7F7',
                 borderTop: '1px solid #E0E0E0',
                 position: 'relative'

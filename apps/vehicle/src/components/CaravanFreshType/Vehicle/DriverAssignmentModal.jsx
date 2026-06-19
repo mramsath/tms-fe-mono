@@ -149,7 +149,22 @@ let isAssigned = false;
     }
   };
 
-  const selectedDriver = drivers.find(driver => driver.id === selectedDriverId);
+  const selectedDriver = drivers.find(
+    (driver) => String(driver.id) === String(selectedDriverId)
+  );
+
+  const isDriverAssignedElsewhere = (driver) => {
+    if (driver.vehicleDTO == null) {
+      return false;
+    }
+    if (vehicle?.id && String(driver.vehicleDTO?.id) === String(vehicle.id)) {
+      return false;
+    }
+    if (assignedDriverId && String(driver.id) === String(assignedDriverId)) {
+      return false;
+    }
+    return true;
+  };
 
   const isSameDriver = assignedDriverId === selectedDriverId;
 const isAssigned = Boolean(assignedDriverId);
@@ -328,7 +343,7 @@ if (assigning) {
                     );
                   }
                   
-                  const driver = drivers.find(d => d.id === selected);
+                  const driver = drivers.find((d) => String(d.id) === String(selected));
                   return (
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                       <PersonIcon sx={{ fontSize: 20, color: '#276CB9' }} />
@@ -340,8 +355,15 @@ if (assigning) {
                 }}
               >
                 
-                {drivers.filter(driver => driver.vehicleDTO == null).map((driver) => (
-                  <MenuItem key={driver.id} value={driver.id}>
+                {drivers.map((driver) => {
+                  const assignedElsewhere = isDriverAssignedElsewhere(driver);
+
+                  return (
+                  <MenuItem
+                    key={driver.id}
+                    value={driver.id}
+                    disabled={assignedElsewhere}
+                  >
                     <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', width: '100%' }}>
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                         <PersonIcon sx={{ fontSize: 20, color: '#276CB9' }} />
@@ -382,10 +404,19 @@ if (assigning) {
                             color="primary"
                           />
                         )}
+                        {assignedElsewhere && driver.vehicleDTO?.registrationPlate && (
+                          <Chip
+                            label={`Assigned: ${driver.vehicleDTO.registrationPlate}`}
+                            size="small"
+                            variant="outlined"
+                            color="warning"
+                          />
+                        )}
                       </Stack>
                     </Box>
                   </MenuItem>
-                ))}
+                  );
+                })}
               </Select>
             </FormControl>
           )}

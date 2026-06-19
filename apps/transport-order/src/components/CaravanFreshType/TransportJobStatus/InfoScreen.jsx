@@ -35,6 +35,10 @@ import {
   getTransportOrder,
   updateTransportOrderItemQuantities,
 } from '../../../services/TransportOrderService';
+import { getPackagesByOrderId } from '../../../services/packageService';
+import {
+  groupPackageDisplayRows,
+} from '../../../utils/transportOrderUtils';
 import { LoadingSpinner, useGoogleMapsEnabled } from '@tms/shared';
 import {
   ORDER_STATUSES,
@@ -58,7 +62,39 @@ const InfoScreen = ({
   const [auditLoading, setAuditLoading] = useState(false);
   const [editingOrderId, setEditingOrderId] = useState(null);
   const [editQuantities, setEditQuantities] = useState({});
+  const [packagesByOrderId, setPackagesByOrderId] = useState({});
+  const [loadingOrderIds, setLoadingOrderIds] = useState({});
+  const [errorByOrderId, setErrorByOrderId] = useState({});
   const googleMapsEnabled = useGoogleMapsEnabled();
+
+  useEffect(() => {
+    setExpandedOrderId(null);
+    setPackagesByOrderId({});
+    setLoadingOrderIds({});
+    setErrorByOrderId({});
+    setEditingOrderId(null);
+    setEditQuantities({});
+  }, [selectedJob?.id]);
+
+  const fetchOrderPackages = useCallback(async (orderId) => {
+    if (!orderId) return;
+
+    setLoadingOrderIds((prev) => ({ ...prev, [orderId]: true }));
+    setErrorByOrderId((prev) => ({ ...prev, [orderId]: null }));
+
+    try {
+      const packages = await getPackagesByOrderId(orderId);
+      setPackagesByOrderId((prev) => ({ ...prev, [orderId]: packages }));
+    } catch (error) {
+      console.error('Error fetching packages for order:', orderId, error);
+      setErrorByOrderId((prev) => ({
+        ...prev,
+        [orderId]: 'Failed to load order items. Please try again.',
+      }));
+    } finally {
+      setLoadingOrderIds((prev) => ({ ...prev, [orderId]: false }));
+    }
+  }, []);
 
   // Fetch order-level distance/time for all orders
   const fetchDistanceData = useCallback(async () => {
@@ -235,6 +271,7 @@ const InfoScreen = ({
 
         if (payload.length > 0) {
           await updateTransportOrderItemQuantities(editingOrderId, payload);
+          await fetchOrderPackages(editingOrderId);
         }
       }
     } catch (error) {
@@ -247,8 +284,21 @@ const InfoScreen = ({
 
   if (!selectedJob) return null;
 
-  const toggleOrderDetails = (orderId) => {
-    setExpandedOrderId(expandedOrderId === orderId ? null : orderId);
+  const toggleOrderDetails = (groupKey, ordersInGroup = []) => {
+    const willExpand = expandedOrderId !== groupKey;
+    setExpandedOrderId(willExpand ? groupKey : null);
+
+    if (willExpand) {
+      ordersInGroup.forEach((order) => {
+        if (
+          order?.id &&
+          packagesByOrderId[order.id] === undefined &&
+          !loadingOrderIds[order.id]
+        ) {
+          fetchOrderPackages(order.id);
+        }
+      });
+    }
   };
 
   const formatDistance = (distanceInMeters) => {
@@ -303,65 +353,25 @@ const InfoScreen = ({
   };
 
   const getOrderItems = (order) => {
-    const packageList = order.packageDTOS || [];
+    const fetchedPackages = packagesByOrderId[order?.id];
+    if (fetchedPackages === undefined) {
+      return { flattenedItems: [], itemsCount: 0, itemsTotal: 0 };
+    }
 
-    const items = packageList.flatMap((pkg) => {
-      const transportItems = pkg.transportItemDTOS || [];
-
-      return transportItems.map((it) => {
-        const name =
-          it.product?.name || it.product?.itemCode || 'Unnamed Product';
-        const itemQty = Number(it.totalItemQty) || 0;
-        const crateCount = Number(it.crateCount) || 1;
-        const unitRaw = it.product?.baseUom || it.product?.uom || '';
-        const unit =
-          typeof unitRaw === 'string' && unitRaw.toLowerCase() === 'piece'
-            ? 'pieces'
-            : unitRaw;
-
-        return {
-          name,
-          itemQty,
-          crateCount,
-          unit,
-          transportItemId: it.id,
-          originalItem: it,
-        };
-      });
-    });
-
-    // Group items by product name and unit
-    const groupedMap = new Map();
-    items.forEach((item) => {
-      const key = `${item.name}-${item.unit}`;
-      if (!groupedMap.has(key)) {
-        groupedMap.set(key, {
-          name: item.name,
-          unit: item.unit,
-          packageQty: item.crateCount,
-          itemQty: item.itemQty,
-          transportItemId: item.transportItemId,
-          items: [item],
-        });
-      } else {
-        const group = groupedMap.get(key);
-        group.packageQty += item.crateCount;
-        group.itemQty += item.itemQty;
-        group.items.push(item);
-      }
-    });
-
-    const flattenedItems = Array.from(groupedMap.values());
-
-    // Optional: totals
-    const itemsCount = flattenedItems.length;
-    const itemsTotal = flattenedItems.reduce(
-      (sum, it) => sum + (it.itemQty || 0),
-      0
-    );
-
-    return { flattenedItems, itemsCount, itemsTotal };
+    return groupPackageDisplayRows(fetchedPackages);
   };
+
+  const getTotalPackageCountForOrders = (orders = []) =>
+    orders.reduce((total, order) => {
+      const packages =
+        packagesByOrderId[order?.id] ?? order?.packageDTOS ?? [];
+      if (!Array.isArray(packages)) return total;
+
+      return (
+        total +
+        packages.reduce((sum, pkg) => sum + (Number(pkg.packageQty) || 0), 0)
+      );
+    }, 0);
 
   const getBranchDistanceInfo = (
     orders,
@@ -663,6 +673,7 @@ const InfoScreen = ({
 
         return deliveryPoints.map((deliveryPoint, idx) => {
           const { name, orders } = deliveryPoint;
+          const totalPackages = getTotalPackageCountForOrders(orders);
           const branchDistance = getBranchDistanceInfo(
             orders,
             ordersDistance,
@@ -1059,7 +1070,7 @@ const InfoScreen = ({
                         <ExpandMoreIcon />
                       )
                     }
-                    onClick={() => toggleOrderDetails(`${name}-${idx}`)}
+                    onClick={() => toggleOrderDetails(`${name}-${idx}`, orders)}
                   >
                     Details
                   </Button>
@@ -1076,7 +1087,8 @@ const InfoScreen = ({
                     sx={{ mb: 1, display: 'block' }}
                   >
                     Orders for {name} ({orders.length} order
-                    {orders.length !== 1 ? 's' : ''})
+                    {orders.length !== 1 ? 's' : ''}) · {totalPackages} crate
+                    {totalPackages !== 1 ? 's' : ''}
                   </Typography>
 
                   {orders.map((order, orderIdx) => {
@@ -1129,7 +1141,40 @@ const InfoScreen = ({
                             gap: 1,
                           }}
                         >
-                          {(() => {
+                          {loadingOrderIds[order?.id] && (
+                            <Box sx={{ display: 'flex', justifyContent: 'center', py: 1 }}>
+                              <LoadingSpinner
+                                size={24}
+                                message="Loading items..."
+                              />
+                            </Box>
+                          )}
+
+                          {!loadingOrderIds[order?.id] && errorByOrderId[order?.id] && (
+                            <Box sx={{ py: 1 }}>
+                              <Typography
+                                variant="caption"
+                                fontSize="14px"
+                                color="error"
+                                sx={{ display: 'block', mb: 0.5 }}
+                              >
+                                {errorByOrderId[order.id]}
+                              </Typography>
+                              <Typography
+                                variant="caption"
+                                fontSize="14px"
+                                color="primary"
+                                sx={{ cursor: 'pointer', fontWeight: 600 }}
+                                onClick={() => fetchOrderPackages(order.id)}
+                              >
+                                Retry
+                              </Typography>
+                            </Box>
+                          )}
+
+                          {!loadingOrderIds[order?.id] &&
+                            !errorByOrderId[order?.id] &&
+                            (() => {
                             const { flattenedItems } = getOrderItems(order);
                             return flattenedItems.length > 0 ? (
                               flattenedItems.map((it, i) => (
@@ -1338,7 +1383,9 @@ const InfoScreen = ({
                                 color="#0E4E97"
                                 fontWeight={600}
                               >
-                                No items
+                                {packagesByOrderId[order?.id] === undefined
+                                  ? 'Loading items...'
+                                  : 'No items'}
                               </Typography>
                             );
                           })()}

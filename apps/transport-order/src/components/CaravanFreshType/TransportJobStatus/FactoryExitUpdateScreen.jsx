@@ -113,7 +113,7 @@ const FactoryExitUpdateScreen = ({ onBack, userEmail, preSelectedJob }) => {
             {}
           ).then((response) => ({
             jobDate,
-            content: response.data || [],
+            content: response.content || [],
           }))
         )
       );

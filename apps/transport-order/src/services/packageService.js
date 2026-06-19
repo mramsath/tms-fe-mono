@@ -77,3 +77,25 @@ export const createBulkPackages = async (packagesData) => {
         throw error;
     }
 };
+
+export const getPackagesByOrderId = async (orderId) => {
+  try {
+    const response = await coreApiClient.get(`/packages/order/${orderId}`);
+    const data = response.data;
+
+    if (Array.isArray(data)) {
+      return data;
+    }
+    if (Array.isArray(data?.content)) {
+      return data.content;
+    }
+    if (Array.isArray(data?.data)) {
+      return data.data;
+    }
+
+    return [];
+  } catch (error) {
+    console.error('Error fetching packages for order:', orderId, error);
+    throw error;
+  }
+};

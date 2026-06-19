@@ -61,7 +61,18 @@ export const getAllTransportJobsByFilter = async (
       filterData,
       { params: queryParams }
     );
-    return response;
+    const data = response?.data;
+    if (Array.isArray(data)) {
+      return {
+        content: data,
+        totalElements: data.length,
+        currentPage: filterData.page ?? 0,
+        totalPages: 1,
+        first: true,
+        last: true,
+      };
+    }
+    return getPaginatedContent(response);
   } catch (error) {
     console.error('Error fetching filtered transport jobs:', error);
     throw error;
@@ -79,9 +90,20 @@ export const getAllTransportJobsByFilterLite = async (
       filterData,
       { params: queryParams }
     );
-    return response;
+    const data = response?.data;
+    if (Array.isArray(data)) {
+      return {
+        content: data,
+        totalElements: data.length,
+        currentPage: filterData.page ?? 0,
+        totalPages: 1,
+        first: true,
+        last: true,
+      };
+    }
+    return getPaginatedContent(response);
   } catch (error) {
-    console.error('Error fetching filtered transport jobs:', error);
+    console.error('Error fetching filtered transport jobs (lite):', error);
     throw error;
   }
 };
