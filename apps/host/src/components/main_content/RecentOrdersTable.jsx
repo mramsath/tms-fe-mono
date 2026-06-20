@@ -40,48 +40,53 @@ const RecentOrdersTable = ({ userEmail, title = "Recent Orders", hideTitle = fal
   const tableContainerRef = useRef(null);
 
   // Fetch orders data
-  const fetchOrders = async (page = 0, size = 5, showRefreshIndicator = false, loadMore = false) => {
-    try {
-      if (showRefreshIndicator) {
-        setRefreshing(true);
-      } else if (loadMore) {
-        setLoadingMore(true);
-      } else {
-        setLoading(true);
-      }
-      setError(null);
+const extractOrders = (response) => {
+  if (Array.isArray(response)) return response;
+  if (Array.isArray(response?.content)) return response.content;
+  if (Array.isArray(response?.data?.content)) return response.data.content;
+  return [];
+};
 
-      const response = await getRecentTransportOrders({
-        page,
-        size,
-        sort: 'createdAt,desc'
-      });
+const fetchOrders = async (page = 0, size = 10, showRefreshIndicator = false, loadMore = false) => {
+  try {
+    if (showRefreshIndicator) setRefreshing(true);
+    else if (loadMore) setLoadingMore(true);
+    else setLoading(true);
 
+    setError(null);
 
-      if (loadMore) {
-        // Append new orders to existing ones
-        setOrders(prevOrders => [...prevOrders, ...(response.content || [])]);
-      } else {
-        // Replace orders (initial load or refresh)
-        setOrders(response.content || []);
-      }
+    const response = await getRecentTransportOrders({
+      page,
+      size,
+      sort: 'createdAt,desc'
+    });
 
-      setCurrentPage(response.number || 0);
-      setTotalElements(response.totalElements || 0);
-      setHasMore(!response.last && (response.content?.length || 0) > 0 && (response.content?.length || 0) === size);
-    } catch (err) {
-      console.error('Error fetching orders:', err);
-      setError(err.message || 'Failed to fetch orders');
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-      setLoadingMore(false);
+    console.log('Recent orders response:', response);
+
+    const newOrders = extractOrders(response);
+
+    if (loadMore) {
+      setOrders(prevOrders => [...prevOrders, ...newOrders]);
+    } else {
+      setOrders(newOrders);
     }
-  };
+
+    setCurrentPage(response?.number ?? page);
+    setTotalElements(response?.totalElements ?? newOrders.length);
+    setHasMore(response?.last === false && newOrders.length === size);
+  } catch (err) {
+    console.error('Error fetching orders:', err);
+    setError(err.message || 'Failed to fetch orders');
+  } finally {
+    setLoading(false);
+    setRefreshing(false);
+    setLoadingMore(false);
+  }
+};
 
   // Initial load - load more items to ensure scrolling is needed
   useEffect(() => {
-    fetchOrders(0, 10);
+    fetchOrders(0, 21);
   }, []);
 
   // Infinite scroll effect
@@ -109,7 +114,7 @@ const RecentOrdersTable = ({ userEmail, title = "Recent Orders", hideTitle = fal
   // Handle load more (for infinite scroll)
   const handleLoadMore = () => {
     if (hasMore && !loadingMore) {
-      fetchOrders(currentPage + 1, 10, false, true);
+      fetchOrders(currentPage + 1, 21, false, true);
     }
   };
 
@@ -308,62 +313,78 @@ const RecentOrdersTable = ({ userEmail, title = "Recent Orders", hideTitle = fal
   // }
 
   return (
-    <Paper
-      elevation={1}
-      sx={{
-        borderRadius: '8px',
-        boxShadow: `0 1px 4px ${tenantColors.shadow}`,
-        border: `1px solid ${tenantColors.borderLight}`,
-        overflow: 'hidden',
-        backgroundColor: tenantColors.cardBackground,
-        transition: 'all 0.3s ease',
-        display: 'flex',
-        flexDirection: 'column',
-        height: '100%'
-      }}
-    >
+<Paper
+  elevation={1}
+  sx={{
+    borderRadius: '8px',
+    boxShadow: `0 1px 4px ${tenantColors.shadow}`,
+    border: `1px solid ${tenantColors.borderLight}`,
+    overflow: 'hidden',
+    backgroundColor: tenantColors.cardBackground,
+    display: 'flex',
+    flexDirection: 'column',
+    height: '100%',
+    maxHeight: 'calc(100vh - 80px)'
+  }}
+>
       {/* Header */}
-      {!hideTitle && (
-      <Box sx={{
-        p: 1,
-        borderBottom: `1px solid ${tenantColors.borderLight}`,
-        backgroundColor: tenantColors.backgroundTertiary,
-        display: 'flex',
-        justifyContent: 'space-between',
-        alignItems: 'center'
-      }}>
-        <Typography
-          variant="subtitle2"
-          sx={{ 
-            fontWeight: 600,
-            color: labelColor,
-            transition: 'color 0.3s ease'
-          }}
-        >
-          {title}
-        </Typography>
-        <Tooltip title="Refresh">
-          <IconButton
-            onClick={handleRefresh}
-            disabled={refreshing}
-            sx={{
-              color: tenantColors.textMuted,
-              '&:hover': {
-                color: tenantColors.primary,
-                backgroundColor: tenantColors.primary + '10'
-              }
-            }}
-          >
-            {refreshing ? (
-              <CircularProgress size={20} sx={{ color: tenantColors.primary }} />
-            ) : (
-              <RefreshIcon />
-            )}
-          </IconButton>
-        </Tooltip>
-      </Box>
-      )}
-      {hideTitle && (
+{!hideTitle && (
+  <Box
+    sx={{
+      px: 2,
+      py: 1.2,
+      borderBottom: `1px solid ${tenantColors.borderLight}`,
+      backgroundColor: tenantColors.cardBackground,
+      display: 'flex',
+      justifyContent: 'space-between',
+      alignItems: 'center'
+    }}
+  >
+    <Box>
+      <Typography
+        variant="subtitle2"
+        sx={{
+          fontWeight: 700,
+          color: labelColor
+        }}
+      >
+        {title}
+      </Typography>
+
+      <Typography
+        variant="caption"
+        sx={{
+          color: tenantColors.textMuted,
+          fontSize: '0.75rem'
+        }}
+      >
+        Latest transport orders across all branches
+      </Typography>
+    </Box>
+
+    <Tooltip title="Refresh">
+      <IconButton
+        onClick={handleRefresh}
+        disabled={refreshing}
+        size="small"
+        sx={{
+          color: tenantColors.primary,
+          backgroundColor: tenantColors.primary + '10',
+          '&:hover': {
+            backgroundColor: tenantColors.primary + '20'
+          }
+        }}
+      >
+        {refreshing ? (
+          <CircularProgress size={18} sx={{ color: tenantColors.primary }} />
+        ) : (
+          <RefreshIcon fontSize="small" />
+        )}
+      </IconButton>
+    </Tooltip>
+  </Box>
+)}
+      {/* {hideTitle && (
         <Box sx={{
           p: 0.5,
           borderBottom: `1px solid ${tenantColors.borderLight}`,
@@ -393,7 +414,7 @@ const RecentOrdersTable = ({ userEmail, title = "Recent Orders", hideTitle = fal
             </IconButton>
           </Tooltip>
         </Box>
-      )}
+      )} */}
 
       {/* Table */}
       <Box
@@ -406,30 +427,18 @@ const RecentOrdersTable = ({ userEmail, title = "Recent Orders", hideTitle = fal
           position: 'relative'
         }}
       >
-        <TableContainer 
-          ref={tableContainerRef}
-          className="recent-orders-table-container"
-          sx={{ 
-            flex: '1 1 auto',
-            overflowY: 'scroll',
-            overflowX: 'hidden',
-            minHeight: 0,
-            WebkitOverflowScrolling: 'touch',
-            '&::-webkit-scrollbar': {
-              width: '6px'
-            },
-            '&::-webkit-scrollbar-track': {
-              background: 'transparent'
-            },
-            '&::-webkit-scrollbar-thumb': {
-              background: 'rgba(0, 0, 0, 0.3)',
-              borderRadius: '3px',
-              '&:hover': {
-                background: 'rgba(0, 0, 0, 0.5)'
-              }
-            }
-          }}
-        >
+<TableContainer
+  ref={tableContainerRef}
+  className="recent-orders-table-container"
+  sx={{
+    flex: 1,
+    maxHeight: 'calc(100vh - 230px)',
+    overflowY: 'auto',
+    overflowX: 'hidden',
+    minHeight: 0,
+    WebkitOverflowScrolling: 'touch'
+  }}
+>
         <Table sx={{ width: '100%', tableLayout: 'fixed' }}>
           <TableHead sx={{ 
             position: 'sticky', 
@@ -493,15 +502,18 @@ const RecentOrdersTable = ({ userEmail, title = "Recent Orders", hideTitle = fal
 
       {/* Loading and Status Indicators */}
       {orders.length > 0 && (
-        <Box sx={{
-          p: 1,
-          borderTop: `1px solid ${tenantColors.borderLight}`,
-          backgroundColor: tenantColors.backgroundTertiary,
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          gap: 0.5
-        }}>
+<Box
+  sx={{
+    px: 1,
+    py: 0.6,
+    borderTop: `1px solid ${tenantColors.borderLight}`,
+    backgroundColor: tenantColors.backgroundTertiary,
+    display: 'flex',
+    justifyContent: 'center',
+    alignItems: 'center',
+    minHeight: 32
+  }}
+>
           {loadingMore ? (
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
               <CircularProgress size={16} sx={{ color: tenantColors.primary }} />

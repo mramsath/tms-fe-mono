@@ -81,6 +81,12 @@ export const getMenuItems = (t, setActiveMenuItem, userInfo = {}) => {
       onClick: () => setActiveMenuItem('branch-geofences'),
       route: 'branch-geofences',
     },
+    {
+      text: t('menu.branchManagers', 'Branch Managers'),
+      icon: <PeopleIcon />,
+      onClick: () => setActiveMenuItem('branch-managers'),
+      route: 'branch-managers',
+    },
   ];
 
   const driverChildren = [
