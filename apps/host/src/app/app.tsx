@@ -15,7 +15,7 @@ const kcClientId = import.meta.env.VITE_KC_CLIENTID;
 
 function App() {
   // Use real Keycloak authentication
-  const { isLoggedin, token, keycloak, userInfo, refresh } = useAuth({
+  const { isLoggedin, token, keycloak, userInfo, refresh, initError } = useAuth({
     kcUrl,
     kcRealm,
     kcClientId,
@@ -108,6 +108,18 @@ function App() {
       if (logoutTimer) clearTimeout(logoutTimer);
     };
   }, [handleExtend, handleLogout]);
+
+  if (initError) {
+    return (
+      <ThemeProviderWrapper>
+        <div style={{ padding: '2rem', maxWidth: '640px', margin: '0 auto' }}>
+          <h2>Authentication configuration missing</h2>
+          <p>{initError}</p>
+          <p>Restart the dev server after creating or updating <code>.env</code>.</p>
+        </div>
+      </ThemeProviderWrapper>
+    );
+  }
 
   if (!keycloak) {
     return (

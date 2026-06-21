@@ -8,30 +8,49 @@ function loadCustomEnv(mode: string) {
   const env = loadEnv(mode, __dirname);
   const isDev = mode === 'development';
 
+  const defaultDevRemotes: Record<string, string> = {
+    mfe_customer: 'http://localhost:4173/assets/remoteEntry.js',
+    mfe_vehicle: 'http://localhost:4174/assets/remoteEntry.js',
+    mfe_driver: 'http://localhost:4175/assets/remoteEntry.js',
+    mfe_transport_order: 'http://localhost:4176/assets/remoteEntry.js',
+  };
+
   const remotes: Record<string, string> = {};
 
   if (env.VITE_MFE_CUSTOMER_URL) {
     remotes.mfe_customer = env.VITE_MFE_CUSTOMER_URL;
   } else if (isDev) {
-    console.log('ℹ️  Customer micro-frontend not configured. Set VITE_MFE_CUSTOMER_URL to enable.');
+    remotes.mfe_customer = defaultDevRemotes.mfe_customer;
+    console.log(
+      'ℹ️  Customer MFE: using default dev URL. Set VITE_MFE_CUSTOMER_URL to override.'
+    );
   }
 
   if (env.VITE_MFE_VEHICLE_URL) {
     remotes.mfe_vehicle = env.VITE_MFE_VEHICLE_URL;
   } else if (isDev) {
-    console.log('ℹ️  Vehicle micro-frontend not configured. Set VITE_MFE_VEHICLE_URL to enable.');
+    remotes.mfe_vehicle = defaultDevRemotes.mfe_vehicle;
+    console.log(
+      'ℹ️  Vehicle MFE: using default dev URL. Set VITE_MFE_VEHICLE_URL to override.'
+    );
   }
 
   if (env.VITE_MFE_DRIVER_URL) {
     remotes.mfe_driver = env.VITE_MFE_DRIVER_URL;
   } else if (isDev) {
-    console.log('ℹ️  Driver micro-frontend not configured. Set VITE_MFE_DRIVER_URL to enable.');
+    remotes.mfe_driver = defaultDevRemotes.mfe_driver;
+    console.log(
+      'ℹ️  Driver MFE: using default dev URL. Set VITE_MFE_DRIVER_URL to override.'
+    );
   }
 
   if (env.VITE_MFE_TRANSPORT_URL) {
     remotes.mfe_transport_order = env.VITE_MFE_TRANSPORT_URL;
   } else if (isDev) {
-    console.log('ℹ️  Transport Order micro-frontend not configured. Set VITE_MFE_TRANSPORT_URL to enable.');
+    remotes.mfe_transport_order = defaultDevRemotes.mfe_transport_order;
+    console.log(
+      'ℹ️  Transport Order MFE: using default dev URL. Set VITE_MFE_TRANSPORT_URL to override.'
+    );
   }
 
   return {

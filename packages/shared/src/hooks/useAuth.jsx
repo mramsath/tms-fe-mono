@@ -12,6 +12,7 @@ const useAuth = ({ kcUrl, kcRealm, kcClientId }) => {
   const [token, setToken] = useState(null);
   const [isLoggedin, setIsLoggedin] = useState(false);
   const [keycloak, setKeycloak] = useState(null);
+  const [initError, setInitError] = useState(null);
   const [userInfo, setUserInfo] = useState({
     email: '',
     username: '',
@@ -67,6 +68,14 @@ const useAuth = ({ kcUrl, kcRealm, kcClientId }) => {
   useEffect(() => {
     if (isRun.current) return;
     isRun.current = true;
+
+    if (!kcUrl || !kcRealm || !kcClientId) {
+      const message =
+        'Missing Keycloak configuration. Set VITE_KC_URL, VITE_KC_REALM, and VITE_KC_CLIENTID in apps/host/.env (run: cd apps/host && ./setup-env.sh).';
+      console.error(message, { kcUrl, kcRealm, kcClientId });
+      setInitError(message);
+      return;
+    }
 
     // Initialize Keycloak with your server, realm, and clientId.
     const kc = new Keycloak({
@@ -217,7 +226,7 @@ const useAuth = ({ kcUrl, kcRealm, kcClientId }) => {
     };
 
     initKeycloak();
-  }, []);
+  }, [kcUrl, kcRealm, kcClientId]);
 
   /**
    * Manually trigger session refresh and update local state
@@ -265,7 +274,7 @@ const useAuth = ({ kcUrl, kcRealm, kcClientId }) => {
     }
   };
 
-  return { isLoggedin, token, keycloak, userInfo, refresh };
+  return { isLoggedin, token, keycloak, userInfo, refresh, initError };
 };
 
 export default useAuth;
