@@ -1,14 +1,20 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import List from '@mui/material/List';
 import ListItem from '@mui/material/ListItem';
 import ListItemIcon from '@mui/material/ListItemIcon';
 import ListItemText from '@mui/material/ListItemText';
-import { Box, IconButton, useTheme } from '@mui/material';
+import { Box, IconButton, Tooltip, useTheme } from '@mui/material';
 import { getTenantColors } from '@tms/shared';
 import { resolveMenuRouteKey } from '@tms/shared';
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
+import {
+  SIDEBAR_COLLAPSED_WIDTH,
+  SIDEBAR_MIN_WIDTH,
+  SIDEBAR_MAX_WIDTH,
+  clampSidebarWidth,
+} from './sidebarLayoutConstants';
 
 const Sidebar = ({
   menuItems,
@@ -18,6 +24,8 @@ const Sidebar = ({
   collapsed,
   setCollapsed,
   userEmail,
+  expandedWidth,
+  onWidthChange,
 }) => {
   const theme = useTheme();
   const tenantColors = getTenantColors(userEmail);
@@ -27,14 +35,65 @@ const Sidebar = ({
 
   // Track which parent is expanded (for children)
   const [expandedParent, setExpandedParent] = useState(null);
+  const [isResizing, setIsResizing] = useState(false);
 
-  const isChildActive = (child) =>
-    activeMenuItem === child.text ||
-    activeMenuItem === child.route ||
-    resolveMenuRouteKey(activeMenuItem) === child.route;
+  const canResize =
+    !collapsed &&
+    typeof expandedWidth === 'number' &&
+    typeof onWidthChange === 'function';
 
-  // Auto-expand parent if any child is active
+  const handleResizeStart = (event) => {
+    if (!canResize) return;
+    event.preventDefault();
+    event.stopPropagation();
+    setIsResizing(true);
+  };
+
   useEffect(() => {
+    if (!isResizing || !canResize) return undefined;
+
+    const handleMouseMove = (event) => {
+      onWidthChange(clampSidebarWidth(event.clientX));
+    };
+
+    const handleMouseUp = () => {
+      setIsResizing(false);
+    };
+
+    document.addEventListener('mousemove', handleMouseMove);
+    document.addEventListener('mouseup', handleMouseUp);
+    document.body.style.cursor = 'col-resize';
+    document.body.style.userSelect = 'none';
+
+    return () => {
+      document.removeEventListener('mousemove', handleMouseMove);
+      document.removeEventListener('mouseup', handleMouseUp);
+      document.body.style.cursor = '';
+      document.body.style.userSelect = '';
+    };
+  }, [isResizing, canResize, onWidthChange]);
+
+  const sidebarWidthPx = collapsed
+    ? SIDEBAR_COLLAPSED_WIDTH
+    : expandedWidth || SIDEBAR_MIN_WIDTH;
+
+  const prevActiveMenuItemRef = useRef(null);
+
+  const isChildActive = useCallback(
+    (child) =>
+      activeMenuItem === child.text ||
+      activeMenuItem === child.route ||
+      resolveMenuRouteKey(activeMenuItem) === child.route,
+    [activeMenuItem]
+  );
+
+  // Auto-expand parent only when navigating — not on resize/collapse (menuItems re-created each render)
+  useEffect(() => {
+    if (prevActiveMenuItemRef.current === activeMenuItem) {
+      return;
+    }
+    prevActiveMenuItemRef.current = activeMenuItem;
+
     const activeParent = menuItems.find(
       (item) =>
         item.children && item.children.some((child) => isChildActive(child))
@@ -42,7 +101,14 @@ const Sidebar = ({
     if (activeParent) {
       setExpandedParent(activeParent.text);
     }
-  }, [activeMenuItem, menuItems]);
+  }, [activeMenuItem, isChildActive, menuItems]);
+
+  // Hide open submenus while sidebar is collapsed; do not re-open on expand
+  useEffect(() => {
+    if (collapsed) {
+      setExpandedParent(null);
+    }
+  }, [collapsed]);
 
   const handleParentClick = (item) => {
     // If item has children, drill down (expand/collapse) instead of navigating
@@ -63,7 +129,7 @@ const Sidebar = ({
         position: 'fixed',
         top: '64px',
         left: 0,
-        width: collapsed ? '56px' : '160px',
+        width: `${sidebarWidthPx}px`,
         height: 'calc(100vh - 64px)',
         padding: collapsed ? '4px' : '8px 6px',
         backgroundColor:
@@ -73,39 +139,71 @@ const Sidebar = ({
         boxShadow: theme.shadows[1],
         display: 'flex',
         flexDirection: 'column',
-        transition: 'width 0.3s ease',
+        transition: isResizing ? 'none' : 'width 0.3s ease',
         borderRight: `1px solid ${tenantColors.borderColor || theme.palette.divider
           }`,
       }}
     >
-      {/* Toggle Button */}
+      {canResize && (
+        <Box
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="Resize sidebar"
+          onMouseDown={handleResizeStart}
+          sx={{
+            position: 'absolute',
+            top: 0,
+            right: 0,
+            width: '6px',
+            height: '100%',
+            cursor: 'col-resize',
+            zIndex: 2,
+            transform: 'translateX(50%)',
+            '&:hover': {
+              backgroundColor: 'rgba(25, 118, 210, 0.15)',
+            },
+            ...(isResizing && {
+              backgroundColor: 'rgba(25, 118, 210, 0.25)',
+            }),
+          }}
+        />
+      )}
+
+      {/* Collapse / expand — floats on sidebar edge, aligned with first menu row */}
       {typeof collapsed !== 'undefined' &&
         typeof setCollapsed === 'function' && (
-          <IconButton
-            onClick={toggleSidebar}
-            sx={{
-              position: 'absolute',
-              top: '50%',
-              right: '-20px',
-              transform: 'translateY(-50%)',
-              backgroundColor:
-                tenantColors.cardBackground || theme.palette.background.paper,
-              color: tenantColors.primary || theme.palette.primary.main,
-              boxShadow: theme.shadows[2],
-              zIndex: 1,
-              transition: 'all 0.3s ease',
-              '&:hover': {
-                backgroundColor:
-                  tenantColors.primary || theme.palette.primary.main,
-                color:
-                  tenantColors.cardBackground || theme.palette.background.paper,
-                border: `1px solid ${tenantColors.primary || theme.palette.primary.main
-                  }`,
-              },
-            }}
+          <Tooltip
+            title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            placement="right"
           >
-            {collapsed ? <ChevronRightIcon /> : <ChevronLeftIcon />}
-          </IconButton>
+            <IconButton
+              onClick={toggleSidebar}
+              size="small"
+              aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              sx={{
+                position: 'absolute',
+                top: 24,
+                right: -18,
+                zIndex: 3,
+                backgroundColor:
+                  tenantColors.cardBackground || theme.palette.background.paper,
+                color: tenantColors.primary || theme.palette.primary.main,
+                boxShadow: theme.shadows[2],
+                transition: 'all 0.3s ease',
+                '&:hover': {
+                  backgroundColor:
+                    tenantColors.primary || theme.palette.primary.main,
+                  color:
+                    tenantColors.cardBackground || theme.palette.background.paper,
+                  border: `1px solid ${
+                    tenantColors.primary || theme.palette.primary.main
+                  }`,
+                },
+              }}
+            >
+              {collapsed ? <ChevronRightIcon /> : <ChevronLeftIcon />}
+            </IconButton>
+          </Tooltip>
         )}
 
       {/* Menu Items */}

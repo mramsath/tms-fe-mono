@@ -10,6 +10,12 @@ import BottomBar from './BottomBar';
 import Drawer from '@mui/material/Drawer';
 import { getMenuItems } from './MenuConfig';
 import ContentRenderer from './ContentRenderer';
+import {
+  SIDEBAR_WIDTH_STORAGE_KEY,
+  readStoredSidebarWidth,
+  clampSidebarWidth,
+  getSidebarContentOffset,
+} from './sidebarLayoutConstants';
 
 const MainFrame = ({ token, keycloak, userInfo, userRoles }) => {
   const { t } = useTranslation('common');
@@ -104,6 +110,17 @@ const MainFrame = ({ token, keycloak, userInfo, userRoles }) => {
   const [refreshKey, setRefreshKey] = useState(0);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [sidebarWidth, setSidebarWidth] = useState(readStoredSidebarWidth);
+
+  const handleSidebarWidthChange = useCallback((width) => {
+    const nextWidth = clampSidebarWidth(width);
+    setSidebarWidth(nextWidth);
+    try {
+      localStorage.setItem(SIDEBAR_WIDTH_STORAGE_KEY, String(nextWidth));
+    } catch {
+      // ignore storage access issues
+    }
+  }, []);
 
   const isMobile = useMediaQuery('(max-width: 850px)');
   const isTabletLandscape = useMediaQuery(
@@ -240,6 +257,8 @@ const MainFrame = ({ token, keycloak, userInfo, userRoles }) => {
             collapsed={sidebarCollapsed}
             setCollapsed={setSidebarCollapsed}
             userEmail={userInfo?.email}
+            expandedWidth={sidebarWidth}
+            onWidthChange={handleSidebarWidthChange}
           />
         )}
 
@@ -253,9 +272,7 @@ const MainFrame = ({ token, keycloak, userInfo, userRoles }) => {
               ? 0
               : isMobile
               ? 0
-              : sidebarCollapsed
-              ? '75px'
-              : '179px',
+              : `${getSidebarContentOffset(sidebarCollapsed, sidebarWidth)}px`,
             marginTop: isTransportJobStandaloneView ? 0 : '70px',
             height: isTransportJobStandaloneView
               ? '100vh'
