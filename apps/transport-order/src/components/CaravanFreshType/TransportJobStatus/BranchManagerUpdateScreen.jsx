@@ -1001,7 +1001,7 @@ const BranchManagerUpdateScreen = ({ onBack, userEmail, branchName }) => {
             backgroundColor: 'white',
             display: selectedOrder ? 'flex' : 'none',
             flexDirection: 'column',
-            '@media (max-width: 899px)': {
+            '@media (maxWidth: 899px)': {
               display: selectedOrder ? 'flex' : 'none',
             },
           }}

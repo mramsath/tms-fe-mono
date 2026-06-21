@@ -169,6 +169,19 @@ export const confirmTransportJob = async (orderIds) => {
   }
 };
 
+export const confirmTransportJobLoad = async (payload) => {
+  try {
+    const response = await coreApiClient.post(
+      '/transport-jobs/load/confirm',
+      payload
+    );
+    return response.data;
+  } catch (error) {
+    console.error('Error confirming transport job load with adjustments:', error);
+    throw error;
+  }
+};
+
 export const getDistanceToGeofence = async (unitName, geofenceId) => {
   try {
     const response = await adminApiClient.post(

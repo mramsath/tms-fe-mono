@@ -18,9 +18,16 @@ import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import { getOrderDistancesTimes } from '../../../services/TransportOrderService';
 import {
-  confirmTransportJob,
   getAllTransportJobsByFilter,
 } from '../../../services/TransportJobServicesV2';
+import {
+  confirmOrdersWithOptionalAdjustments,
+  clearAdjustmentsForOrders,
+  getEffectivePackageQty,
+  getPackageAdjustmentKey,
+  getPackageId,
+} from '../../../utils/loadConfirmUtils';
+import PackageQtyControls from './PackageQtyControls';
 import {
   ORDER_STATUSES,
   STATUS_COLORS,
@@ -307,6 +314,7 @@ const NewLoadScreen = () => {
   });
   const [packageDefinitions, setPackageDefinitions] = useState([]);
   const [expandedPackages, setExpandedPackages] = useState(new Set());
+  const [packageAdjustments, setPackageAdjustments] = useState({});
 
   // Fetch package definitions for color mapping
   useEffect(() => {
@@ -322,6 +330,17 @@ const NewLoadScreen = () => {
   }, []);
 
   const googleMapsEnabled = useGoogleMapsEnabled();
+
+  const handlePackageQtyChange = (orderId, packageId, nextQty) => {
+    if (orderId == null || packageId == null) return;
+    setPackageAdjustments((prev) => ({
+      ...prev,
+      [getPackageAdjustmentKey(orderId, packageId)]: Math.max(
+        0,
+        Number(nextQty) || 0
+      ),
+    }));
+  };
 
   const itemsPerPage = 4;
   const totalPages = Math.ceil(transportJobs.length / itemsPerPage);
@@ -596,10 +615,16 @@ const NewLoadScreen = () => {
       }
 
       return {
+        packageId: getPackageId(pkg),
         packageTypeId: pkg.packageTypeId ?? pkg.id,
         displayName,
         colorCode: colorHex,
         packageQty,
+        originalPackageQty: packageQty,
+        adjustedPackageQty:
+          pkg?.adjustedPackageQty != null
+            ? Number(pkg.adjustedPackageQty)
+            : null,
         items: itemsList,
         type: pkg.type,
       };
@@ -628,55 +653,42 @@ const NewLoadScreen = () => {
     return Object.values(groups);
   };
 
-  // Get package groups for a specific branch group
-  const getBranchPackages = (branchGroup, packageDefinitions = []) => {
-    const combinedPackages = {};
+  // Package rows per order within a branch (supports qty adjustments)
+  const getBranchPackageRows = (branchGroup, packageAdjustments = {}) => {
+    const rows = [];
     let totalPackages = 0;
     let totalItems = 0;
 
     (branchGroup?.orders || []).forEach((order) => {
       const orderPackages = buildOrderPackages(order, packageDefinitions);
+      const canEdit = isConfirmableStatus(order?.orderStatus);
+
       orderPackages.forEach((pkg) => {
-        // Use displayName and colorCode together as key
-        const key = `${pkg.displayName}-${pkg.colorCode}`;
-        if (!combinedPackages[key]) {
-          combinedPackages[key] = {
-            ...pkg,
-            packageQty: 0,
-            itemsMap: {},
-          };
-        }
-        combinedPackages[key].packageQty += pkg.packageQty;
-        totalPackages += pkg.packageQty;
+        const effectiveQty = getEffectivePackageQty(
+          { ...pkg, packageQty: pkg.originalPackageQty ?? pkg.packageQty },
+          order.id,
+          packageAdjustments
+        );
+        totalPackages += effectiveQty;
 
         (pkg.items || []).forEach((it) => {
-          if (!combinedPackages[key].itemsMap[it.name]) {
-            combinedPackages[key].itemsMap[it.name] = 0;
-          }
           if (it.itemQty != null) {
-            combinedPackages[key].itemsMap[it.name] += it.itemQty;
             totalItems += it.itemQty;
           } else {
-            combinedPackages[key].itemsMap[it.name] += pkg.packageQty || 0;
-            totalItems += pkg.packageQty || 0;
+            totalItems += effectiveQty;
           }
+        });
+
+        rows.push({
+          ...pkg,
+          orderId: order.id,
+          effectiveQty,
+          canEdit,
         });
       });
     });
 
-    // Convert itemsMap back to items array
-    const sortedPackages = Object.values(combinedPackages).map((pkg) => ({
-      ...pkg,
-      items: Object.entries(pkg.itemsMap)
-        .map(([name, itemQty]) => ({ name, itemQty }))
-        .filter((it) => it.itemQty > 0 || it.itemQty === null),
-    }));
-
-    return {
-      packages: sortedPackages,
-      totalPackages,
-      totalItems,
-    };
+    return { rows, totalPackages, totalItems };
   };
 
   // Get distance/duration for a branch group (sum of all orders in the group)
@@ -706,7 +718,7 @@ const NewLoadScreen = () => {
     };
   };
 
-  const handleConfirm = async (orderIds = [], groupKey) => {
+  const handleConfirm = async (orderIds = [], groupKey, branchOrders = []) => {
     const pendingOrderIds = (orderIds || []).filter(Boolean);
 
     if (!pendingOrderIds.length) {
@@ -720,7 +732,14 @@ const NewLoadScreen = () => {
 
     setConfirming((prev) => ({ ...prev, [groupKey]: true }));
     try {
-      await confirmTransportJob(pendingOrderIds);
+      await confirmOrdersWithOptionalAdjustments(
+        pendingOrderIds,
+        branchOrders,
+        packageAdjustments
+      );
+      setPackageAdjustments((prev) =>
+        clearAdjustmentsForOrders(prev, pendingOrderIds)
+      );
       updateOrdersStatusLocally(pendingOrderIds);
       setSnackbar({
         open: true,
@@ -757,9 +776,18 @@ const NewLoadScreen = () => {
       return;
     }
 
+    const allOrders = transportJobs.flatMap((job) => job?.transportOrders || []);
+
     setConfirmAllLoading(true);
     try {
-      await confirmTransportJob(pendingOrderIds);
+      await confirmOrdersWithOptionalAdjustments(
+        pendingOrderIds,
+        allOrders,
+        packageAdjustments
+      );
+      setPackageAdjustments((prev) =>
+        clearAdjustmentsForOrders(prev, pendingOrderIds)
+      );
       updateOrdersStatusLocally(pendingOrderIds);
       setSnackbar({
         open: true,
@@ -980,8 +1008,10 @@ const NewLoadScreen = () => {
 
                   {branchGroups.length > 0 ? (
                     branchGroups.map((branchGroup, branchIdx) => {
-                      const { packages, totalPackages, totalItems } =
-                        getBranchPackages(branchGroup, packageDefinitions);
+                      const { rows: packages, totalPackages, totalItems } =
+                        getBranchPackageRows(branchGroup, packageAdjustments);
+                      const showOrderLabels =
+                        (branchGroup.orders || []).length > 1;
                       const distanceData = getBranchDistance(
                         branchGroup,
                         job.id
@@ -1098,11 +1128,11 @@ const NewLoadScreen = () => {
                                 }}
                               >
                                 {packages.map((pkg, pIdx) => {
-                                  const packageKey = `${job.id}-${branchIdx}-${pIdx}`;
+                                  const packageKey = `${job.id}-${branchIdx}-${pkg.orderId}-${pIdx}`;
                                   const isExpanded = expandedPackages.has(packageKey);
                                   return (
                                     <Box
-                                      key={pIdx}
+                                      key={packageKey}
                                       sx={{
                                         mb: 2,
                                         mx: 1,
@@ -1113,6 +1143,20 @@ const NewLoadScreen = () => {
                                         overflow: 'hidden',
                                       }}
                                     >
+                                      {showOrderLabels && (
+                                        <Typography
+                                          variant="caption"
+                                          sx={{
+                                            display: 'block',
+                                            px: 1.5,
+                                            pt: 1,
+                                            color: 'text.secondary',
+                                            fontWeight: 600,
+                                          }}
+                                        >
+                                          Order #{pkg.orderId}
+                                        </Typography>
+                                      )}
                                       {/* Package Header - Matching LoadScreen exactly */}
                                       <Box
                                         sx={{
@@ -1133,6 +1177,24 @@ const NewLoadScreen = () => {
                                           {pkg.displayName}
                                         </Typography>
                                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                                          {pkg.canEdit ? (
+                                            <PackageQtyControls
+                                              qty={pkg.effectiveQty}
+                                              originalQty={
+                                                pkg.originalPackageQty ??
+                                                pkg.packageQty
+                                              }
+                                              onChange={(nextQty) =>
+                                                handlePackageQtyChange(
+                                                  pkg.orderId,
+                                                  pkg.packageId,
+                                                  nextQty
+                                                )
+                                              }
+                                              colorCode={pkg.colorCode}
+                                              size="small"
+                                            />
+                                          ) : (
                                           <Typography
                                             sx={{
                                               fontSize: '1rem',
@@ -1140,8 +1202,9 @@ const NewLoadScreen = () => {
                                               color: pkg.colorCode,
                                             }}
                                           >
-                                            {pkg.packageQty}
+                                            {pkg.effectiveQty}
                                           </Typography>
+                                          )}
                                           <IconButton
                                             size="small"
                                             onClick={() => {
@@ -1291,7 +1354,11 @@ const NewLoadScreen = () => {
                                 '&:hover': { backgroundColor: '#45a049' },
                               }}
                               onClick={() =>
-                                handleConfirm(pendingOrderIds, groupKey)
+                                handleConfirm(
+                                  pendingOrderIds,
+                                  groupKey,
+                                  branchGroup.orders
+                                )
                               }
                               disabled={
                                 confirming[groupKey] ||

@@ -666,3 +666,15 @@ export const confirmOrders = async (orderIds = []) => {
     throw error;
   }
 };
+
+export const getOrderAuditHistory = async (orderId) => {
+  try {
+    const response = await coreApiClient.get(
+      `/transport-orders/${orderId}/audit-history`
+    );
+    return response.data;
+  } catch (error) {
+    console.error('Error fetching order audit history:', error);
+    throw error;
+  }
+};

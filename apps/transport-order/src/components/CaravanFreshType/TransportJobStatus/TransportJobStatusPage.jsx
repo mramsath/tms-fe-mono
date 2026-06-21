@@ -946,17 +946,17 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                     border: '1px solid rgba(0, 0, 0, 0.12)',
                     px: {
                       xs: 1,
-                      '@media (min-width: 820px) and (max-width: 1180px)': 1.25,
+                      '@media (minWidth: 820px) and (maxWidth: 1180px)': 1.25,
                       sm: 1.5,
                     },
                     minWidth: {
                       xs: 40,
-                      '@media (min-width: 820px) and (max-width: 1180px)': 42,
+                      '@media (minWidth: 820px) and (maxWidth: 1180px)': 42,
                       sm: 44,
                     },
                     height: {
                       xs: 36,
-                      '@media (min-width: 820px) and (max-width: 1180px)': 37,
+                      '@media (minWidth: 820px) and (maxWidth: 1180px)': 37,
                       sm: 38,
                     },
                     '&.Mui-selected': {
@@ -984,7 +984,7 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                     sx={{
                       fontSize: {
                         xs: '1.1rem',
-                        '@media (min-width: 820px) and (max-width: 1180px)':
+                        '@media (minWidth: 820px) and (maxWidth: 1180px)':
                           '1.15rem',
                         sm: '1.2rem',
                       },
@@ -997,7 +997,7 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
                     sx={{
                       fontSize: {
                         xs: '1.1rem',
-                        '@media (min-width: 820px) and (max-width: 1180px)':
+                        '@media (minWidth: 820px) and (maxWidth: 1180px)':
                           '1.15rem',
                         sm: '1.2rem',
                       },

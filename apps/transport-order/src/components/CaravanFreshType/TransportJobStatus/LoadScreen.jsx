@@ -20,8 +20,15 @@ import LocalShippingIcon from '@mui/icons-material/LocalShipping';
 import DirectionsIcon from '@mui/icons-material/Directions';
 import {
   getTransportJob,
-  confirmTransportJob,
 } from '../../../services/TransportJobServicesV2';
+import {
+  confirmOrdersWithOptionalAdjustments,
+  clearAdjustmentsForOrders,
+  getEffectivePackageQty,
+  getPackageAdjustmentKey,
+  getPackageId,
+} from '../../../utils/loadConfirmUtils';
+import PackageQtyControls from './PackageQtyControls';
 import { getOrderDistancesTimes } from '../../../services/TransportOrderService';
 import { PageLoader, SnackbarComponentMUI, useGoogleMapsEnabled } from '@tms/shared';
 import {
@@ -138,10 +145,16 @@ const buildOrderPackages = (order, packageDefinitions = []) => {
     }
 
     return {
+      packageId: getPackageId(pkg),
       packageTypeId: pkg.packageTypeId ?? pkg.id,
       displayName: pkgDef?.name || pkg.type || 'Package',
       colorCode: colorHex,
       packageQty: pkg?.packageQty != null ? Number(pkg.packageQty) : 0,
+      originalPackageQty: pkg?.packageQty != null ? Number(pkg.packageQty) : 0,
+      adjustedPackageQty:
+        pkg?.adjustedPackageQty != null
+          ? Number(pkg.adjustedPackageQty)
+          : null,
       items: itemsList,
     };
   });
@@ -199,11 +212,18 @@ const buildOrderItems = (order) => {
   return flattened;
 };
 
-/** Total crates for a branch = sum of packageQty across all package types (matches color cards). */
-const getOrderCrateCount = (order) => {
+/** Total crates for a branch = sum of effective package qty (includes adjustments). */
+const getOrderCrateCount = (order, packageAdjustments = {}) => {
   const packages = Array.isArray(order?.packageDTOS) ? order.packageDTOS : [];
+  const orderId = order?.id;
   return packages.reduce(
-    (sum, pkg) => sum + (pkg?.packageQty != null ? Number(pkg.packageQty) : 0),
+    (sum, pkg) =>
+      sum +
+      (orderId
+        ? getEffectivePackageQty(pkg, orderId, packageAdjustments)
+        : pkg?.packageQty != null
+        ? Number(pkg.packageQty)
+        : 0),
     0
   );
 };
@@ -226,13 +246,25 @@ const LoadCard = ({
   confirmingJobs,
   distanceLoading,
   googleMapsEnabled,
-  vehicleName
+  vehicleName,
+  packageAdjustments = {},
+  onPackageQtyChange,
+  editable = false,
 }) => {
   const statusMeta = getOrderStatusMeta(status);
   const [expanded, setExpanded] = useState(false);
   const crateCount =
     Array.isArray(packages) && packages.length > 0
-      ? packages.reduce((sum, group) => sum + (Number(group.packageQty) || 0), 0)
+      ? packages.reduce(
+          (sum, group) =>
+            sum +
+            getEffectivePackageQty(
+              group,
+              id,
+              packageAdjustments
+            ),
+          0
+        )
       : itemsCount ?? 0;
 
   const formatDistance = (distanceInMeters) => {
@@ -470,7 +502,13 @@ const LoadCard = ({
       </Box>
       <Box display="flex" flexWrap="wrap" gap={2}>
         {Array.isArray(packages) && packages.length > 0 ? (
-          packages.map((group, gIdx) => (
+          packages.map((group, gIdx) => {
+            const effectiveQty = getEffectivePackageQty(
+              group,
+              id,
+              packageAdjustments
+            );
+            return (
             <Card
               key={gIdx}
               variant="outlined"
@@ -508,6 +546,20 @@ const LoadCard = ({
                     >
                       {group.displayName}
                     </Typography>
+                    {editable && onPackageQtyChange ? (
+                      <PackageQtyControls
+                        qty={effectiveQty}
+                        originalQty={group.originalPackageQty ?? group.packageQty}
+                        onChange={(nextQty) =>
+                          onPackageQtyChange(
+                            id,
+                            group.packageId,
+                            nextQty
+                          )
+                        }
+                        colorCode={group.colorCode}
+                      />
+                    ) : (
                     <Typography
                       component="span"
                       sx={{
@@ -517,8 +569,9 @@ const LoadCard = ({
                         lineHeight: 1.2,
                       }}
                     >
-                      {group.packageQty}
+                      {effectiveQty}
                     </Typography>
+                    )}
                   </Box>
                   <IconButton
                     size="small"
@@ -582,7 +635,8 @@ const LoadCard = ({
                 </Collapse>
               </CardContent>
             </Card>
-          ))
+            );
+          })
         ) : (
           <Typography
             variant="caption"
@@ -639,10 +693,22 @@ const LoadScreen = () => {
   const [confirmingJobs, setConfirmingJobs] = useState(new Set());
   const [distanceLoading, setDistanceLoading] = useState(false);
   const [packageDefinitions, setPackageDefinitions] = useState([]);
+  const [packageAdjustments, setPackageAdjustments] = useState({});
   const [snackbar, setSnackbar] = useState({
     severity: 'error',
   });
   const googleMapsEnabled = useGoogleMapsEnabled();
+
+  const handlePackageQtyChange = (orderId, packageId, nextQty) => {
+    if (orderId == null || packageId == null) return;
+    setPackageAdjustments((prev) => ({
+      ...prev,
+      [getPackageAdjustmentKey(orderId, packageId)]: Math.max(
+        0,
+        Number(nextQty) || 0
+      ),
+    }));
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -770,7 +836,7 @@ const LoadScreen = () => {
           else progress = 0;
 
           const flattenedItems = buildOrderItems(o);
-          const itemsCount = getOrderCrateCount(o);
+          const itemsCount = getOrderCrateCount(o, packageAdjustments);
           const itemsTotal = flattenedItems.reduce(
             (sum, item) => sum + (Number(item.itemQty) || 0),
             0
@@ -894,7 +960,15 @@ const LoadScreen = () => {
   const handleConfirmJob = async (orderId) => {
     try {
       setConfirmingJobs((prev) => new Set(prev).add(orderId));
-      await confirmTransportJob([orderId]);
+      const orders = (job && job.transportOrders) || [];
+      await confirmOrdersWithOptionalAdjustments(
+        [orderId],
+        orders,
+        packageAdjustments
+      );
+      setPackageAdjustments((prev) =>
+        clearAdjustmentsForOrders(prev, [orderId])
+      );
 
       // Refetch the job data to update the UI with new status
       if (currentJobId) {
@@ -928,7 +1002,7 @@ const LoadScreen = () => {
           else progress = 0;
 
           const flattenedItems = buildOrderItems(o);
-          const itemsCount = getOrderCrateCount(o);
+          const itemsCount = getOrderCrateCount(o, packageAdjustments);
           const itemsTotal = flattenedItems.reduce(
             (sum, item) => sum + (Number(item.itemQty) || 0),
             0
@@ -1067,7 +1141,15 @@ const LoadScreen = () => {
       }
 
       // Confirm only the unconfirmed jobs from the current job
-      await confirmTransportJob(unconfirmedOrderIds);
+      const orders = (job && job.transportOrders) || [];
+      await confirmOrdersWithOptionalAdjustments(
+        unconfirmedOrderIds,
+        orders,
+        packageAdjustments
+      );
+      setPackageAdjustments((prev) =>
+        clearAdjustmentsForOrders(prev, unconfirmedOrderIds)
+      );
 
       // Refetch the current job data to update the UI
       if (currentJobId) {
@@ -1101,7 +1183,7 @@ const LoadScreen = () => {
           else progress = 0;
 
           const flattenedItems = buildOrderItems(o);
-          const itemsCount = getOrderCrateCount(o);
+          const itemsCount = getOrderCrateCount(o, packageAdjustments);
           const itemsTotal = flattenedItems.reduce(
             (sum, item) => sum + (Number(item.itemQty) || 0),
             0
@@ -1491,6 +1573,9 @@ const vehicleNumber =
                   confirmingJobs={confirmingJobs}
                   distanceLoading={distanceLoading}
                   googleMapsEnabled={googleMapsEnabled}
+                  packageAdjustments={packageAdjustments}
+                  onPackageQtyChange={handlePackageQtyChange}
+                  editable={String(seg.status || '').toUpperCase() === 'PLANNED'}
                 />
               );
             })}

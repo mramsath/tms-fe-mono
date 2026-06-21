@@ -32,8 +32,8 @@ import AddIcon from '@mui/icons-material/Add';
 import RemoveIcon from '@mui/icons-material/Remove';
 import {
   getOrderDistancesTimes,
-  getTransportOrder,
   updateTransportOrderItemQuantities,
+  getOrderAuditHistory,
 } from '../../../services/TransportOrderService';
 import { getPackagesByOrderId } from '../../../services/packageService';
 import {
@@ -157,13 +157,11 @@ const InfoScreen = ({
     setAuditData(null);
 
     try {
-      // Fetch full order details which should include audit information
-      const orderDetails = await getTransportOrder(order.id);
-      setAuditData(orderDetails);
+      const history = await getOrderAuditHistory(order.id);
+      setAuditData(history);
     } catch (error) {
       console.error('Error fetching audit details:', error);
-      // If API fails, use the order data we already have
-      setAuditData(order);
+      setAuditData({ orderId: order.id, events: [], error: true });
     } finally {
       setAuditLoading(false);
     }
@@ -1497,72 +1495,73 @@ const InfoScreen = ({
             </Box>
           ) : auditData ? (
             <TableContainer>
+              {auditData.error && (
+                <Typography variant="body2" color="error" sx={{ mb: 2 }}>
+                  Failed to load audit history. Please try again.
+                </Typography>
+              )}
               <Table size="small">
                 <TableHead>
                   <TableRow>
-                    <TableCell sx={{ fontWeight: 600 }}>Field</TableCell>
-                    <TableCell sx={{ fontWeight: 600 }}>Value</TableCell>
+                    <TableCell sx={{ fontWeight: 600 }}>When</TableCell>
+                    <TableCell sx={{ fontWeight: 600 }}>Event</TableCell>
+                    <TableCell sx={{ fontWeight: 600 }}>Details</TableCell>
+                    <TableCell sx={{ fontWeight: 600 }}>By</TableCell>
                   </TableRow>
                 </TableHead>
                 <TableBody>
-                  {auditData.createdAt && (
-                    <TableRow>
-                      <TableCell>Created At</TableCell>
-                      <TableCell>
-                        {formatLocalTime(auditData.createdAt) ||
-                          new Date(auditData.createdAt).toLocaleString()}
+                  {(auditData.events || []).map((event) => (
+                    <TableRow key={event.id}>
+                      <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                        {formatLocalTime(event.occurredAt) ||
+                          (event.occurredAt
+                            ? new Date(event.occurredAt).toLocaleString()
+                            : '-')}
                       </TableCell>
-                    </TableRow>
-                  )}
-                  {auditData.createdBy && (
-                    <TableRow>
-                      <TableCell>Created By</TableCell>
-                      <TableCell>{auditData.createdBy}</TableCell>
-                    </TableRow>
-                  )}
-                  {auditData.updatedAt && (
-                    <TableRow>
-                      <TableCell>Updated At</TableCell>
                       <TableCell>
-                        {formatLocalTime(auditData.updatedAt) ||
-                          new Date(auditData.updatedAt).toLocaleString()}
+                        {event.eventType === 'QUANTITY_ADJUSTMENT'
+                          ? 'Quantity adjustment'
+                          : event.eventType === 'STATUS_CHANGE'
+                          ? 'Status change'
+                          : event.eventType || '-'}
                       </TableCell>
-                    </TableRow>
-                  )}
-                  {auditData.updatedBy && (
-                    <TableRow>
-                      <TableCell>Updated By</TableCell>
-                      <TableCell>{auditData.updatedBy}</TableCell>
-                    </TableRow>
-                  )}
-                  {auditData.lastModifiedDate && (
-                    <TableRow>
-                      <TableCell>Last Modified</TableCell>
                       <TableCell>
-                        {formatLocalTime(auditData.lastModifiedDate) ||
-                          new Date(auditData.lastModifiedDate).toLocaleString()}
+                        {event.eventType === 'QUANTITY_ADJUSTMENT' ? (
+                          <>
+                            Package #{event.packageId}: {event.originalQuantity}{' '}
+                            → {event.adjustedQuantity}
+                            {event.source ? ` (${event.source})` : ''}
+                          </>
+                        ) : event.eventType === 'STATUS_CHANGE' ? (
+                          <>
+                            {event.actionType || 'Status'}:{' '}
+                            {event.previousStatus || '-'} →{' '}
+                            {event.newStatus || '-'}
+                          </>
+                        ) : (
+                          event.notes || '-'
+                        )}
+                        {event.notes &&
+                          event.eventType === 'QUANTITY_ADJUSTMENT' && (
+                            <Typography
+                              variant="caption"
+                              display="block"
+                              color="text.secondary"
+                              sx={{ mt: 0.5 }}
+                            >
+                              {event.notes}
+                            </Typography>
+                          )}
                       </TableCell>
+                      <TableCell>{event.performedBy || '-'}</TableCell>
                     </TableRow>
-                  )}
-                  {auditData.lastModifiedBy && (
-                    <TableRow>
-                      <TableCell>Last Modified By</TableCell>
-                      <TableCell>{auditData.lastModifiedBy}</TableCell>
-                    </TableRow>
-                  )}
-                  {auditData.version && (
-                    <TableRow>
-                      <TableCell>Version</TableCell>
-                      <TableCell>{auditData.version}</TableCell>
-                    </TableRow>
-                  )}
-                  {!auditData.createdAt &&
-                    !auditData.updatedAt &&
-                    !auditData.lastModifiedDate && (
+                  ))}
+                  {(!auditData.events || auditData.events.length === 0) &&
+                    !auditData.error && (
                       <TableRow>
-                        <TableCell colSpan={2} align="center">
+                        <TableCell colSpan={4} align="center">
                           <Typography variant="body2" color="text.secondary">
-                            No audit information available for this order.
+                            No audit events recorded for this order.
                           </Typography>
                         </TableCell>
                       </TableRow>
