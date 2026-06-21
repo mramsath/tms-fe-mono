@@ -11,6 +11,8 @@ import {
   FormControlLabel,
   TextField,
   Divider,
+  Tabs,
+  Tab,
   useMediaQuery,
   useTheme,
 } from '@mui/material';
@@ -19,7 +21,6 @@ import {
   SnackbarComponentMUI,
   GenericHeader,
   ActionButtons,
-  CustomTabs,
   createUser,
   editUser,
   LoadingOverlay,
@@ -64,6 +65,66 @@ const allPermissions = [
   'route:delete',
   'dashboard:read',
 ];
+
+const formShellSx = {
+  bgcolor: '#FFFFFF',
+  display: 'flex',
+  flexDirection: 'column',
+  gap: 2,
+  flex: 1,
+  p: { xs: 1.5, sm: 2 },
+  borderRadius: '12px',
+  border: '1px solid',
+  borderColor: 'divider',
+  boxShadow: '0 1px 3px rgba(0, 0, 0, 0.06)',
+  minHeight: 0,
+  overflow: 'auto',
+};
+
+const formSectionSx = {
+  display: 'grid',
+  gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)' },
+  gap: 2,
+  p: { xs: 0.5, sm: 1 },
+};
+
+const formTabsSx = (primaryColor) => ({
+  bgcolor: '#f4f6f8',
+  borderRadius: '12px',
+  p: 0.5,
+  border: `1px solid ${primaryColor}12`,
+  minHeight: 44,
+  flexShrink: 0,
+  '& .MuiTabs-flexContainer': { gap: 0.5 },
+  '& .MuiTab-root': {
+    textTransform: 'none',
+    fontWeight: 600,
+    fontSize: { xs: '0.8rem', sm: '0.875rem' },
+    minHeight: 36,
+    borderRadius: '10px',
+    color: 'text.secondary',
+    px: { xs: 1.5, sm: 2 },
+  },
+  '& .Mui-selected': {
+    color: primaryColor,
+    bgcolor: '#fff',
+    boxShadow: '0 1px 4px rgba(0,0,0,0.08)',
+  },
+  '& .MuiTabs-indicator': { display: 'none' },
+});
+
+const selectorButtonSx = (hasSelection) => ({
+  justifyContent: 'flex-start',
+  padding: { xs: '8px 12px', sm: '10px 16px' },
+  textTransform: 'none',
+  bgcolor: '#fff',
+  borderColor: hasSelection ? 'primary.main' : 'divider',
+  color: hasSelection ? 'text.primary' : 'text.secondary',
+  '&:hover': {
+    bgcolor: '#fff',
+    borderColor: 'primary.light',
+  },
+});
 
 const AdminCreateUser = ({ userInfo, initialTenantId, initialUser, onBack, onUserCreated }) => {
   const isEditMode = !!initialUser;
@@ -389,17 +450,13 @@ const AdminCreateUser = ({ userInfo, initialTenantId, initialUser, onBack, onUse
       newErrors.email = 'Invalid email format';
     }
 
-    // Validate firstName (max 100 characters)
-    if (!form.firstName) {
-      newErrors.firstName = 'First name is required';
-    } else if (form.firstName.length > 100) {
+    // Validate firstName (optional, max 100 characters)
+    if (form.firstName && form.firstName.length > 100) {
       newErrors.firstName = 'First name must not exceed 100 characters';
     }
 
-    // Validate lastName (max 100 characters)
-    if (!form.lastName) {
-      newErrors.lastName = 'Last name is required';
-    } else if (form.lastName.length > 100) {
+    // Validate lastName (optional, max 100 characters)
+    if (form.lastName && form.lastName.length > 100) {
       newErrors.lastName = 'Last name must not exceed 100 characters';
     }
 
@@ -418,10 +475,7 @@ const AdminCreateUser = ({ userInfo, initialTenantId, initialUser, onBack, onUse
       newErrors.confirmPassword = 'Passwords do not match';
     }
 
-    // Tenant ID validation
-    if (!form.tenantId) {
-      newErrors.tenantId = 'Tenant ID is required';
-    }
+    // Tenant ID is optional in the form; resolved from context when omitted
 
     // Roles are optional, but if provided, validate
     // Permissions are optional
@@ -441,12 +495,15 @@ const AdminCreateUser = ({ userInfo, initialTenantId, initialUser, onBack, onUse
     setSubmitting(true);
     try {
       // Prepare user data according to API spec
+      const resolvedTenantId =
+        form.tenantId || initialTenantId || userInfo?.tenantId;
+
       const userData = {
         userName: form.userName.trim(),
         email: form.email.trim(),
-        firstName: form.firstName.trim(),
-        lastName: form.lastName.trim(),
-        tenantId: Number(form.tenantId),
+        firstName: form.firstName?.trim() || '',
+        lastName: form.lastName?.trim() || '',
+        ...(resolvedTenantId && { tenantId: Number(resolvedTenantId) }),
         ...(form.roles.length > 0 && { roles: form.roles }),
         ...(form.permissions.length > 0 && { permissions: form.permissions }),
         ...(form.roles.includes('branch-manager') && form.managedBranchIds.length > 0 && { managedBranchIds: form.managedBranchIds }),
@@ -560,43 +617,33 @@ const AdminCreateUser = ({ userInfo, initialTenantId, initialUser, onBack, onUse
       message={isEditMode ? 'Updating user...' : 'Creating user...'}
       color={tenantColors?.primary || '#053E7F'}
     >
-      <Box
-        bgcolor={tenantColors?.cardBackground || '#FFFFFF'}
-        display={'flex'}
-        flexDirection="column"
-        gap={2}
-        flex={1}
-        padding={2}
-      >
+      <Box sx={formShellSx}>
         <GenericHeader
           title={isEditMode ? 'Edit User' : 'Create User'}
           onBackClick={handleCancel}
           isMobile={isMobile}
         />
 
-        <CustomTabs tabs={tabs} value={tabIndex} onChange={handleTabChange} />
+        <Tabs
+          value={tabIndex}
+          onChange={handleTabChange}
+          variant="scrollable"
+          scrollButtons="auto"
+          allowScrollButtonsMobile
+          sx={formTabsSx(tenantColors?.primary || '#1976d2')}
+        >
+          {tabs.map((tab) => (
+            <Tab key={tab.label} label={tab.label} />
+          ))}
+        </Tabs>
 
         {tabIndex === 0 && (
-          <Box display={'flex'} flexDirection="column" gap={2} flex={1}>
-            <Typography variant="subtitle1" gutterBottom>
+          <Box display="flex" flexDirection="column" gap={1.5} flex={1}>
+            <Typography variant="subtitle2" color="text.secondary" fontWeight={600}>
               User Details
             </Typography>
 
-            <Box
-              display={'grid'}
-              gridTemplateColumns={{
-                xs: '1fr',
-                sm: 'repeat(2,1fr)',
-                md: 'repeat(2, 1fr)',
-              }}
-              p={3}
-              gap={3}
-              sx={{
-                backgroundColor: tenantColors?.backgroundTertiary || '#F8FAFC',
-                borderRadius: '16px',
-                border: `1px solid ${tenantColors?.borderColor || '#E2E8F0'}`
-              }}
-            >
+            <Box sx={formSectionSx}>
               <InputField
                 label="Username"
                 name="userName"
@@ -622,9 +669,8 @@ const AdminCreateUser = ({ userInfo, initialTenantId, initialUser, onBack, onUse
                 name="firstName"
                 value={form.firstName}
                 onChange={handleInputChange('firstName')}
-                required
                 error={!!errors.firstName}
-                helperText={errors.firstName || 'Max 100 characters'}
+                helperText={errors.firstName || 'Optional, max 100 characters'}
                 placeholder="Enter first name"
               />
               <InputField
@@ -632,9 +678,8 @@ const AdminCreateUser = ({ userInfo, initialTenantId, initialUser, onBack, onUse
                 name="lastName"
                 value={form.lastName}
                 onChange={handleInputChange('lastName')}
-                required
                 error={!!errors.lastName}
-                helperText={errors.lastName || 'Max 100 characters'}
+                helperText={errors.lastName || 'Optional, max 100 characters'}
                 placeholder="Enter last name"
               />
               <InputField
@@ -642,9 +687,11 @@ const AdminCreateUser = ({ userInfo, initialTenantId, initialUser, onBack, onUse
                 name="tenantId"
                 value={form.tenantId}
                 onChange={handleInputChange('tenantId')}
-                required
                 error={!!errors.tenantId}
-                helperText={errors.tenantId || (initialTenantId ? "Tenant is pre-selected" : "Required")}
+                helperText={
+                  errors.tenantId ||
+                  (initialTenantId ? 'Tenant is pre-selected' : 'Optional if set by context')
+                }
                 disabled={!!initialTenantId}
                 allowOnlyNumbers
                 placeholder="Enter tenant ID"
@@ -654,26 +701,12 @@ const AdminCreateUser = ({ userInfo, initialTenantId, initialUser, onBack, onUse
         )}
 
         {tabIndex === 1 && (
-          <Box display={'flex'} flexDirection="column" gap={2} flex={1}>
-            <Typography variant="subtitle1" gutterBottom>
+          <Box display="flex" flexDirection="column" gap={1.5} flex={1}>
+            <Typography variant="subtitle2" color="text.secondary" fontWeight={600}>
               Password Settings
             </Typography>
 
-            <Box
-              display={'grid'}
-              gridTemplateColumns={{
-                xs: '1fr',
-                sm: 'repeat(2,1fr)',
-                md: 'repeat(2, 1fr)',
-              }}
-              p={3}
-              gap={3}
-              sx={{
-                backgroundColor: tenantColors?.backgroundTertiary || '#F8FAFC',
-                borderRadius: '16px',
-                border: `1px solid ${tenantColors?.borderColor || '#E2E8F0'}`
-              }}
-            >
+            <Box sx={formSectionSx}>
               <InputField
                 label="Password"
                 name="password"
@@ -704,26 +737,12 @@ const AdminCreateUser = ({ userInfo, initialTenantId, initialUser, onBack, onUse
         )}
 
         {tabIndex === 2 && (
-          <Box display={'flex'} flexDirection="column" gap={2} flex={1}>
-            <Typography variant="subtitle1" gutterBottom>
+          <Box display="flex" flexDirection="column" gap={1.5} flex={1}>
+            <Typography variant="subtitle2" color="text.secondary" fontWeight={600}>
               Roles & Permissions
             </Typography>
 
-            <Box
-              display={'grid'}
-              gridTemplateColumns={{
-                xs: '1fr',
-                sm: 'repeat(2,1fr)',
-                md: 'repeat(2, 1fr)',
-              }}
-              p={3}
-              gap={3}
-              sx={{
-                backgroundColor: tenantColors?.backgroundTertiary || '#F8FAFC',
-                borderRadius: '16px',
-                border: `1px solid ${tenantColors?.borderColor || '#E2E8F0'}`
-              }}
-            >
+            <Box sx={formSectionSx}>
               <Box>
                 <Typography variant="subtitle2" sx={{ mb: 1, fontWeight: 500 }}>
                   Roles (Optional)
@@ -732,13 +751,7 @@ const AdminCreateUser = ({ userInfo, initialTenantId, initialUser, onBack, onUse
                   variant="outlined"
                   onClick={handleOpenRolesDialog}
                   fullWidth
-                  sx={{
-                    justifyContent: 'flex-start',
-                    padding: { xs: '8px 12px', sm: '10px 16px' },
-                    textTransform: 'none',
-                    borderColor: form.roles.length > 0 ? (tenantColors?.primary || '#1976d2') : '#ccc',
-                    color: form.roles.length > 0 ? (tenantColors?.primary || '#1976d2') : 'inherit',
-                  }}
+                  sx={selectorButtonSx(form.roles.length > 0)}
                 >
                   {form.roles.length > 0
                     ? `${form.roles.length} role(s) selected: ${form.roles
@@ -759,20 +772,19 @@ const AdminCreateUser = ({ userInfo, initialTenantId, initialUser, onBack, onUse
               </Box>
               <Box>
                 <Typography variant="subtitle2" sx={{ mb: 1, fontWeight: 500 }}>
-                  Permissions {isAdminRole && <span style={{ color: tenantColors?.primary || '#1976d2', fontSize: '0.875rem' }}>(Ignored for admin users)</span>}
+                  Permissions{' '}
+                  {isAdminRole && (
+                    <Typography component="span" variant="caption" color="text.secondary">
+                      (Ignored for admin users)
+                    </Typography>
+                  )}
                 </Typography>
                 <Button
                   variant="outlined"
                   onClick={handleOpenPermissionsDialog}
                   disabled={isAdminRole}
                   fullWidth
-                  sx={{
-                    justifyContent: 'flex-start',
-                    padding: { xs: '8px 12px', sm: '10px 16px' },
-                    textTransform: 'none',
-                    borderColor: form.permissions.length > 0 ? (tenantColors?.primary || '#1976d2') : '#ccc',
-                    color: form.permissions.length > 0 ? (tenantColors?.primary || '#1976d2') : 'inherit',
-                  }}
+                  sx={selectorButtonSx(form.permissions.length > 0)}
                 >
                   {form.permissions.length > 0
                     ? `${form.permissions.length} permission(s) selected`
@@ -798,13 +810,7 @@ const AdminCreateUser = ({ userInfo, initialTenantId, initialUser, onBack, onUse
                     variant="outlined"
                     onClick={handleOpenBranchesDialog}
                     fullWidth
-                    sx={{
-                      justifyContent: 'flex-start',
-                      padding: { xs: '8px 12px', sm: '10px 16px' },
-                      textTransform: 'none',
-                      borderColor: form.managedBranchIds.length > 0 ? (tenantColors?.primary || '#1976d2') : '#ccc',
-                      color: form.managedBranchIds.length > 0 ? (tenantColors?.primary || '#1976d2') : 'inherit',
-                    }}
+                    sx={selectorButtonSx(form.managedBranchIds.length > 0)}
                   >
                     {form.managedBranchIds.length > 0
                       ? `${form.managedBranchIds.length} branch(es) selected`
