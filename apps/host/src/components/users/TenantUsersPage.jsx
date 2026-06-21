@@ -13,15 +13,12 @@ import {
   Chip,
   Typography,
   Avatar,
-  InputBase,
   Button,
   Stack,
-  Divider,
   CircularProgress,
 } from '@mui/material';
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
-import SearchIcon from '@mui/icons-material/Search';
 import AddIcon from '@mui/icons-material/Add';
 import PersonIcon from '@mui/icons-material/Person';
 import {
@@ -32,9 +29,25 @@ import {
   ConfirmationDialog,
   getTenantColors,
   PaginationComponent,
+  GenericSearch,
 } from '@tms/shared';
 import AdminCreateUser from './AdminCreateUser';
 import { prettifyRole } from './roleUtils';
+import {
+  usersPageLayoutSx,
+  usersToolbarPaperSx,
+  usersTableContainerSx,
+  tableHeaderCellSx,
+  tableBodyCellSx,
+  tableBodyRowSx,
+  getRoleChipSx,
+  neutralChipSx,
+  actionIconButtonSx,
+  deleteActionIconButtonSx,
+  statLabelSx,
+  statValueSx,
+  createUserButtonSx,
+} from './usersPageStyles';
 
 const TenantUsersPage = ({ userInfo, onUserCreated }) => {
   const tenantColors = getTenantColors(userInfo?.email);
@@ -196,13 +209,6 @@ const TenantUsersPage = ({ userInfo, onUserCreated }) => {
     return <PersonIcon />;
   };
 
-  const getRoleColor = (role) => {
-    const r = role.toLowerCase();
-    if (r === 'admin' || r === 'superadmin')
-      return { bg: '#EEF2FF', text: '#4338CA', border: '#C7D2FE' };
-    return { bg: '#F0FDF4', text: '#15803D', border: '#BBF7D0' };
-  };
-
   const getPermissionsCount = (user) => {
     const perms = user?.permissions;
     if (Array.isArray(perms)) return perms.length;
@@ -241,129 +247,42 @@ const TenantUsersPage = ({ userInfo, onUserCreated }) => {
   }
 
   return (
-    <Box
-      sx={{
-        width: '100%',
-        p: { xs: 2, sm: 2.5, md: 1 },
-        bgcolor: tenantColors.background,
-        height: '100%',
-        display: 'flex',
-        flexDirection: 'column',
-        overflow: 'hidden',
-        gap: 2, // Added gap to handle vertical spacing consistently
-      }}
-    >
-      {/* Header Section */}
-      <Paper
-        elevation={0}
-        sx={{
-          borderRadius: '12px', // Matched to Branches.jsx
-          border: `1px solid ${tenantColors.borderColor}`,
-          p: 2, // Standardized padding
-          bgcolor: tenantColors.cardBackground,
-          flexShrink: 0,
-          display: 'flex',
-          flexDirection: { xs: 'column', sm: 'row', md: 'row' },
-          alignItems: { xs: 'stretch', sm: 'center', md: 'center' },
-          gap: { xs: 1, sm: 1.25, md: 1.5 },
-        }}
-      >
-        <Box
-          sx={{
-            display: 'flex',
-            alignItems: 'center',
-            bgcolor: tenantColors.backgroundTertiary,
-            px: { xs: 1.25, sm: 1.5 },
-            py: { xs: 0.5, sm: 0.6 },
-            borderRadius: '10px',
-            width: { xs: '100%', sm: '100%', md: '360px' },
-            border: '1px solid transparent',
-            '&:focus-within': {
-              border: `1px solid ${tenantColors.primary}`,
-              bgcolor: tenantColors.cardBackground,
-              boxShadow: `0 0 0 3px ${tenantColors.shadow}`,
-            },
-          }}
-        >
-          <SearchIcon
-            sx={{
-              color: tenantColors.textMuted,
-              mr: 1,
-              fontSize: { xs: '1.1rem', sm: '1.25rem' },
-            }}
-          />
-          <InputBase
+    <Box sx={usersPageLayoutSx}>
+      <Paper elevation={0} sx={usersToolbarPaperSx}>
+        <Box sx={{ flex: { xs: '1 1 100%', md: '0 0 360px' }, minWidth: 0 }}>
+          <GenericSearch
             placeholder="Search by name, email or username..."
-            fullWidth
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            sx={{
-              fontSize: { xs: '0.75rem', sm: '0.8rem', md: '0.8rem' },
-              fontWeight: 500,
-              '& input::placeholder': {
-                color: tenantColors.textMuted,
-                opacity: 1,
-              },
-            }}
+            onSearch={setSearchQuery}
+            debounceMs={400}
           />
         </Box>
 
         <Box sx={{ flex: 1, display: { xs: 'none', md: 'block' } }} />
 
         <Stack
-          direction={{ xs: 'row', sm: 'row', md: 'row' }}
-          spacing={{ xs: 2, sm: 3, md: 3 }}
+          direction="row"
+          spacing={2}
           sx={{
             width: { xs: '100%', md: 'auto' },
-            px: { xs: 0, sm: 0, md: 1 },
-            justifyContent: { xs: 'space-between', md: 'flex-end' },
             alignItems: 'center',
+            justifyContent: { xs: 'space-between', md: 'flex-end' },
           }}
         >
           <Box>
-            <Typography
-              variant="caption"
-              sx={{
-                color: tenantColors.textMuted,
-                fontWeight: 600,
-                display: 'block',
-                mb: -0.5,
-                fontSize: { xs: '0.6rem', sm: '0.7rem' },
-              }}
-            >
-              TOTAL USERS
+            <Typography variant="caption" sx={statLabelSx}>
+              Total Users
             </Typography>
-            <Typography
-              variant="h6"
-              sx={{
-                fontWeight: 700,
-                color: tenantColors.primary,
-                fontSize: { xs: '1.05rem', sm: '1.2rem' },
-              }}
-            >
-              {totalItems}
-            </Typography>
+            <Typography sx={statValueSx(tenantColors)}>{totalItems}</Typography>
           </Box>
-          <Divider orientation="vertical" flexItem sx={{ my: 0.75 }} />
           <Box>
-            <Typography
-              variant="caption"
-              sx={{
-                color: tenantColors.textMuted,
-                fontWeight: 600,
-                display: 'block',
-                mb: -0.5,
-                fontSize: { xs: '0.6rem', sm: '0.7rem' },
-              }}
-            >
-              ACTIVE
+            <Typography variant="caption" sx={statLabelSx}>
+              Active
             </Typography>
             <Typography
-              variant="h6"
               sx={{
-                fontWeight: 700,
-                color: tenantColors.success || '#059669',
-                fontSize: { xs: '1.05rem', sm: '1.2rem' },
+                ...statValueSx(tenantColors),
+                color: tenantColors.success || 'success.main',
               }}
             >
               {users.filter((u) => u.enabled).length}
@@ -373,132 +292,53 @@ const TenantUsersPage = ({ userInfo, onUserCreated }) => {
             variant="contained"
             startIcon={<AddIcon fontSize="small" />}
             onClick={() => setShowCreateForm(true)}
-            sx={{
-              ml: { xs: 'auto', md: 1.5 },
-              bgcolor: tenantColors.primary,
-              '&:hover': {
-                bgcolor: tenantColors.primaryDark || tenantColors.primary,
-              },
-              textTransform: 'none',
-              borderRadius: '10px',
-              px: { xs: 1.75, sm: 2 },
-              height: { xs: 36, sm: 38, md: 40 },
-              fontWeight: 600,
-              fontSize: { xs: '0.75rem', sm: '0.8rem' },
-              boxShadow:
-                '0 4px 6px -1px rgb(0 0 0 / 0.08), 0 2px 4px -2px rgb(0 0 0 / 0.08)',
-              whiteSpace: 'nowrap',
-            }}
+            sx={createUserButtonSx(tenantColors)}
           >
             Create User
           </Button>
         </Stack>
       </Paper>
 
-      {/* Table Section */}
-      <TableContainer
-        component={Paper}
-        elevation={0}
-        sx={{
-          borderRadius: '12px', // Matched to Branches.jsx
-          border: `1px solid ${tenantColors.borderColor}`,
-          overflow: 'auto',
-          boxShadow:
-            '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
-          flex: 1,
-        }}
-      >
-        <Table stickyHeader sx={{ minWidth: { xs: 600, sm: 800, md: 'auto' } }}>
+      <TableContainer component={Paper} elevation={0} sx={usersTableContainerSx}>
+        <Table stickyHeader sx={{ minWidth: { xs: 600, sm: 800 } }}>
           <TableHead>
             <TableRow>
+              <TableCell sx={tableHeaderCellSx}>User</TableCell>
               <TableCell
                 sx={{
-                  bgcolor: tenantColors.backgroundTertiary,
-                  color: tenantColors.textMuted,
-                  fontWeight: 600,
-                  py: { xs: 1, sm: 1.25, md: 1.5 },
-                  px: { xs: 1, sm: 1.5, md: 2 },
-                  fontSize: { xs: '0.7rem', sm: '0.8rem', md: '0.875rem' },
-                }}
-              >
-                USER
-              </TableCell>
-              <TableCell
-                sx={{
-                  bgcolor: tenantColors.backgroundTertiary,
-                  color: tenantColors.textMuted,
-                  fontWeight: 600,
-                  py: { xs: 1, sm: 1.25, md: 1.5 },
-                  px: { xs: 1, sm: 1.5, md: 2 },
-                  fontSize: { xs: '0.7rem', sm: '0.8rem', md: '0.875rem' },
+                  ...tableHeaderCellSx,
                   display: { xs: 'none', sm: 'table-cell' },
                 }}
               >
-                EMAIL
+                Email
               </TableCell>
               <TableCell
                 sx={{
-                  bgcolor: tenantColors.backgroundTertiary,
-                  color: tenantColors.textMuted,
-                  fontWeight: 600,
-                  py: { xs: 1, sm: 1.25, md: 1.5 },
-                  px: { xs: 1, sm: 1.5, md: 2 },
-                  fontSize: { xs: '0.7rem', sm: '0.8rem', md: '0.875rem' },
+                  ...tableHeaderCellSx,
                   display: { xs: 'none', md: 'table-cell' },
                 }}
               >
-                TENANT
+                Tenant
               </TableCell>
               <TableCell
                 sx={{
-                  bgcolor: tenantColors.backgroundTertiary,
-                  color: tenantColors.textMuted,
-                  fontWeight: 600,
-                  py: { xs: 1, sm: 1.25, md: 1.5 },
-                  px: { xs: 1, sm: 1.5, md: 2 },
-                  fontSize: { xs: '0.7rem', sm: '0.8rem', md: '0.875rem' },
+                  ...tableHeaderCellSx,
                   display: { xs: 'none', sm: 'table-cell' },
                 }}
               >
-                ROLES
+                Roles
               </TableCell>
               <TableCell
                 sx={{
-                  bgcolor: tenantColors.backgroundTertiary,
-                  color: tenantColors.textMuted,
-                  fontWeight: 600,
-                  py: { xs: 1, sm: 1.25, md: 1.5 },
-                  px: { xs: 1, sm: 1.5, md: 2 },
-                  fontSize: { xs: '0.7rem', sm: '0.8rem', md: '0.875rem' },
+                  ...tableHeaderCellSx,
                   display: { xs: 'none', md: 'table-cell' },
                 }}
               >
-                PERMISSIONS
+                Permissions
               </TableCell>
-              <TableCell
-                sx={{
-                  bgcolor: tenantColors.backgroundTertiary,
-                  color: tenantColors.textMuted,
-                  fontWeight: 600,
-                  py: { xs: 1, sm: 1.25, md: 1.5 },
-                  px: { xs: 1, sm: 1.5, md: 2 },
-                  fontSize: { xs: '0.7rem', sm: '0.8rem', md: '0.875rem' },
-                }}
-              >
-                STATUS
-              </TableCell>
-              <TableCell
-                align="right"
-                sx={{
-                  bgcolor: tenantColors.backgroundTertiary,
-                  color: tenantColors.textMuted,
-                  fontWeight: 600,
-                  py: { xs: 1, sm: 1.25, md: 1.5 },
-                  px: { xs: 1, sm: 1.5, md: 2 },
-                  fontSize: { xs: '0.7rem', sm: '0.8rem', md: '0.875rem' },
-                }}
-              >
-                ACTIONS
+              <TableCell sx={tableHeaderCellSx}>Status</TableCell>
+              <TableCell align="right" sx={{ ...tableHeaderCellSx, width: 88 }}>
+                Actions
               </TableCell>
             </TableRow>
           </TableHead>
@@ -559,46 +399,27 @@ const TenantUsersPage = ({ userInfo, onUserCreated }) => {
               displayUsers.map((user, index) => (
                 <TableRow
                   key={user.userId || user.id || index}
-                  sx={{
-                    '&:hover': { bgcolor: tenantColors.backgroundTertiary },
-                    transition: 'all 0.2s',
-                  }}
+                  sx={tableBodyRowSx}
                 >
-                  <TableCell
-                    sx={{
-                      py: { xs: 1.25, sm: 1.5, md: 2 },
-                      px: { xs: 1, sm: 1.5, md: 2 },
-                    }}
-                  >
-                    <Stack
-                      direction="row"
-                      spacing={{ xs: 1, sm: 1.5, md: 2 }}
-                      alignItems="center"
-                    >
+                  <TableCell sx={tableBodyCellSx}>
+                    <Stack direction="row" spacing={1.5} alignItems="center">
                       <Avatar
                         sx={{
-                          width: { xs: 32, sm: 36, md: 40 },
-                          height: { xs: 32, sm: 36, md: 40 },
+                          width: 36,
+                          height: 36,
                           bgcolor: tenantColors.primary,
                           color: '#fff',
-                          fontSize: '0.875rem',
+                          fontSize: '0.8rem',
                           fontWeight: 700,
                         }}
                       >
                         {getInitials(user)}
                       </Avatar>
-                      <Box>
+                      <Box sx={{ minWidth: 0 }}>
                         <Typography
                           variant="body2"
-                          sx={{
-                            fontWeight: 600,
-                            color: '#000',
-                            fontSize: {
-                              xs: '0.8rem',
-                              sm: '0.875rem',
-                              md: '0.95rem',
-                            },
-                          }}
+                          sx={{ fontWeight: 600, fontSize: '0.875rem' }}
+                          noWrap
                         >
                           {user.firstName && user.lastName
                             ? `${user.firstName} ${user.lastName}`
@@ -609,10 +430,8 @@ const TenantUsersPage = ({ userInfo, onUserCreated }) => {
                         </Typography>
                         <Typography
                           variant="caption"
-                          sx={{
-                            color: '#000',
-                            fontSize: { xs: '0.65rem', sm: '0.75rem' },
-                          }}
+                          color="text.secondary"
+                          noWrap
                         >
                           @{user.userName || user.username}
                         </Typography>
@@ -621,75 +440,46 @@ const TenantUsersPage = ({ userInfo, onUserCreated }) => {
                   </TableCell>
                   <TableCell
                     sx={{
-                      py: { xs: 1.25, sm: 1.5, md: 2 },
-                      px: { xs: 1, sm: 1.5, md: 2 },
+                      ...tableBodyCellSx,
                       display: { xs: 'none', sm: 'table-cell' },
                     }}
                   >
-                    <Typography
-                      variant="body2"
-                      sx={{
-                        color: '#000',
-                        fontWeight: 500,
-                        fontSize: {
-                          xs: '0.75rem',
-                          sm: '0.8rem',
-                          md: '0.875rem',
-                        },
-                      }}
-                    >
+                    <Typography variant="body2" color="text.primary">
                       {user.email || '-'}
                     </Typography>
                   </TableCell>
                   <TableCell
                     sx={{
-                      py: { xs: 1.25, sm: 1.5, md: 2 },
-                      px: { xs: 1, sm: 1.5, md: 2 },
+                      ...tableBodyCellSx,
                       display: { xs: 'none', md: 'table-cell' },
                     }}
                   >
                     <Chip
                       label={user.tenantId || user.attributes?.tenet_id || '-'}
                       size="small"
-                      sx={{
-                        bgcolor: tenantColors.backgroundTertiary,
-                        color: '#000',
-                        fontWeight: 600,
-                        borderRadius: '6px',
-                        fontSize: { xs: '0.65rem', sm: '0.75rem' },
-                      }}
+                      variant="outlined"
+                      sx={neutralChipSx}
                     />
                   </TableCell>
                   <TableCell
                     sx={{
-                      py: { xs: 1.25, sm: 1.5, md: 2 },
-                      px: { xs: 1, sm: 1.5, md: 2 },
+                      ...tableBodyCellSx,
                       display: { xs: 'none', sm: 'table-cell' },
                     }}
                   >
-                    <Stack direction="row" spacing={0.5} flexWrap="wrap">
+                    <Stack direction="row" spacing={0.5} flexWrap="wrap" useFlexGap>
                       {formatRoles(user).length > 0 ? (
-                        formatRoles(user).map((role, idx) => {
-                          const colors = getRoleColor(role);
-                          return (
-                            <Chip
-                              key={idx}
-                              label={prettifyRole(role)}
-                              size="small"
-                              sx={{
-                                height: '22px',
-                                fontSize: '0.7rem',
-                                fontWeight: 700,
-                                bgcolor: colors.bg,
-                                color: colors.text,
-                                border: `1px solid ${colors.border}`,
-                                borderRadius: '6px',
-                              }}
-                            />
-                          );
-                        })
+                        formatRoles(user).map((role, idx) => (
+                          <Chip
+                            key={idx}
+                            label={prettifyRole(role)}
+                            size="small"
+                            variant="outlined"
+                            sx={getRoleChipSx(role)}
+                          />
+                        ))
                       ) : (
-                        <Typography variant="caption" color="#000">
+                        <Typography variant="caption" color="text.secondary">
                           -
                         </Typography>
                       )}
@@ -698,8 +488,7 @@ const TenantUsersPage = ({ userInfo, onUserCreated }) => {
 
                   <TableCell
                     sx={{
-                      py: { xs: 1.25, sm: 1.5, md: 2 },
-                      px: { xs: 1, sm: 1.5, md: 2 },
+                      ...tableBodyCellSx,
                       display: { xs: 'none', md: 'table-cell' },
                     }}
                   >
@@ -727,92 +516,47 @@ const TenantUsersPage = ({ userInfo, onUserCreated }) => {
                       <Chip
                         label={`${getPermissionsCount(user)}`}
                         size="small"
-                        sx={{
-                          bgcolor: tenantColors.backgroundTertiary,
-                          color: '#000',
-                          fontWeight: 700,
-                          borderRadius: '6px',
-                          fontSize: { xs: '0.65rem', sm: '0.75rem' },
-                          cursor: 'help',
-                        }}
+                        variant="outlined"
+                        sx={{ ...neutralChipSx, cursor: 'help' }}
                       />
                     </Tooltip>
                   </TableCell>
-                  <TableCell
-                    sx={{
-                      py: { xs: 1.25, sm: 1.5, md: 2 },
-                      px: { xs: 1, sm: 1.5, md: 2 },
-                    }}
-                  >
-                    <Stack direction="row" spacing={0.5} alignItems="center">
+                  <TableCell sx={tableBodyCellSx}>
+                    <Stack direction="row" spacing={0.75} alignItems="center">
                       <Box
                         sx={{
-                          width: 8,
-                          height: 8,
+                          width: 7,
+                          height: 7,
                           borderRadius: '50%',
                           bgcolor: user.enabled
-                            ? tenantColors.success || '#10B981'
-                            : tenantColors.error || '#EF4444',
+                            ? tenantColors.success || 'success.main'
+                            : tenantColors.error || 'error.main',
+                          flexShrink: 0,
                         }}
                       />
-                      <Typography
-                        variant="body2"
-                        sx={{
-                          fontWeight: 600,
-                          color: '#000',
-                          fontSize: {
-                            xs: '0.75rem',
-                            sm: '0.8rem',
-                            md: '0.875rem',
-                          },
-                        }}
-                      >
+                      <Typography variant="body2" sx={{ fontWeight: 500, fontSize: '0.8125rem' }}>
                         {user.enabled ? 'Enabled' : 'Disabled'}
                       </Typography>
                     </Stack>
                   </TableCell>
-                  <TableCell
-                    align="right"
-                    sx={{
-                      py: { xs: 1.25, sm: 1.5, md: 2 },
-                      px: { xs: 0.5, sm: 1, md: 2 },
-                    }}
-                  >
-                    <Stack
-                      direction="row"
-                      spacing={0.5}
-                      justifyContent="flex-end"
-                    >
+                  <TableCell align="right" sx={{ ...tableBodyCellSx, width: 88 }}>
+                    <Stack direction="row" spacing={0.75} justifyContent="flex-end">
                       <Tooltip title="Edit User">
                         <IconButton
                           size="small"
                           onClick={() => handleEdit(user)}
-                          sx={{
-                            color: tenantColors.textMuted,
-                            '&:hover': {
-                              bgcolor: tenantColors.backgroundTertiary,
-                              color: tenantColors.primary,
-                            },
-                            padding: { xs: '4px', sm: '6px', md: '8px' },
-                          }}
+                          sx={actionIconButtonSx}
                         >
-                          <EditIcon fontSize="small" />
+                          <EditIcon sx={{ fontSize: 16 }} />
                         </IconButton>
                       </Tooltip>
                       <Tooltip title="Delete User">
                         <IconButton
                           size="small"
                           onClick={() => handleDelete(user)}
-                          sx={{
-                            color: tenantColors.textMuted,
-                            '&:hover': {
-                              bgcolor: '#FEE2E2',
-                              color: tenantColors.error || '#EF4444',
-                            },
-                            padding: { xs: '4px', sm: '6px', md: '8px' },
-                          }}
+                          sx={deleteActionIconButtonSx}
                         >
-                          <DeleteIcon fontSize="small" />
+                          <DeleteIcon sx={{ fontSize: 16 }} />
                         </IconButton>
                       </Tooltip>
                     </Stack>

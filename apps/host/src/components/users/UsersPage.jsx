@@ -1,13 +1,5 @@
 import React, { useState } from 'react';
-import {
-  Box,
-  Tabs,
-  Tab,
-  Paper,
-  Typography,
-  Container,
-  useTheme,
-} from '@mui/material';
+import { Box, Tabs, Tab, Typography } from '@mui/material';
 import TenantUsersPage from './TenantUsersPage';
 import AllUsersPage from './AllUsersPage';
 import ManageAccountsIcon from '@mui/icons-material/ManageAccounts';
@@ -16,7 +8,6 @@ import { getTenantColors } from '@tms/shared';
 
 const UsersPage = ({ userInfo }) => {
   const [activeTab, setActiveTab] = useState(0);
-  const theme = useTheme();
   const tenantColors = getTenantColors(userInfo?.email);
   const isSuperAdmin = userInfo?.roles?.some(
     (role) => role?.toLowerCase?.() === 'superadmin'
@@ -25,7 +16,6 @@ const UsersPage = ({ userInfo }) => {
     ['admin', 'superadmin'].includes(role?.toLowerCase?.())
   );
 
-  // Only show for admin users
   if (!isAdmin) {
     return (
       <Box
@@ -43,74 +33,81 @@ const UsersPage = ({ userInfo }) => {
     );
   }
 
-  const handleTabChange = (event, newValue) => {
+  const handleTabChange = (_event, newValue) => {
     setActiveTab(newValue);
   };
 
   return (
     <Box
       sx={{
-        bgcolor: tenantColors.background,
         height: '100%',
         width: '100%',
         display: 'flex',
         flexDirection: 'column',
         overflow: 'hidden',
+        bgcolor: 'transparent',
       }}
     >
       {isSuperAdmin && (
         <Box
           sx={{
-            bgcolor: tenantColors.cardBackground,
-            borderBottom: `1px solid ${tenantColors.borderColor}`,
-            px: { xs: 2, sm: 3, md: 4 },
-            pt: { xs: 1.5, sm: 2, md: 2 },
-            pb: { xs: 1, sm: 1.5, md: 1.5 },
-            flexShrink: 0, // Prevent tabs from shrinking
+            px: { xs: 1.5, sm: 2 },
+            pt: { xs: 1, sm: 1.5 },
+            pb: 1,
+            flexShrink: 0,
           }}
         >
-          <Tabs
-            value={activeTab}
-            onChange={handleTabChange}
+          <Box
             sx={{
-              '& .MuiTabs-indicator': {
-                height: 3,
-                borderRadius: '3px 3px 0 0',
-                bgcolor: tenantColors.primary,
-              },
-              '& .MuiTab-root': {
-                textTransform: 'none',
-                fontWeight: 600,
-                fontSize: { xs: '0.8rem', sm: '0.9rem', md: '0.95rem' },
-                minWidth: { xs: 100, sm: 110, md: 120 },
-                px: { xs: 1, sm: 1.5, md: 2 },
-                py: { xs: 1, sm: 1.25, md: 1.5 },
-                color: tenantColors.textMuted,
-                '&.Mui-selected': {
-                  color: tenantColors.primary,
-                },
-              },
+              bgcolor: tenantColors.cardsContainerBackground || '#f4f6f8',
+              borderRadius: '12px',
+              p: 0.5,
+              border: `1px solid ${tenantColors.primary}12`,
             }}
           >
-            <Tab
-              icon={<GroupIcon sx={{ fontSize: { xs: 18, sm: 19, md: 20 } }} />}
-              iconPosition="start"
-              label="Tenant Users"
-            />
-            <Tab
-              icon={
-                <ManageAccountsIcon
-                  sx={{ fontSize: { xs: 18, sm: 19, md: 20 } }}
-                />
-              }
-              iconPosition="start"
-              label="All Users"
-            />
-          </Tabs>
+            <Tabs
+              value={activeTab}
+              onChange={handleTabChange}
+              variant="scrollable"
+              scrollButtons="auto"
+              allowScrollButtonsMobile
+              sx={{
+                minHeight: 40,
+                '& .MuiTabs-flexContainer': { gap: 0.5 },
+                '& .MuiTab-root': {
+                  textTransform: 'none',
+                  fontWeight: 600,
+                  fontSize: { xs: '0.8rem', sm: '0.875rem' },
+                  minHeight: 36,
+                  borderRadius: '10px',
+                  px: { xs: 1.5, sm: 2 },
+                  color: tenantColors.textMuted || 'text.secondary',
+                  gap: 0.75,
+                },
+                '& .Mui-selected': {
+                  color: tenantColors.primary,
+                  bgcolor: '#fff',
+                  boxShadow: '0 1px 4px rgba(0,0,0,0.08)',
+                },
+                '& .MuiTabs-indicator': { display: 'none' },
+              }}
+            >
+              <Tab
+                icon={<GroupIcon sx={{ fontSize: 18 }} />}
+                iconPosition="start"
+                label="Tenant Users"
+              />
+              <Tab
+                icon={<ManageAccountsIcon sx={{ fontSize: 18 }} />}
+                iconPosition="start"
+                label="All Users"
+              />
+            </Tabs>
+          </Box>
         </Box>
       )}
 
-      <Box sx={{ mt: 0, flex: 1, overflow: 'hidden' }}>
+      <Box sx={{ flex: 1, overflow: 'hidden', minHeight: 0 }}>
         {activeTab === 0 && <TenantUsersPage userInfo={userInfo} />}
         {activeTab === 1 && isSuperAdmin && (
           <AllUsersPage userInfo={userInfo} />
