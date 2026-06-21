@@ -12,7 +12,7 @@ import {
 } from '@mui/material';
 import { getTenantColors } from '@tms/shared';
 
-const BranchDistributionTable = ({ data = [], userEmail }) => {
+const BranchDistributionTable = ({ data = [], userEmail, fullWidth = false }) => {
   const tenantColors = getTenantColors(userEmail);
   const labelColor = tenantColors.primaryDark || tenantColors.primary || tenantColors.textPrimary;
 
@@ -62,7 +62,13 @@ const BranchDistributionTable = ({ data = [], userEmail }) => {
           Branch Distribution
         </Typography>
       </Box>
-      <TableContainer sx={{ maxHeight: 200, width: '100%', overflowX: 'auto' }}>
+      <TableContainer
+        sx={{
+          maxHeight: fullWidth ? 360 : 200,
+          width: '100%',
+          overflowX: 'auto',
+        }}
+      >
         <Table stickyHeader sx={{ width: '100%', tableLayout: 'auto' }} size="small">
           <TableHead>
             <TableRow>

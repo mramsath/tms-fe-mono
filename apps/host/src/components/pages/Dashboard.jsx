@@ -8,6 +8,7 @@ import DashboardSection from '../main_content/DashboardSection';
 import MetricPanel from '../main_content/MetricPanel';
 import BranchDistributionTable from '../main_content/BranchDistributionTable';
 import PerformanceMetricsCard from '../main_content/PerformanceMetricsCard';
+import UsersPage from '../users/UsersPage';
 // import Notifications from './main_content/Notifications';
 // import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -28,6 +29,7 @@ const DASHBOARD_TABS = {
   RECENT_ORDERS: 1,
   CUSTOMERS: 2,
   ANALYTICS: 3,
+  USERS: 4,
 };
 
 const Dashboard = ({ userInfo }) => {
@@ -264,6 +266,10 @@ const Dashboard = ({ userInfo }) => {
   const hasAnalyticsTabContent =
     orderStatusChartData || priorityChartData || timeBasedStatsData;
 
+  const isAdmin = userInfo?.roles?.some((role) =>
+    ['admin', 'superadmin'].includes(role?.toLowerCase?.())
+  );
+
   const handleTabChange = (_event, newValue) => {
     setActiveTab(newValue);
   };
@@ -375,6 +381,7 @@ const Dashboard = ({ userInfo }) => {
             <Tab label={t('recentOrders')} />
             <Tab label="Customers & Branches" />
             <Tab label="Analytics & Trends" />
+            {isAdmin && <Tab label="Users" />}
           </Tabs>
         </Box>
       </Box>
@@ -529,18 +536,17 @@ const Dashboard = ({ userInfo }) => {
             >
               <Box sx={{
                 display: 'flex',
-                flexDirection: { xs: 'column', md: 'row' },
+                flexDirection: 'column',
                 gap: { xs: 1.5, md: 2 },
-                alignItems: 'stretch',
               }}>
                 <Box sx={{
-                  flex: { md: '1 1 55%' },
                   display: 'grid',
                   gridTemplateColumns: {
                     xs: 'repeat(2, 1fr)',
                     sm: 'repeat(3, 1fr)',
                   },
                   gap: { xs: 1, sm: 1.25 },
+                  width: '100%',
                 }}>
                   {customerMetrics && (
                     <>
@@ -566,10 +572,11 @@ const Dashboard = ({ userInfo }) => {
                   )}
                 </Box>
                 {branchDistribution && branchDistribution.length > 0 && (
-                  <Box sx={{ flex: { md: '1 1 45%' } }}>
+                  <Box sx={{ width: '100%' }}>
                     <BranchDistributionTable
                       data={branchDistribution}
                       userEmail={userInfo?.email}
+                      fullWidth
                     />
                   </Box>
                 )}
@@ -578,6 +585,16 @@ const Dashboard = ({ userInfo }) => {
           ) : (
             <Alert severity="info">No customer or branch data available.</Alert>
           )
+        )}
+
+        {activeTab === DASHBOARD_TABS.USERS && isAdmin && (
+          <DashboardSection
+            userEmail={userInfo?.email}
+          >
+            <Box sx={{ minHeight: { xs: 360, md: 560 } }}>
+              <UsersPage userInfo={userInfo} />
+            </Box>
+          </DashboardSection>
         )}
 
         {activeTab === DASHBOARD_TABS.ANALYTICS && (
