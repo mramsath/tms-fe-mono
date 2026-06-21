@@ -37,6 +37,8 @@ import {
   usersPageLayoutSx,
   usersToolbarPaperSx,
   usersTableContainerSx,
+  usersTableSectionSx,
+  usersPaginationSx,
   tableHeaderCellSx,
   tableBodyCellSx,
   tableBodyRowSx,
@@ -48,8 +50,15 @@ import {
   statValueSx,
   createUserButtonSx,
 } from './usersPageStyles';
+import SortableUserTableHeader from './SortableUserTableHeader';
+import {
+  getPermissionsCount,
+  getPermissionsList,
+  sortUsers,
+  toggleSort,
+} from './usersTableUtils';
 
-const AllUsersPage = ({ userInfo, onUserCreated }) => {
+const AllUsersPage = ({ userInfo, onUserCreated, embedded = false }) => {
   const tenantColors = getTenantColors(userInfo?.email);
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [editingUser, setEditingUser] = useState(null);
@@ -69,6 +78,8 @@ const AllUsersPage = ({ userInfo, onUserCreated }) => {
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [totalItems, setTotalItems] = useState(0);
+  const [sortField, setSortField] = useState('email');
+  const [sortDirection, setSortDirection] = useState('asc');
 
   const fetchUsers = async () => {
     setLoading(true);
@@ -197,16 +208,26 @@ const AllUsersPage = ({ userInfo, onUserCreated }) => {
     );
   }, [users, searchQuery]);
 
-  // Determine if we are doing client-side pagination (flat list)
+  const sortedFilteredUsers = useMemo(
+    () => sortUsers(filteredUsers, sortField, sortDirection),
+    [filteredUsers, sortField, sortDirection]
+  );
+
   const isClientSidePagination = users.length > pageSize;
 
-  // Calculate the slice for display
   const displayUsers = isClientSidePagination
-    ? filteredUsers.slice((currentPage - 1) * pageSize, currentPage * pageSize)
-    : filteredUsers;
+    ? sortedFilteredUsers.slice((currentPage - 1) * pageSize, currentPage * pageSize)
+    : sortedFilteredUsers;
 
-  // Update effective total items
-  const effectiveTotalItems = isClientSidePagination ? filteredUsers.length : totalItems;
+  const effectiveTotalItems = isClientSidePagination
+    ? filteredUsers.length
+    : totalItems;
+
+  const handleSort = (field) => {
+    const next = toggleSort(sortField, sortDirection, field);
+    setSortField(next.sortField);
+    setSortDirection(next.sortDirection);
+  };
 
   // Helper function to get initials for avatar
   const getInitials = (user) => {
@@ -216,18 +237,6 @@ const AllUsersPage = ({ userInfo, onUserCreated }) => {
     const name = user.username || user.userName;
     if (name) return name[0].toUpperCase();
     return <PersonIcon />;
-  };
-
-  const getPermissionsCount = (user) => {
-    const perms = user?.permissions;
-    if (Array.isArray(perms)) return perms.length;
-    return 0;
-  };
-
-  const getPermissionsList = (user) => {
-    const perms = user?.permissions;
-    if (Array.isArray(perms)) return perms.filter(Boolean);
-    return [];
   };
 
   if (showCreateForm) {
@@ -296,48 +305,62 @@ const AllUsersPage = ({ userInfo, onUserCreated }) => {
         </Stack>
       </Paper>
 
-      <TableContainer component={Paper} elevation={0} sx={usersTableContainerSx}>
-        <Table stickyHeader sx={{ minWidth: { xs: 500, sm: 700 } }}>
-          <TableHead>
-            <TableRow>
-              <TableCell sx={tableHeaderCellSx}>Full Name / Username</TableCell>
-              <TableCell
-                sx={{
-                  ...tableHeaderCellSx,
-                  display: { xs: 'none', sm: 'table-cell' },
-                }}
-              >
-                Email
-              </TableCell>
-              <TableCell
-                sx={{
-                  ...tableHeaderCellSx,
-                  display: { xs: 'none', md: 'table-cell' },
-                }}
-              >
-                Tenant
-              </TableCell>
-              <TableCell
-                sx={{
-                  ...tableHeaderCellSx,
-                  display: { xs: 'none', sm: 'table-cell' },
-                }}
-              >
-                Roles
-              </TableCell>
-              <TableCell
-                sx={{
-                  ...tableHeaderCellSx,
-                  display: { xs: 'none', md: 'table-cell' },
-                }}
-              >
-                Permissions
-              </TableCell>
-              <TableCell align="right" sx={{ ...tableHeaderCellSx, width: 88 }}>
-                Actions
-              </TableCell>
-            </TableRow>
-          </TableHead>
+      <Box sx={usersTableSectionSx}>
+        <TableContainer
+          component={Paper}
+          elevation={0}
+          sx={{
+            ...usersTableContainerSx,
+            maxHeight: embedded ? '100%' : { xs: 'calc(100vh - 300px)', md: 'calc(100vh - 280px)' },
+          }}
+        >
+          <Table stickyHeader sx={{ minWidth: { xs: 500, sm: 700 } }}>
+            <TableHead>
+              <TableRow>
+                <SortableUserTableHeader
+                  label="Full Name / Username"
+                  field="user"
+                  sortField={sortField}
+                  sortDirection={sortDirection}
+                  onSort={handleSort}
+                />
+                <SortableUserTableHeader
+                  label="Email"
+                  field="email"
+                  sortField={sortField}
+                  sortDirection={sortDirection}
+                  onSort={handleSort}
+                  sx={{ display: { xs: 'none', sm: 'table-cell' } }}
+                />
+                <TableCell
+                  sx={{
+                    ...tableHeaderCellSx,
+                    display: { xs: 'none', sm: 'table-cell' },
+                  }}
+                >
+                  Roles
+                </TableCell>
+                <SortableUserTableHeader
+                  label="Permissions"
+                  field="permissions"
+                  sortField={sortField}
+                  sortDirection={sortDirection}
+                  onSort={handleSort}
+                  sx={{ display: { xs: 'none', md: 'table-cell' } }}
+                />
+                <SortableUserTableHeader
+                  label="Status"
+                  field="status"
+                  sortField={sortField}
+                  sortDirection={sortDirection}
+                  onSort={handleSort}
+                  sx={{ display: { xs: 'none', sm: 'table-cell' } }}
+                />
+                <TableCell align="right" sx={{ ...tableHeaderCellSx, width: 88 }}>
+                  Actions
+                </TableCell>
+              </TableRow>
+            </TableHead>
           <TableBody>
             {loading ? (
               <TableRow>
@@ -423,25 +446,6 @@ const AllUsersPage = ({ userInfo, onUserCreated }) => {
                   <TableCell
                     sx={{
                       ...tableBodyCellSx,
-                      display: { xs: 'none', md: 'table-cell' },
-                    }}
-                  >
-                    <Chip
-                      label={
-                        user.attributes?.tenet_id
-                          ? Array.isArray(user.attributes.tenet_id)
-                            ? user.attributes.tenet_id[0]
-                            : user.attributes.tenet_id
-                          : user.tenantId || '-'
-                      }
-                      size="small"
-                      variant="outlined"
-                      sx={neutralChipSx}
-                    />
-                  </TableCell>
-                  <TableCell
-                    sx={{
-                      ...tableBodyCellSx,
                       display: { xs: 'none', sm: 'table-cell' },
                     }}
                   >
@@ -498,6 +502,29 @@ const AllUsersPage = ({ userInfo, onUserCreated }) => {
                       />
                     </Tooltip>
                   </TableCell>
+                  <TableCell
+                    sx={{
+                      ...tableBodyCellSx,
+                      display: { xs: 'none', sm: 'table-cell' },
+                    }}
+                  >
+                    <Stack direction="row" spacing={0.75} alignItems="center">
+                      <Box
+                        sx={{
+                          width: 7,
+                          height: 7,
+                          borderRadius: '50%',
+                          bgcolor: user.enabled
+                            ? tenantColors.success || 'success.main'
+                            : tenantColors.error || 'error.main',
+                          flexShrink: 0,
+                        }}
+                      />
+                      <Typography variant="body2" sx={{ fontWeight: 500, fontSize: '0.8125rem' }}>
+                        {user.enabled ? 'Enabled' : 'Disabled'}
+                      </Typography>
+                    </Stack>
+                  </TableCell>
                   <TableCell align="right" sx={{ ...tableBodyCellSx, width: 88 }}>
                     <Stack direction="row" spacing={0.75} justifyContent="flex-end">
                       <Tooltip title="Edit User">
@@ -527,16 +554,19 @@ const AllUsersPage = ({ userInfo, onUserCreated }) => {
         </Table>
       </TableContainer>
 
-      <PaginationComponent
-        totalItems={effectiveTotalItems}
-        pageSize={pageSize}
-        currentPage={currentPage}
-        onPageChange={handlePageChange}
-        onPageSizeChange={handlePageSizeChange}
-        first={currentPage === 1}
-        last={currentPage >= Math.ceil(effectiveTotalItems / pageSize)}
-        empty={effectiveTotalItems === 0}
-      />
+        <Box sx={usersPaginationSx}>
+          <PaginationComponent
+            totalItems={effectiveTotalItems}
+            pageSize={pageSize}
+            currentPage={currentPage}
+            onPageChange={handlePageChange}
+            onPageSizeChange={handlePageSizeChange}
+            first={currentPage === 1}
+            last={currentPage >= Math.ceil(effectiveTotalItems / pageSize)}
+            empty={effectiveTotalItems === 0}
+          />
+        </Box>
+      </Box>
 
       <ConfirmationDialog
         visible={deleteConfirm.open}

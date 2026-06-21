@@ -591,8 +591,15 @@ const Dashboard = ({ userInfo }) => {
           <DashboardSection
             userEmail={userInfo?.email}
           >
-            <Box sx={{ minHeight: { xs: 360, md: 560 } }}>
-              <UsersPage userInfo={userInfo} />
+            <Box
+              sx={{
+                height: { xs: 480, md: 560 },
+                minHeight: 0,
+                display: 'flex',
+                flexDirection: 'column',
+              }}
+            >
+              <UsersPage userInfo={userInfo} embedded />
             </Box>
           </DashboardSection>
         )}

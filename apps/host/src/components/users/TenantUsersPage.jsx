@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import {
   Box,
   IconButton,
@@ -37,6 +37,8 @@ import {
   usersPageLayoutSx,
   usersToolbarPaperSx,
   usersTableContainerSx,
+  usersTableSectionSx,
+  usersPaginationSx,
   tableHeaderCellSx,
   tableBodyCellSx,
   tableBodyRowSx,
@@ -48,8 +50,15 @@ import {
   statValueSx,
   createUserButtonSx,
 } from './usersPageStyles';
+import SortableUserTableHeader from './SortableUserTableHeader';
+import {
+  getPermissionsCount,
+  getPermissionsList,
+  sortUsers,
+  toggleSort,
+} from './usersTableUtils';
 
-const TenantUsersPage = ({ userInfo, onUserCreated }) => {
+const TenantUsersPage = ({ userInfo, onUserCreated, embedded = false }) => {
   const tenantColors = getTenantColors(userInfo?.email);
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [editingUser, setEditingUser] = useState(null);
@@ -69,6 +78,8 @@ const TenantUsersPage = ({ userInfo, onUserCreated }) => {
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [totalItems, setTotalItems] = useState(0);
+  const [sortField, setSortField] = useState('email');
+  const [sortDirection, setSortDirection] = useState('asc');
 
   const fetchUsers = useCallback(async () => {
     if (!userInfo?.tenantId) {
@@ -196,9 +207,18 @@ const TenantUsersPage = ({ userInfo, onUserCreated }) => {
     );
   };
 
-  // Server-side search and pagination
-  const displayUsers = users;
+  // Server-side search and pagination with client-side column sorting
+  const displayUsers = useMemo(
+    () => sortUsers(users, sortField, sortDirection),
+    [users, sortField, sortDirection]
+  );
   const effectiveTotalItems = totalItems;
+
+  const handleSort = (field) => {
+    const next = toggleSort(sortField, sortDirection, field);
+    setSortField(next.sortField);
+    setSortDirection(next.sortDirection);
+  };
 
   // Helper function to get initials for avatar
   const getInitials = (user) => {
@@ -207,18 +227,6 @@ const TenantUsersPage = ({ userInfo, onUserCreated }) => {
     if (user.firstName) return user.firstName[0].toUpperCase();
     if (user.userName) return user.userName[0].toUpperCase();
     return <PersonIcon />;
-  };
-
-  const getPermissionsCount = (user) => {
-    const perms = user?.permissions;
-    if (Array.isArray(perms)) return perms.length;
-    return 0;
-  };
-
-  const getPermissionsList = (user) => {
-    const perms = user?.permissions;
-    if (Array.isArray(perms)) return perms.filter(Boolean);
-    return [];
   };
 
   if (showCreateForm) {
@@ -299,49 +307,61 @@ const TenantUsersPage = ({ userInfo, onUserCreated }) => {
         </Stack>
       </Paper>
 
-      <TableContainer component={Paper} elevation={0} sx={usersTableContainerSx}>
-        <Table stickyHeader sx={{ minWidth: { xs: 600, sm: 800 } }}>
-          <TableHead>
-            <TableRow>
-              <TableCell sx={tableHeaderCellSx}>User</TableCell>
-              <TableCell
-                sx={{
-                  ...tableHeaderCellSx,
-                  display: { xs: 'none', sm: 'table-cell' },
-                }}
-              >
-                Email
-              </TableCell>
-              <TableCell
-                sx={{
-                  ...tableHeaderCellSx,
-                  display: { xs: 'none', md: 'table-cell' },
-                }}
-              >
-                Tenant
-              </TableCell>
-              <TableCell
-                sx={{
-                  ...tableHeaderCellSx,
-                  display: { xs: 'none', sm: 'table-cell' },
-                }}
-              >
-                Roles
-              </TableCell>
-              <TableCell
-                sx={{
-                  ...tableHeaderCellSx,
-                  display: { xs: 'none', md: 'table-cell' },
-                }}
-              >
-                Permissions
-              </TableCell>
-              <TableCell sx={tableHeaderCellSx}>Status</TableCell>
-              <TableCell align="right" sx={{ ...tableHeaderCellSx, width: 88 }}>
-                Actions
-              </TableCell>
-            </TableRow>
-          </TableHead>
+      <Box sx={usersTableSectionSx}>
+        <TableContainer
+          component={Paper}
+          elevation={0}
+          sx={{
+            ...usersTableContainerSx,
+            maxHeight: embedded ? '100%' : { xs: 'calc(100vh - 300px)', md: 'calc(100vh - 280px)' },
+          }}
+        >
+          <Table stickyHeader sx={{ minWidth: { xs: 600, sm: 800 } }}>
+            <TableHead>
+              <TableRow>
+                <SortableUserTableHeader
+                  label="User"
+                  field="user"
+                  sortField={sortField}
+                  sortDirection={sortDirection}
+                  onSort={handleSort}
+                />
+                <SortableUserTableHeader
+                  label="Email"
+                  field="email"
+                  sortField={sortField}
+                  sortDirection={sortDirection}
+                  onSort={handleSort}
+                  sx={{ display: { xs: 'none', sm: 'table-cell' } }}
+                />
+                <TableCell
+                  sx={{
+                    ...tableHeaderCellSx,
+                    display: { xs: 'none', sm: 'table-cell' },
+                  }}
+                >
+                  Roles
+                </TableCell>
+                <SortableUserTableHeader
+                  label="Permissions"
+                  field="permissions"
+                  sortField={sortField}
+                  sortDirection={sortDirection}
+                  onSort={handleSort}
+                  sx={{ display: { xs: 'none', md: 'table-cell' } }}
+                />
+                <SortableUserTableHeader
+                  label="Status"
+                  field="status"
+                  sortField={sortField}
+                  sortDirection={sortDirection}
+                  onSort={handleSort}
+                />
+                <TableCell align="right" sx={{ ...tableHeaderCellSx, width: 88 }}>
+                  Actions
+                </TableCell>
+              </TableRow>
+            </TableHead>
           <TableBody>
             {loading ? (
               <TableRow>
@@ -362,7 +382,7 @@ const TenantUsersPage = ({ userInfo, onUserCreated }) => {
             ) : displayUsers.length === 0 ? (
               <TableRow>
                 <TableCell
-                  colSpan={7}
+                  colSpan={6}
                   align="center"
                   sx={{ py: { xs: 6, sm: 8, md: 10 } }}
                 >
@@ -447,19 +467,6 @@ const TenantUsersPage = ({ userInfo, onUserCreated }) => {
                     <Typography variant="body2" color="text.primary">
                       {user.email || '-'}
                     </Typography>
-                  </TableCell>
-                  <TableCell
-                    sx={{
-                      ...tableBodyCellSx,
-                      display: { xs: 'none', md: 'table-cell' },
-                    }}
-                  >
-                    <Chip
-                      label={user.tenantId || user.attributes?.tenet_id || '-'}
-                      size="small"
-                      variant="outlined"
-                      sx={neutralChipSx}
-                    />
                   </TableCell>
                   <TableCell
                     sx={{
@@ -568,16 +575,19 @@ const TenantUsersPage = ({ userInfo, onUserCreated }) => {
         </Table>
       </TableContainer>
 
-      <PaginationComponent
-        totalItems={effectiveTotalItems}
-        pageSize={pageSize}
-        currentPage={currentPage}
-        onPageChange={handlePageChange}
-        onPageSizeChange={handlePageSizeChange}
-        first={currentPage === 1}
-        last={currentPage >= Math.ceil(effectiveTotalItems / pageSize)}
-        empty={effectiveTotalItems === 0}
-      />
+        <Box sx={usersPaginationSx}>
+          <PaginationComponent
+            totalItems={effectiveTotalItems}
+            pageSize={pageSize}
+            currentPage={currentPage}
+            onPageChange={handlePageChange}
+            onPageSizeChange={handlePageSizeChange}
+            first={currentPage === 1}
+            last={currentPage >= Math.ceil(effectiveTotalItems / pageSize)}
+            empty={effectiveTotalItems === 0}
+          />
+        </Box>
+      </Box>
 
       <ConfirmationDialog
         visible={deleteConfirm.open}

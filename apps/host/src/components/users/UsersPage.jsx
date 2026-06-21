@@ -6,7 +6,7 @@ import ManageAccountsIcon from '@mui/icons-material/ManageAccounts';
 import GroupIcon from '@mui/icons-material/Group';
 import { getTenantColors } from '@tms/shared';
 
-const UsersPage = ({ userInfo }) => {
+const UsersPage = ({ userInfo, embedded = false }) => {
   const [activeTab, setActiveTab] = useState(0);
   const tenantColors = getTenantColors(userInfo?.email);
   const isSuperAdmin = userInfo?.roles?.some(
@@ -108,9 +108,11 @@ const UsersPage = ({ userInfo }) => {
       )}
 
       <Box sx={{ flex: 1, overflow: 'hidden', minHeight: 0 }}>
-        {activeTab === 0 && <TenantUsersPage userInfo={userInfo} />}
+        {activeTab === 0 && (
+          <TenantUsersPage userInfo={userInfo} embedded={embedded} />
+        )}
         {activeTab === 1 && isSuperAdmin && (
-          <AllUsersPage userInfo={userInfo} />
+          <AllUsersPage userInfo={userInfo} embedded={embedded} />
         )}
       </Box>
     </Box>

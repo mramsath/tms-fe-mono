@@ -28,6 +28,8 @@ import {
   usersPageLayoutSx,
   usersToolbarPaperSx,
   usersTableContainerSx,
+  usersTableSectionSx,
+  usersPaginationSx,
   tableHeaderCellSx,
   tableBodyCellSx,
   tableBodyRowSx,
@@ -241,7 +243,15 @@ const BranchManagersPage = ({ userInfo }) => {
         </Stack>
       </Paper>
 
-      <TableContainer component={Paper} elevation={0} sx={usersTableContainerSx}>
+      <Box sx={usersTableSectionSx}>
+        <TableContainer
+          component={Paper}
+          elevation={0}
+          sx={{
+            ...usersTableContainerSx,
+            maxHeight: { xs: 'calc(100vh - 300px)', md: 'calc(100vh - 280px)' },
+          }}
+        >
         <Table stickyHeader sx={{ minWidth: { xs: 750, sm: 950 } }}>
           <TableHead>
             <TableRow>
@@ -394,17 +404,18 @@ const BranchManagersPage = ({ userInfo }) => {
         </Table>
       </TableContainer>
 
-      <Box sx={{ flexShrink: 0 }}>
-        <PaginationComponent
-          totalItems={totalItems}
-          pageSize={pageSize}
-          currentPage={currentPage}
-          onPageChange={handlePageChange}
-          onPageSizeChange={handlePageSizeChange}
-          first={currentPage === 1}
-          last={currentPage >= Math.ceil(totalItems / pageSize)}
-          empty={totalItems === 0}
-        />
+        <Box sx={usersPaginationSx}>
+          <PaginationComponent
+            totalItems={totalItems}
+            pageSize={pageSize}
+            currentPage={currentPage}
+            onPageChange={handlePageChange}
+            onPageSizeChange={handlePageSizeChange}
+            first={currentPage === 1}
+            last={currentPage >= Math.ceil(totalItems / pageSize)}
+            empty={totalItems === 0}
+          />
+        </Box>
       </Box>
 
       <SnackbarComponentMUI

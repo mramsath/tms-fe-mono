@@ -31,8 +31,22 @@ export const usersTableContainerSx = {
   borderColor: 'divider',
   overflow: 'auto',
   flex: 1,
+  minHeight: 0,
   bgcolor: '#fff',
   boxShadow: '0 1px 3px rgba(0, 0, 0, 0.06)',
+};
+
+export const usersTableSectionSx = {
+  flex: 1,
+  minHeight: 0,
+  display: 'flex',
+  flexDirection: 'column',
+  gap: 0,
+};
+
+export const usersPaginationSx = {
+  flexShrink: 0,
+  pt: 1,
 };
 
 export const tableHeaderCellSx = {
@@ -47,6 +61,9 @@ export const tableHeaderCellSx = {
   py: 1.25,
   px: 2,
   whiteSpace: 'nowrap',
+  position: 'sticky',
+  top: 0,
+  zIndex: 2,
 };
 
 export const tableBodyCellSx = {
