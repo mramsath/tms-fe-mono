@@ -11,12 +11,9 @@ import {
   Chip,
   Typography,
   Avatar,
-  InputBase,
   Stack,
-  Divider,
   CircularProgress,
 } from '@mui/material';
-import SearchIcon from '@mui/icons-material/Search';
 import PersonIcon from '@mui/icons-material/Person';
 import {
   getUsersByTenantId,
@@ -24,8 +21,20 @@ import {
   PageLoader,
   getTenantColors,
   PaginationComponent,
+  GenericSearch,
 } from '@tms/shared';
 import { prettifyRole } from './roleUtils';
+import {
+  usersPageLayoutSx,
+  usersToolbarPaperSx,
+  usersTableContainerSx,
+  tableHeaderCellSx,
+  tableBodyCellSx,
+  tableBodyRowSx,
+  getRoleChipSx,
+  statLabelSx,
+  statValueSx,
+} from './usersPageStyles';
 
 const BranchManagersPage = ({ userInfo }) => {
   const tenantColors = getTenantColors(userInfo?.email);
@@ -48,7 +57,6 @@ const BranchManagersPage = ({ userInfo }) => {
 
     setLoading(true);
     try {
-      // Fetch up to 1000 users so we can filter roles client-side
       const response = await getUsersByTenantId(userInfo.tenantId, {
         page: 0,
         size: 1000,
@@ -84,7 +92,6 @@ const BranchManagersPage = ({ userInfo }) => {
     }
   }, [userInfo?.tenantId, fetchUsers]);
 
-  // Reset page when search query changes
   useEffect(() => {
     setCurrentPage(1);
   }, [searchQuery]);
@@ -103,7 +110,6 @@ const BranchManagersPage = ({ userInfo }) => {
     setSnackbar((prev) => ({ ...prev, open: false }));
   };
 
-  // Helper function to format roles
   const formatRoles = (user) => {
     const roles = user.roles || user.realmRoles || [];
     if (!Array.isArray(roles)) return [];
@@ -112,7 +118,6 @@ const BranchManagersPage = ({ userInfo }) => {
     );
   };
 
-  // Check if a user has a branch manager role
   const isBranchManager = useCallback((user) => {
     const roles = formatRoles(user);
     return roles.some((role) => {
@@ -121,12 +126,11 @@ const BranchManagersPage = ({ userInfo }) => {
     });
   }, []);
 
-  // Filter for branch managers
-  const branchManagers = useMemo(() => {
-    return allUsers.filter(isBranchManager);
-  }, [allUsers, isBranchManager]);
+  const branchManagers = useMemo(
+    () => allUsers.filter(isBranchManager),
+    [allUsers, isBranchManager]
+  );
 
-  // Client-side search implementation
   const filteredManagers = useMemo(() => {
     if (!searchQuery) return branchManagers;
     const q = searchQuery.toLowerCase().trim();
@@ -147,50 +151,39 @@ const BranchManagersPage = ({ userInfo }) => {
     });
   }, [branchManagers, searchQuery]);
 
-  // Client-side pagination implementation
   const displayManagers = useMemo(() => {
     const start = (currentPage - 1) * pageSize;
-    const end = start + pageSize;
-    return filteredManagers.slice(start, end);
+    return filteredManagers.slice(start, start + pageSize);
   }, [filteredManagers, currentPage, pageSize]);
 
   const totalItems = filteredManagers.length;
 
-const getBranches = (user) => {
-  if (user.branchName) {
-    return [user.branchName];
-  }
+  const getBranches = (user) => {
+    if (user.branchName) {
+      return [user.branchName];
+    }
 
-  const branches = user.branchList || user.assignedBranches || [];
+    const branches = user.branchList || user.assignedBranches || [];
 
-  if (Array.isArray(branches)) {
-    return branches
-      .map((branch) =>
-        typeof branch === 'string'
-          ? branch
-          : branch.name || branch.branchName || branch.branchCode
-      )
-      .filter(Boolean);
-  }
+    if (Array.isArray(branches)) {
+      return branches
+        .map((branch) =>
+          typeof branch === 'string'
+            ? branch
+            : branch.name || branch.branchName || branch.branchCode
+        )
+        .filter(Boolean);
+    }
 
-  return [];
-};
+    return [];
+  };
 
   const getInitials = (user) => {
     if (user.firstName && user.lastName)
       return `${user.firstName[0]}${user.lastName[0]}`.toUpperCase();
     if (user.firstName) return user.firstName[0].toUpperCase();
     if (user.userName) return user.userName[0].toUpperCase();
-    return <PersonIcon />;
-  };
-
-  const getRoleColor = (role) => {
-    const r = role.toLowerCase();
-    if (r === 'admin' || r === 'superadmin')
-      return { bg: '#EEF2FF', text: '#4338CA', border: '#C7D2FE' };
-    if (r === 'branch-manager' || r === 'branchmanager' || r === 'manager')
-      return { bg: '#ECFDF5', text: '#047857', border: '#A7F3D0' };
-    return { bg: '#F9FAFB', text: '#374151', border: '#E5E7EB' };
+    return <PersonIcon sx={{ fontSize: 18 }} />;
   };
 
   if (loading && !allUsers.length) {
@@ -198,76 +191,20 @@ const getBranches = (user) => {
       <PageLoader
         message="Loading branch managers..."
         color={tenantColors.primary}
-        backgroundColor={tenantColors.background}
+        backgroundColor="transparent"
       />
     );
   }
 
   return (
-    <Box
-      sx={{
-        width: '100%',
-        p: { xs: 2, sm: 2.5, md: 1 },
-        bgcolor: tenantColors.background,
-        height: '100%',
-        display: 'flex',
-        flexDirection: 'column',
-        overflow: 'hidden',
-        gap: 2,
-      }}
-    >
-      {/* Header Section */}
-      <Paper
-        elevation={0}
-        sx={{
-          borderRadius: '12px',
-          border: `1px solid ${tenantColors.borderColor}`,
-          p: 2,
-          bgcolor: tenantColors.cardBackground,
-          flexShrink: 0,
-          display: 'flex',
-          flexDirection: { xs: 'column', sm: 'row', md: 'row' },
-          alignItems: { xs: 'stretch', sm: 'center', md: 'center' },
-          gap: { xs: 1, sm: 1.25, md: 1.5 },
-        }}
-      >
-        <Box
-          sx={{
-            display: 'flex',
-            alignItems: 'center',
-            bgcolor: tenantColors.backgroundTertiary,
-            px: { xs: 1.25, sm: 1.5 },
-            py: { xs: 0.5, sm: 0.6 },
-            borderRadius: '10px',
-            width: { xs: '100%', sm: '100%', md: '360px' },
-            border: '1px solid transparent',
-            '&:focus-within': {
-              border: `1px solid ${tenantColors.primary}`,
-              bgcolor: tenantColors.cardBackground,
-              boxShadow: `0 0 0 3px ${tenantColors.shadow}`,
-            },
-          }}
-        >
-          <SearchIcon
-            sx={{
-              color: tenantColors.textMuted,
-              mr: 1,
-              fontSize: { xs: '1.1rem', sm: '1.25rem' },
-            }}
-          />
-          <InputBase
+    <Box sx={usersPageLayoutSx}>
+      <Paper elevation={0} sx={usersToolbarPaperSx}>
+        <Box sx={{ flex: { xs: '1 1 100%', md: '0 0 360px' }, minWidth: 0 }}>
+          <GenericSearch
             placeholder="Search by name, email or role..."
-            fullWidth
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            sx={{
-              fontSize: { xs: '0.75rem', sm: '0.8rem', md: '0.8rem' },
-              fontWeight: 500,
-              '& input::placeholder': {
-                color: tenantColors.textMuted,
-                opacity: 1,
-              },
-            }}
+            onSearch={setSearchQuery}
+            debounceMs={400}
           />
         </Box>
 
@@ -275,56 +212,27 @@ const getBranches = (user) => {
 
         <Stack
           direction="row"
-          spacing={{ xs: 2, sm: 3, md: 3 }}
+          spacing={2}
           sx={{
-            px: { xs: 0, sm: 0, md: 1 },
+            width: { xs: '100%', md: 'auto' },
             alignItems: 'center',
+            justifyContent: { xs: 'space-between', md: 'flex-end' },
           }}
         >
           <Box>
-            <Typography
-              variant="caption"
-              sx={{
-                color: tenantColors.textMuted,
-                fontWeight: 600,
-                display: 'block',
-                mb: -0.5,
-                fontSize: { xs: '0.6rem', sm: '0.7rem' },
-              }}
-            >
-              TOTAL MANAGERS
+            <Typography variant="caption" sx={statLabelSx}>
+              Total Managers
             </Typography>
-            <Typography
-              variant="h6"
-              sx={{
-                fontWeight: 700,
-                color: tenantColors.primary,
-                fontSize: { xs: '1.05rem', sm: '1.2rem' },
-              }}
-            >
-              {totalItems}
-            </Typography>
+            <Typography sx={statValueSx(tenantColors)}>{totalItems}</Typography>
           </Box>
-          <Divider orientation="vertical" flexItem sx={{ my: 0.75 }} />
           <Box>
-            <Typography
-              variant="caption"
-              sx={{
-                color: tenantColors.textMuted,
-                fontWeight: 600,
-                display: 'block',
-                mb: -0.5,
-                fontSize: { xs: '0.6rem', sm: '0.7rem' },
-              }}
-            >
-              ACTIVE
+            <Typography variant="caption" sx={statLabelSx}>
+              Active
             </Typography>
             <Typography
-              variant="h6"
               sx={{
-                fontWeight: 700,
-                color: tenantColors.success || '#059669',
-                fontSize: { xs: '1.05rem', sm: '1.2rem' },
+                ...statValueSx(tenantColors),
+                color: tenantColors.success || 'success.main',
               }}
             >
               {filteredManagers.filter((m) => m.enabled).length}
@@ -333,82 +241,15 @@ const getBranches = (user) => {
         </Stack>
       </Paper>
 
-      {/* Table Section */}
-      <TableContainer
-        component={Paper}
-        elevation={0}
-        sx={{
-          borderRadius: '12px',
-          border: `1px solid ${tenantColors.borderColor}`,
-          overflow: 'auto',
-          boxShadow:
-            '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
-          flex: 1,
-        }}
-      >
-        <Table stickyHeader sx={{ minWidth: { xs: 750, sm: 950, md: 'auto' } }}>
+      <TableContainer component={Paper} elevation={0} sx={usersTableContainerSx}>
+        <Table stickyHeader sx={{ minWidth: { xs: 750, sm: 950 } }}>
           <TableHead>
             <TableRow>
-              <TableCell
-                sx={{
-                  bgcolor: tenantColors.backgroundTertiary,
-                  color: tenantColors.textMuted,
-                  fontWeight: 600,
-                  py: { xs: 1, sm: 1.25, md: 1.5 },
-                  px: { xs: 1, sm: 1.5, md: 2 },
-                  fontSize: { xs: '0.7rem', sm: '0.8rem', md: '0.875rem' },
-                }}
-              >
-                BRANCH
-              </TableCell>
-              <TableCell
-                sx={{
-                  bgcolor: tenantColors.backgroundTertiary,
-                  color: tenantColors.textMuted,
-                  fontWeight: 600,
-                  py: { xs: 1, sm: 1.25, md: 1.5 },
-                  px: { xs: 1, sm: 1.5, md: 2 },
-                  fontSize: { xs: '0.7rem', sm: '0.8rem', md: '0.875rem' },
-                }}
-              >
-                BRANCH MANAGER
-              </TableCell>
-              <TableCell
-                sx={{
-                  bgcolor: tenantColors.backgroundTertiary,
-                  color: tenantColors.textMuted,
-                  fontWeight: 600,
-                  py: { xs: 1, sm: 1.25, md: 1.5 },
-                  px: { xs: 1, sm: 1.5, md: 2 },
-                  fontSize: { xs: '0.7rem', sm: '0.8rem', md: '0.875rem' },
-                }}
-              >
-                EMAIL
-              </TableCell>
-              <TableCell
-                sx={{
-                  bgcolor: tenantColors.backgroundTertiary,
-                  color: tenantColors.textMuted,
-                  fontWeight: 600,
-                  py: { xs: 1, sm: 1.25, md: 1.5 },
-                  px: { xs: 1, sm: 1.5, md: 2 },
-                  fontSize: { xs: '0.7rem', sm: '0.8rem', md: '0.875rem' },
-                }}
-              >
-                ROLES
-              </TableCell>
-              <TableCell
-                sx={{
-                  bgcolor: tenantColors.backgroundTertiary,
-                  color: tenantColors.textMuted,
-                  fontWeight: 600,
-                  py: { xs: 1, sm: 1.25, md: 1.5 },
-                  px: { xs: 1, sm: 1.5, md: 2 },
-                  fontSize: { xs: '0.7rem', sm: '0.8rem', md: '0.875rem' },
-                }}
-              >
-                STATUS
-              </TableCell>
+              <TableCell sx={tableHeaderCellSx}>Branch</TableCell>
+              <TableCell sx={tableHeaderCellSx}>Branch Manager</TableCell>
+              <TableCell sx={tableHeaderCellSx}>Email</TableCell>
+              <TableCell sx={tableHeaderCellSx}>Roles</TableCell>
+              <TableCell sx={tableHeaderCellSx}>Status</TableCell>
             </TableRow>
           </TableHead>
           <TableBody>
@@ -422,7 +263,7 @@ const getBranches = (user) => {
                   />
                   <Typography
                     variant="body2"
-                    sx={{ mt: 2, color: tenantColors.textMuted, fontWeight: 500 }}
+                    sx={{ mt: 2, color: 'text.secondary', fontWeight: 500 }}
                   >
                     Loading data...
                   </Typography>
@@ -430,11 +271,7 @@ const getBranches = (user) => {
               </TableRow>
             ) : displayManagers.length === 0 ? (
               <TableRow>
-                <TableCell
-                  colSpan={4}
-                  align="center"
-                  sx={{ py: { xs: 6, sm: 8, md: 10 } }}
-                >
+                <TableCell colSpan={5} align="center" sx={{ py: 10 }}>
                   <Box
                     sx={{
                       display: 'flex',
@@ -443,20 +280,8 @@ const getBranches = (user) => {
                       opacity: 0.5,
                     }}
                   >
-                    <PersonIcon
-                      sx={{
-                        fontSize: { xs: 48, sm: 56, md: 64 },
-                        mb: 2,
-                        color: tenantColors.textMuted,
-                      }}
-                    />
-                    <Typography
-                      variant="h6"
-                      color="text.secondary"
-                      sx={{
-                        fontSize: { xs: '0.95rem', sm: '1rem', md: '1.25rem' },
-                      }}
-                    >
+                    <PersonIcon sx={{ fontSize: 48, mb: 1.5 }} />
+                    <Typography variant="body1" color="text.secondary">
                       {searchQuery
                         ? 'No branch managers matching your search'
                         : 'No branch managers found'}
@@ -468,139 +293,95 @@ const getBranches = (user) => {
               displayManagers.map((user, index) => (
                 <TableRow
                   key={user.userId || user.id || index}
-                  sx={{
-                    '&:hover': { bgcolor: tenantColors.backgroundTertiary },
-                    transition: 'all 0.2s',
-                  }}
+                  sx={tableBodyRowSx}
                 >
-
-<TableCell
-  sx={{
-    py: { xs: 1.25, sm: 1.5, md: 2 },
-    px: { xs: 1, sm: 1.5, md: 2 },
-  }}
->
-  <Typography
-    variant="body2"
-    sx={{
-      color: '#000',
-      fontWeight: 500,
-      fontSize: {
-        xs: '0.75rem',
-        sm: '0.8rem',
-        md: '0.875rem',
-      },
-    }}
-  >
-    {getBranches(user).length > 0 ? getBranches(user).join(', ') : '-'}
-  </Typography>
-</TableCell>
-<TableCell
-  sx={{
-    py: { xs: 1.25, sm: 1.5, md: 2 },
-    px: { xs: 1, sm: 1.5, md: 2 },
-  }}
->
-  <Typography
-    variant="body2"
-    sx={{
-      color: '#000',
-      fontWeight: 500,
-      fontSize: {
-        xs: '0.75rem',
-        sm: '0.8rem',
-        md: '0.875rem',
-      },
-    }}
-  >
-    {user.firstName && user.lastName
-      ? `${user.firstName} ${user.lastName}`
-      : user.firstName || user.lastName || user.userName || user.username || '-'}
-  </Typography>
-</TableCell>
-                  <TableCell
-                    sx={{
-                      py: { xs: 1.25, sm: 1.5, md: 2 },
-                      px: { xs: 1, sm: 1.5, md: 2 },
-                    }}
-                  >
-                    <Typography
-                      variant="body2"
-                      sx={{
-                        color: '#000',
-                        fontWeight: 500,
-                        fontSize: {
-                          xs: '0.75rem',
-                          sm: '0.8rem',
-                          md: '0.875rem',
-                        },
-                      }}
-                    >
+                  <TableCell sx={tableBodyCellSx}>
+                    <Typography variant="body2" color="text.primary">
+                      {getBranches(user).length > 0
+                        ? getBranches(user).join(', ')
+                        : '-'}
+                    </Typography>
+                  </TableCell>
+                  <TableCell sx={tableBodyCellSx}>
+                    <Stack direction="row" spacing={1.5} alignItems="center">
+                      <Avatar
+                        sx={{
+                          width: 36,
+                          height: 36,
+                          bgcolor: tenantColors.primary,
+                          color: '#fff',
+                          fontSize: '0.8rem',
+                          fontWeight: 700,
+                        }}
+                      >
+                        {getInitials(user)}
+                      </Avatar>
+                      <Box sx={{ minWidth: 0 }}>
+                        <Typography
+                          variant="body2"
+                          sx={{ fontWeight: 600, fontSize: '0.875rem' }}
+                          noWrap
+                        >
+                          {user.firstName && user.lastName
+                            ? `${user.firstName} ${user.lastName}`
+                            : user.firstName ||
+                              user.lastName ||
+                              user.userName ||
+                              user.username ||
+                              '-'}
+                        </Typography>
+                        {(user.userName || user.username) && (
+                          <Typography
+                            variant="caption"
+                            color="text.secondary"
+                            noWrap
+                          >
+                            @{user.userName || user.username}
+                          </Typography>
+                        )}
+                      </Box>
+                    </Stack>
+                  </TableCell>
+                  <TableCell sx={tableBodyCellSx}>
+                    <Typography variant="body2" color="text.primary">
                       {user.email || '-'}
                     </Typography>
                   </TableCell>
-                  <TableCell
-                    sx={{
-                      py: { xs: 1.25, sm: 1.5, md: 2 },
-                      px: { xs: 1, sm: 1.5, md: 2 },
-                    }}
-                  >
-                    <Stack direction="row" spacing={0.5} flexWrap="wrap">
+                  <TableCell sx={tableBodyCellSx}>
+                    <Stack direction="row" spacing={0.5} flexWrap="wrap" useFlexGap>
                       {formatRoles(user).length > 0 ? (
-                        formatRoles(user).map((role, idx) => {
-                          const colors = getRoleColor(role);
-                          return (
-                            <Chip
-                              key={idx}
-                              label={prettifyRole(role)}
-                              size="small"
-                              sx={{
-                                height: '22px',
-                                fontSize: '0.7rem',
-                                fontWeight: 700,
-                                bgcolor: colors.bg,
-                                color: colors.text,
-                                border: `1px solid ${colors.border}`,
-                                borderRadius: '6px',
-                              }}
-                            />
-                          );
-                        })
+                        formatRoles(user).map((role, idx) => (
+                          <Chip
+                            key={idx}
+                            label={prettifyRole(role)}
+                            size="small"
+                            variant="outlined"
+                            sx={getRoleChipSx(role)}
+                          />
+                        ))
                       ) : (
-                        <Typography variant="caption" color="#000">
+                        <Typography variant="caption" color="text.secondary">
                           -
                         </Typography>
                       )}
                     </Stack>
                   </TableCell>
-                  <TableCell
-                    sx={{
-                      py: { xs: 1.25, sm: 1.5, md: 2 },
-                      px: { xs: 1, sm: 1.5, md: 2 },
-                    }}
-                  >
-                    <Stack direction="row" spacing={0.5} alignItems="center">
+                  <TableCell sx={tableBodyCellSx}>
+                    <Stack direction="row" spacing={0.75} alignItems="center">
                       <Box
                         sx={{
-                          width: 8,
-                          height: 8,
+                          width: 7,
+                          height: 7,
                           borderRadius: '50%',
                           bgcolor: user.enabled
-                            ? tenantColors.success || '#10B981'
-                            : tenantColors.error || '#EF4444',
+                            ? tenantColors.success || 'success.main'
+                            : tenantColors.error || 'error.main',
+                          flexShrink: 0,
                         }}
                       />
                       <Typography
                         variant="body2"
-                        sx={{
-                          fontWeight: 600,
-                          color: '#000',
-                          fontSize: {
-                            xs: '0.75rem',
-                            sm: '0.8rem',
-                            md: '0.875rem',
-                          },
-                        }}
+                        sx={{ fontWeight: 500, fontSize: '0.8125rem' }}
                       >
                         {user.enabled ? 'Enabled' : 'Disabled'}
                       </Typography>
@@ -613,8 +394,7 @@ const getBranches = (user) => {
         </Table>
       </TableContainer>
 
-      {/* Pagination Section */}
-      <Box sx={{ flexShrink: 0, borderTop: `1px solid ${tenantColors.borderColor}` }}>
+      <Box sx={{ flexShrink: 0 }}>
         <PaginationComponent
           totalItems={totalItems}
           pageSize={pageSize}

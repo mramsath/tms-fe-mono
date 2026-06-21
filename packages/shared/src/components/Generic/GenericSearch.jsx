@@ -3,6 +3,8 @@ import { TextField, InputAdornment, Box } from '@mui/material';
 import SearchIcon from '@mui/icons-material/Search';
 import TuneIcon from '@mui/icons-material/Tune';
 
+const SEARCH_BORDER_RADIUS = '12px';
+
 const GenericSearch = ({
   onSearch,
   placeholder = 'Search',
@@ -12,6 +14,7 @@ const GenericSearch = ({
   width = '100%',
   debounceMs = 500,
   filterSx = {},
+  borderRadius = SEARCH_BORDER_RADIUS,
 }) => {
   const [searchTerm, setSearchTerm] = useState(value);
   const debounceRef = useRef(null);
@@ -44,6 +47,10 @@ const GenericSearch = ({
     setSearchTerm(term);
   };
 
+  const inputRadius = onFilterClick
+    ? `${borderRadius} 0 0 ${borderRadius}`
+    : borderRadius;
+
   return (
     <Box
       display="flex"
@@ -66,21 +73,15 @@ const GenericSearch = ({
           style: {
             backgroundColor: '#ffffff',
             color: '#6c757d',
-            borderTopRightRadius: onFilterClick ? 0 : undefined,
-            borderBottomRightRadius: onFilterClick ? 0 : undefined,
-            // borderRight: 'none',
+            borderRadius: inputRadius,
           },
         }}
         sx={{
           width: onFilterClick ? { xs: '90%', md: '90%' } : '100%',
           '& .MuiOutlinedInput-root': {
+            borderRadius: inputRadius,
             '& fieldset': {
-              borderTopRightRadius: onFilterClick ? 0 : undefined,
-              borderBottomRightRadius: onFilterClick ? 0 : undefined,
-              // borderRight: 'none',
-            },
-            '&:hover fieldset': {
-              // borderRight: 'none',
+              borderRadius: inputRadius,
             },
             '&.Mui-focused fieldset': {
               borderRight: onFilterClick ? 'none' : undefined,
@@ -97,8 +98,8 @@ const GenericSearch = ({
             alignItems: 'center',
             justifyContent: 'center',
             backgroundColor: '#313131',
-            borderTopRightRadius: '4px',
-            borderBottomRightRadius: '4px',
+            borderTopRightRadius: borderRadius,
+            borderBottomRightRadius: borderRadius,
             padding: '0 8px',
             cursor: 'pointer',
             '&:hover': {
