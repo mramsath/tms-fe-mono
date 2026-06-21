@@ -3,11 +3,11 @@ import List from '@mui/material/List';
 import ListItem from '@mui/material/ListItem';
 import ListItemIcon from '@mui/material/ListItemIcon';
 import ListItemText from '@mui/material/ListItemText';
-import { Box, IconButton, Tooltip, useTheme } from '@mui/material';
+import { Box, IconButton, Tooltip, Typography, useTheme } from '@mui/material';
 import { getTenantColors } from '@tms/shared';
 import { resolveMenuRouteKey } from '@tms/shared';
-import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
-import ChevronRightIcon from '@mui/icons-material/ChevronRight';
+import KeyboardDoubleArrowLeftIcon from '@mui/icons-material/KeyboardDoubleArrowLeft';
+import KeyboardDoubleArrowRightIcon from '@mui/icons-material/KeyboardDoubleArrowRight';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import {
   SIDEBAR_COLLAPSED_WIDTH,
@@ -131,7 +131,7 @@ const Sidebar = ({
         left: 0,
         width: `${sidebarWidthPx}px`,
         height: 'calc(100vh - 64px)',
-        padding: collapsed ? '4px' : '8px 6px',
+        padding: collapsed ? '4px 4px 0' : '8px 6px 0',
         backgroundColor:
           tenantColors.cardsContainerBackground ||
           theme.palette.background.paper,
@@ -169,44 +169,7 @@ const Sidebar = ({
         />
       )}
 
-      {/* Collapse / expand — floats on sidebar edge, aligned with first menu row */}
-      {typeof collapsed !== 'undefined' &&
-        typeof setCollapsed === 'function' && (
-          <Tooltip
-            title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            placement="right"
-          >
-            <IconButton
-              onClick={toggleSidebar}
-              size="small"
-              aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-              sx={{
-                position: 'absolute',
-                top: 24,
-                right: -18,
-                zIndex: 3,
-                backgroundColor:
-                  tenantColors.cardBackground || theme.palette.background.paper,
-                color: tenantColors.primary || theme.palette.primary.main,
-                boxShadow: theme.shadows[2],
-                transition: 'all 0.3s ease',
-                '&:hover': {
-                  backgroundColor:
-                    tenantColors.primary || theme.palette.primary.main,
-                  color:
-                    tenantColors.cardBackground || theme.palette.background.paper,
-                  border: `1px solid ${
-                    tenantColors.primary || theme.palette.primary.main
-                  }`,
-                },
-              }}
-            >
-              {collapsed ? <ChevronRightIcon /> : <ChevronLeftIcon />}
-            </IconButton>
-          </Tooltip>
-        )}
-
-      {/* Menu Items */}
+      {/* Menu Items — scrollable; toggle lives in footer so it never blocks clicks */}
       <List
         sx={{
           flexGrow: 1,
@@ -402,6 +365,78 @@ const Sidebar = ({
           );
         })}
       </List>
+
+      {typeof collapsed !== 'undefined' &&
+        typeof setCollapsed === 'function' && (
+          <Box
+            sx={{
+              flexShrink: 0,
+              borderTop: `1px solid ${
+                tenantColors.borderColor || theme.palette.divider
+              }`,
+              py: 0.75,
+              px: collapsed ? 0.5 : 0.75,
+            }}
+          >
+            <Tooltip
+              title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              placement="right"
+            >
+              <Box
+                component="button"
+                type="button"
+                onClick={toggleSidebar}
+                aria-label={
+                  collapsed ? 'Expand sidebar' : 'Collapse sidebar'
+                }
+                sx={{
+                  all: 'unset',
+                  boxSizing: 'border-box',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: collapsed ? 'center' : 'flex-start',
+                  gap: 0.75,
+                  width: '100%',
+                  minHeight: 32,
+                  px: collapsed ? 0 : 1,
+                  borderRadius: '6px',
+                  color:
+                    tenantColors.textMuted || theme.palette.text.disabled,
+                  cursor: 'pointer',
+                  transition:
+                    'background-color 0.2s ease, color 0.2s ease',
+                  '&:hover': {
+                    backgroundColor:
+                      tenantColors.hover || theme.palette.action.hover,
+                    color:
+                      tenantColors.textSecondary ||
+                      theme.palette.text.secondary,
+                  },
+                  '&:focus-visible': {
+                    outline: `2px solid ${
+                      tenantColors.primary || theme.palette.primary.main
+                    }`,
+                    outlineOffset: 2,
+                  },
+                }}
+              >
+                {collapsed ? (
+                  <KeyboardDoubleArrowRightIcon sx={{ fontSize: 20 }} />
+                ) : (
+                  <>
+                    <KeyboardDoubleArrowLeftIcon sx={{ fontSize: 20 }} />
+                    <Typography
+                      component="span"
+                      sx={{ fontSize: '0.75rem', fontWeight: 500 }}
+                    >
+                      Collapse
+                    </Typography>
+                  </>
+                )}
+              </Box>
+            </Tooltip>
+          </Box>
+        )}
     </Box>
   );
 };

@@ -4,8 +4,8 @@ export const SIDEBAR_DEFAULT_WIDTH = 160;
 export const SIDEBAR_COLLAPSED_WIDTH = 56;
 export const SIDEBAR_MIN_WIDTH = 140;
 export const SIDEBAR_MAX_WIDTH = 320;
-/** Extra space for the collapse toggle that sits on the sidebar edge */
-export const SIDEBAR_CONTENT_GUTTER = 19;
+/** Gap between sidebar edge and main content */
+export const SIDEBAR_CONTENT_GUTTER = 0;
 
 export const readStoredSidebarWidth = () => {
   try {
