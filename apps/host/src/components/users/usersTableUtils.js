@@ -30,10 +30,34 @@ export const getUserDisplayName = (user) => {
 
 export const getUserStatusValue = (user) => (user?.enabled ? 1 : 0);
 
+export const getUserBranchDisplay = (user) => {
+  if (user?.branchName) {
+    return String(user.branchName).toLowerCase();
+  }
+
+  const branches = user?.branchList || user?.assignedBranches || [];
+  if (!Array.isArray(branches)) return '';
+
+  return branches
+    .map((branch) =>
+      typeof branch === 'string'
+        ? branch
+        : branch?.name || branch?.branchName || branch?.branchCode
+    )
+    .filter(Boolean)
+    .join(', ')
+    .toLowerCase();
+};
+
 export const compareUsers = (a, b, sortField, sortDirection) => {
   let comparison = 0;
 
   switch (sortField) {
+    case 'branch':
+      comparison =
+        getUserBranchDisplay(a).localeCompare(getUserBranchDisplay(b)) ||
+        getUserEmail(a).localeCompare(getUserEmail(b));
+      break;
     case 'user':
       comparison =
         getUserDisplayName(a).localeCompare(getUserDisplayName(b)) ||

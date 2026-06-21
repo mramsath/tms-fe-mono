@@ -1,6 +1,8 @@
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import {
   Box,
+  IconButton,
+  Tooltip,
   Table,
   TableBody,
   TableCell,
@@ -14,15 +16,20 @@ import {
   Stack,
   CircularProgress,
 } from '@mui/material';
+import EditIcon from '@mui/icons-material/Edit';
+import DeleteIcon from '@mui/icons-material/Delete';
 import PersonIcon from '@mui/icons-material/Person';
 import {
   getUsersByTenantId,
+  deleteUser,
   SnackbarComponentMUI,
   PageLoader,
+  ConfirmationDialog,
   getTenantColors,
   PaginationComponent,
   GenericSearch,
 } from '@tms/shared';
+import AdminCreateUser from './AdminCreateUser';
 import { prettifyRole } from './roleUtils';
 import {
   usersPageLayoutSx,
@@ -34,15 +41,26 @@ import {
   tableBodyCellSx,
   tableBodyRowSx,
   getRoleChipSx,
+  actionIconButtonSx,
+  deleteActionIconButtonSx,
   statLabelSx,
   statValueSx,
 } from './usersPageStyles';
+import SortableUserTableHeader from './SortableUserTableHeader';
+import { sortUsers, toggleSort } from './usersTableUtils';
 
 const BranchManagersPage = ({ userInfo }) => {
   const tenantColors = getTenantColors(userInfo?.email);
   const [allUsers, setAllUsers] = useState([]);
   const [loading, setLoading] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [showCreateForm, setShowCreateForm] = useState(false);
+  const [editingUser, setEditingUser] = useState(null);
+  const [deleteConfirm, setDeleteConfirm] = useState({
+    open: false,
+    userId: null,
+    userName: '',
+  });
   const [snackbar, setSnackbar] = useState({
     open: false,
     message: '',
@@ -50,6 +68,8 @@ const BranchManagersPage = ({ userInfo }) => {
   });
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
+  const [sortField, setSortField] = useState('user');
+  const [sortDirection, setSortDirection] = useState('asc');
 
   const fetchUsers = useCallback(async () => {
     if (!userInfo?.tenantId) {
@@ -112,6 +132,56 @@ const BranchManagersPage = ({ userInfo }) => {
     setSnackbar((prev) => ({ ...prev, open: false }));
   };
 
+  const handleShowSnackbar = (message, severity = 'success') => {
+    setSnackbar({ open: true, message, severity });
+  };
+
+  const handleUserSaved = () => {
+    setShowCreateForm(false);
+    setEditingUser(null);
+    fetchUsers();
+  };
+
+  const handleEdit = (user) => {
+    setEditingUser(user);
+    setShowCreateForm(true);
+  };
+
+  const handleDelete = (user) => {
+    setDeleteConfirm({
+      open: true,
+      userId: user.id || user.userId,
+      userName:
+        user.username ||
+        user.userName ||
+        user.email ||
+        `${user.firstName || ''} ${user.lastName || ''}`.trim() ||
+        'this user',
+    });
+  };
+
+  const confirmDelete = async () => {
+    if (!deleteConfirm.userId) return;
+
+    try {
+      await deleteUser(deleteConfirm.userId);
+      setAllUsers((prev) =>
+        prev.filter(
+          (user) => (user.id || user.userId) !== deleteConfirm.userId
+        )
+      );
+      handleShowSnackbar('Branch manager deleted successfully', 'success');
+    } catch (error) {
+      console.error('Error deleting user:', error);
+      handleShowSnackbar(
+        error?.response?.data?.message || 'Failed to delete branch manager',
+        'error'
+      );
+    } finally {
+      setDeleteConfirm({ open: false, userId: null, userName: '' });
+    }
+  };
+
   const formatRoles = (user) => {
     const roles = user.roles || user.realmRoles || [];
     if (!Array.isArray(roles)) return [];
@@ -127,38 +197,6 @@ const BranchManagersPage = ({ userInfo }) => {
       return r === 'branch-manager' || r === 'branchmanager' || r === 'manager';
     });
   }, []);
-
-  const branchManagers = useMemo(
-    () => allUsers.filter(isBranchManager),
-    [allUsers, isBranchManager]
-  );
-
-  const filteredManagers = useMemo(() => {
-    if (!searchQuery) return branchManagers;
-    const q = searchQuery.toLowerCase().trim();
-    return branchManagers.filter((user) => {
-      const firstName = user.firstName || '';
-      const lastName = user.lastName || '';
-      const name = `${firstName} ${lastName}`.toLowerCase();
-      const username = (user.userName || user.username || '').toLowerCase();
-      const email = (user.email || '').toLowerCase();
-      const roles = formatRoles(user).map((r) => String(r).toLowerCase());
-
-      return (
-        name.includes(q) ||
-        username.includes(q) ||
-        email.includes(q) ||
-        roles.some((role) => role.includes(q))
-      );
-    });
-  }, [branchManagers, searchQuery]);
-
-  const displayManagers = useMemo(() => {
-    const start = (currentPage - 1) * pageSize;
-    return filteredManagers.slice(start, start + pageSize);
-  }, [filteredManagers, currentPage, pageSize]);
-
-  const totalItems = filteredManagers.length;
 
   const getBranches = (user) => {
     if (user.branchName) {
@@ -180,6 +218,51 @@ const BranchManagersPage = ({ userInfo }) => {
     return [];
   };
 
+  const branchManagers = useMemo(
+    () => allUsers.filter(isBranchManager),
+    [allUsers, isBranchManager]
+  );
+
+  const filteredManagers = useMemo(() => {
+    if (!searchQuery) return branchManagers;
+    const q = searchQuery.toLowerCase().trim();
+    return branchManagers.filter((user) => {
+      const firstName = user.firstName || '';
+      const lastName = user.lastName || '';
+      const name = `${firstName} ${lastName}`.toLowerCase();
+      const username = (user.userName || user.username || '').toLowerCase();
+      const email = (user.email || '').toLowerCase();
+      const roles = formatRoles(user).map((r) => String(r).toLowerCase());
+      const branches = getBranches(user).join(', ').toLowerCase();
+
+      return (
+        name.includes(q) ||
+        username.includes(q) ||
+        email.includes(q) ||
+        branches.includes(q) ||
+        roles.some((role) => role.includes(q))
+      );
+    });
+  }, [branchManagers, searchQuery]);
+
+  const sortedManagers = useMemo(
+    () => sortUsers(filteredManagers, sortField, sortDirection),
+    [filteredManagers, sortField, sortDirection]
+  );
+
+  const displayManagers = useMemo(() => {
+    const start = (currentPage - 1) * pageSize;
+    return sortedManagers.slice(start, start + pageSize);
+  }, [sortedManagers, currentPage, pageSize]);
+
+  const totalItems = filteredManagers.length;
+
+  const handleSort = (field) => {
+    const next = toggleSort(sortField, sortDirection, field);
+    setSortField(next.sortField);
+    setSortDirection(next.sortDirection);
+  };
+
   const getInitials = (user) => {
     if (user.firstName && user.lastName)
       return `${user.firstName[0]}${user.lastName[0]}`.toUpperCase();
@@ -187,6 +270,20 @@ const BranchManagersPage = ({ userInfo }) => {
     if (user.userName) return user.userName[0].toUpperCase();
     return <PersonIcon sx={{ fontSize: 18 }} />;
   };
+
+  if (showCreateForm) {
+    return (
+      <AdminCreateUser
+        userInfo={userInfo}
+        initialUser={editingUser}
+        onBack={() => {
+          setShowCreateForm(false);
+          setEditingUser(null);
+        }}
+        onUserCreated={handleUserSaved}
+      />
+    );
+  }
 
   if (loading && !allUsers.length) {
     return (
@@ -252,157 +349,206 @@ const BranchManagersPage = ({ userInfo }) => {
             maxHeight: { xs: 'calc(100vh - 300px)', md: 'calc(100vh - 280px)' },
           }}
         >
-        <Table stickyHeader sx={{ minWidth: { xs: 750, sm: 950 } }}>
-          <TableHead>
-            <TableRow>
-              <TableCell sx={tableHeaderCellSx}>Branch</TableCell>
-              <TableCell sx={tableHeaderCellSx}>Branch Manager</TableCell>
-              <TableCell sx={tableHeaderCellSx}>Email</TableCell>
-              <TableCell sx={tableHeaderCellSx}>Roles</TableCell>
-              <TableCell sx={tableHeaderCellSx}>Status</TableCell>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {loading ? (
+          <Table stickyHeader sx={{ minWidth: { xs: 750, sm: 950 } }}>
+            <TableHead>
               <TableRow>
-                <TableCell colSpan={5} align="center" sx={{ py: 10 }}>
-                  <CircularProgress
-                    size={40}
-                    thickness={4}
-                    sx={{ color: tenantColors.primary }}
-                  />
-                  <Typography
-                    variant="body2"
-                    sx={{ mt: 2, color: 'text.secondary', fontWeight: 500 }}
-                  >
-                    Loading data...
-                  </Typography>
+                <SortableUserTableHeader
+                  label="Branch"
+                  field="branch"
+                  sortField={sortField}
+                  sortDirection={sortDirection}
+                  onSort={handleSort}
+                />
+                <SortableUserTableHeader
+                  label="Branch Manager"
+                  field="user"
+                  sortField={sortField}
+                  sortDirection={sortDirection}
+                  onSort={handleSort}
+                />
+                <SortableUserTableHeader
+                  label="Email"
+                  field="email"
+                  sortField={sortField}
+                  sortDirection={sortDirection}
+                  onSort={handleSort}
+                />
+                <TableCell sx={tableHeaderCellSx}>Roles</TableCell>
+                <SortableUserTableHeader
+                  label="Status"
+                  field="status"
+                  sortField={sortField}
+                  sortDirection={sortDirection}
+                  onSort={handleSort}
+                />
+                <TableCell align="right" sx={{ ...tableHeaderCellSx, width: 88 }}>
+                  Actions
                 </TableCell>
               </TableRow>
-            ) : displayManagers.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={5} align="center" sx={{ py: 10 }}>
-                  <Box
-                    sx={{
-                      display: 'flex',
-                      flexDirection: 'column',
-                      alignItems: 'center',
-                      opacity: 0.5,
-                    }}
-                  >
-                    <PersonIcon sx={{ fontSize: 48, mb: 1.5 }} />
-                    <Typography variant="body1" color="text.secondary">
-                      {searchQuery
-                        ? 'No branch managers matching your search'
-                        : 'No branch managers found'}
+            </TableHead>
+            <TableBody>
+              {loading ? (
+                <TableRow>
+                  <TableCell colSpan={6} align="center" sx={{ py: 10 }}>
+                    <CircularProgress
+                      size={40}
+                      thickness={4}
+                      sx={{ color: tenantColors.primary }}
+                    />
+                    <Typography
+                      variant="body2"
+                      sx={{ mt: 2, color: 'text.secondary', fontWeight: 500 }}
+                    >
+                      Loading data...
                     </Typography>
-                  </Box>
-                </TableCell>
-              </TableRow>
-            ) : (
-              displayManagers.map((user, index) => (
-                <TableRow
-                  key={user.userId || user.id || index}
-                  sx={tableBodyRowSx}
-                >
-                  <TableCell sx={tableBodyCellSx}>
-                    <Typography variant="body2" color="text.primary">
-                      {getBranches(user).length > 0
-                        ? getBranches(user).join(', ')
-                        : '-'}
-                    </Typography>
-                  </TableCell>
-                  <TableCell sx={tableBodyCellSx}>
-                    <Stack direction="row" spacing={1.5} alignItems="center">
-                      <Avatar
-                        sx={{
-                          width: 36,
-                          height: 36,
-                          bgcolor: tenantColors.primary,
-                          color: '#fff',
-                          fontSize: '0.8rem',
-                          fontWeight: 700,
-                        }}
-                      >
-                        {getInitials(user)}
-                      </Avatar>
-                      <Box sx={{ minWidth: 0 }}>
-                        <Typography
-                          variant="body2"
-                          sx={{ fontWeight: 600, fontSize: '0.875rem' }}
-                          noWrap
-                        >
-                          {user.firstName && user.lastName
-                            ? `${user.firstName} ${user.lastName}`
-                            : user.firstName ||
-                              user.lastName ||
-                              user.userName ||
-                              user.username ||
-                              '-'}
-                        </Typography>
-                        {(user.userName || user.username) && (
-                          <Typography
-                            variant="caption"
-                            color="text.secondary"
-                            noWrap
-                          >
-                            @{user.userName || user.username}
-                          </Typography>
-                        )}
-                      </Box>
-                    </Stack>
-                  </TableCell>
-                  <TableCell sx={tableBodyCellSx}>
-                    <Typography variant="body2" color="text.primary">
-                      {user.email || '-'}
-                    </Typography>
-                  </TableCell>
-                  <TableCell sx={tableBodyCellSx}>
-                    <Stack direction="row" spacing={0.5} flexWrap="wrap" useFlexGap>
-                      {formatRoles(user).length > 0 ? (
-                        formatRoles(user).map((role, idx) => (
-                          <Chip
-                            key={idx}
-                            label={prettifyRole(role)}
-                            size="small"
-                            variant="outlined"
-                            sx={getRoleChipSx(role)}
-                          />
-                        ))
-                      ) : (
-                        <Typography variant="caption" color="text.secondary">
-                          -
-                        </Typography>
-                      )}
-                    </Stack>
-                  </TableCell>
-                  <TableCell sx={tableBodyCellSx}>
-                    <Stack direction="row" spacing={0.75} alignItems="center">
-                      <Box
-                        sx={{
-                          width: 7,
-                          height: 7,
-                          borderRadius: '50%',
-                          bgcolor: user.enabled
-                            ? tenantColors.success || 'success.main'
-                            : tenantColors.error || 'error.main',
-                          flexShrink: 0,
-                        }}
-                      />
-                      <Typography
-                        variant="body2"
-                        sx={{ fontWeight: 500, fontSize: '0.8125rem' }}
-                      >
-                        {user.enabled ? 'Enabled' : 'Disabled'}
-                      </Typography>
-                    </Stack>
                   </TableCell>
                 </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-      </TableContainer>
+              ) : displayManagers.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={6} align="center" sx={{ py: 10 }}>
+                    <Box
+                      sx={{
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        opacity: 0.5,
+                      }}
+                    >
+                      <PersonIcon sx={{ fontSize: 48, mb: 1.5 }} />
+                      <Typography variant="body1" color="text.secondary">
+                        {searchQuery
+                          ? 'No branch managers matching your search'
+                          : 'No branch managers found'}
+                      </Typography>
+                    </Box>
+                  </TableCell>
+                </TableRow>
+              ) : (
+                displayManagers.map((user, index) => (
+                  <TableRow
+                    key={user.userId || user.id || index}
+                    sx={tableBodyRowSx}
+                  >
+                    <TableCell sx={tableBodyCellSx}>
+                      <Typography variant="body2" color="text.primary">
+                        {getBranches(user).length > 0
+                          ? getBranches(user).join(', ')
+                          : '-'}
+                      </Typography>
+                    </TableCell>
+                    <TableCell sx={tableBodyCellSx}>
+                      <Stack direction="row" spacing={1.5} alignItems="center">
+                        <Avatar
+                          sx={{
+                            width: 36,
+                            height: 36,
+                            bgcolor: tenantColors.primary,
+                            color: '#fff',
+                            fontSize: '0.8rem',
+                            fontWeight: 700,
+                          }}
+                        >
+                          {getInitials(user)}
+                        </Avatar>
+                        <Box sx={{ minWidth: 0 }}>
+                          <Typography
+                            variant="body2"
+                            sx={{ fontWeight: 600, fontSize: '0.875rem' }}
+                            noWrap
+                          >
+                            {user.firstName && user.lastName
+                              ? `${user.firstName} ${user.lastName}`
+                              : user.firstName ||
+                                user.lastName ||
+                                user.userName ||
+                                user.username ||
+                                '-'}
+                          </Typography>
+                          {(user.userName || user.username) && (
+                            <Typography
+                              variant="caption"
+                              color="text.secondary"
+                              noWrap
+                            >
+                              @{user.userName || user.username}
+                            </Typography>
+                          )}
+                        </Box>
+                      </Stack>
+                    </TableCell>
+                    <TableCell sx={tableBodyCellSx}>
+                      <Typography variant="body2" color="text.primary">
+                        {user.email || '-'}
+                      </Typography>
+                    </TableCell>
+                    <TableCell sx={tableBodyCellSx}>
+                      <Stack direction="row" spacing={0.5} flexWrap="wrap" useFlexGap>
+                        {formatRoles(user).length > 0 ? (
+                          formatRoles(user).map((role, idx) => (
+                            <Chip
+                              key={idx}
+                              label={prettifyRole(role)}
+                              size="small"
+                              variant="outlined"
+                              sx={getRoleChipSx(role)}
+                            />
+                          ))
+                        ) : (
+                          <Typography variant="caption" color="text.secondary">
+                            -
+                          </Typography>
+                        )}
+                      </Stack>
+                    </TableCell>
+                    <TableCell sx={tableBodyCellSx}>
+                      <Stack direction="row" spacing={0.75} alignItems="center">
+                        <Box
+                          sx={{
+                            width: 7,
+                            height: 7,
+                            borderRadius: '50%',
+                            bgcolor: user.enabled
+                              ? tenantColors.success || 'success.main'
+                              : tenantColors.error || 'error.main',
+                            flexShrink: 0,
+                          }}
+                        />
+                        <Typography
+                          variant="body2"
+                          sx={{ fontWeight: 500, fontSize: '0.8125rem' }}
+                        >
+                          {user.enabled ? 'Enabled' : 'Disabled'}
+                        </Typography>
+                      </Stack>
+                    </TableCell>
+                    <TableCell align="right" sx={{ ...tableBodyCellSx, width: 88 }}>
+                      <Stack direction="row" spacing={0.75} justifyContent="flex-end">
+                        <Tooltip title="Edit Branch Manager">
+                          <IconButton
+                            size="small"
+                            onClick={() => handleEdit(user)}
+                            sx={actionIconButtonSx}
+                          >
+                            <EditIcon sx={{ fontSize: 16 }} />
+                          </IconButton>
+                        </Tooltip>
+                        <Tooltip title="Delete Branch Manager">
+                          <IconButton
+                            size="small"
+                            onClick={() => handleDelete(user)}
+                            sx={deleteActionIconButtonSx}
+                          >
+                            <DeleteIcon sx={{ fontSize: 16 }} />
+                          </IconButton>
+                        </Tooltip>
+                      </Stack>
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
+        </TableContainer>
 
         <Box sx={usersPaginationSx}>
           <PaginationComponent
@@ -417,6 +563,16 @@ const BranchManagersPage = ({ userInfo }) => {
           />
         </Box>
       </Box>
+
+      <ConfirmationDialog
+        visible={deleteConfirm.open}
+        onAccept={confirmDelete}
+        onReject={() =>
+          setDeleteConfirm({ open: false, userId: null, userName: '' })
+        }
+        message={`Are you sure you want to delete branch manager "${deleteConfirm.userName}"? This action cannot be undone.`}
+        header="Delete Branch Manager"
+      />
 
       <SnackbarComponentMUI
         open={snackbar.open}
