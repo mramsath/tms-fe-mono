@@ -60,6 +60,7 @@ import {
   resolveZonesByIds,
 } from '../../services/wialonDirectApi';
 import WialonCallbackBell from './WialonCallbackBell';
+import MainContent from '../main_content/MainContent';
 
 const TAB_EXISTING = 0;
 const TAB_CREATE = 1;
@@ -445,39 +446,56 @@ const WialonTriggerCreator = () => {
   };
 
   return (
-    <Box
-      sx={{
-        height: '100vh',
-        display: 'flex',
-        flexDirection: 'column',
-        bgcolor: '#f5f7fa',
-        overflow: 'hidden',
-      }}
-    >
+    <MainContent scrollable={false}>
       <Box
         sx={{
-          px: 3,
-          py: 2,
-          bgcolor: '#1a237e',
-          color: 'white',
+          height: '100%',
+          minHeight: 0,
           display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: 2,
+          flexDirection: 'column',
+          p: { xs: 1.5, sm: 2 },
+          boxSizing: 'border-box',
+          bgcolor: '#f5f7fa',
         }}
       >
-        <Box>
-          <Typography variant="h6" fontWeight={600}>
-            Wialon Trigger Creator
-          </Typography>
-          <Typography variant="body2" sx={{ opacity: 0.85 }}>
-            Manage geofence entry & exit rules — multi-vehicle, CRUD, TMS callbacks
-          </Typography>
-        </Box>
-        <WialonCallbackBell />
-      </Box>
+        <Paper
+          elevation={0}
+          sx={{
+            flex: 1,
+            minHeight: 0,
+            display: 'flex',
+            flexDirection: 'column',
+            overflow: 'hidden',
+            borderRadius: 2,
+            border: '1px solid',
+            borderColor: 'divider',
+          }}
+        >
+          <Box
+            sx={{
+              px: { xs: 2, sm: 3 },
+              py: 2,
+              bgcolor: '#1a237e',
+              color: 'white',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 2,
+              flexShrink: 0,
+            }}
+          >
+            <Box>
+              <Typography variant="h6" fontWeight={600}>
+                Wialon Trigger Creator
+              </Typography>
+              <Typography variant="body2" sx={{ opacity: 0.85 }}>
+                Manage geofence entry & exit rules — multi-vehicle, CRUD, TMS callbacks
+              </Typography>
+            </Box>
+            <WialonCallbackBell />
+          </Box>
 
-      <Box sx={{ flex: 1, overflow: 'auto', p: 3 }}>
+          <Box sx={{ flex: 1, minHeight: 0, overflow: 'auto', p: { xs: 2, sm: 3 } }}>
         <Card sx={{ mb: 2 }}>
           <CardContent>
             <Typography variant="subtitle2" color="text.secondary" gutterBottom>
@@ -877,6 +895,8 @@ const WialonTriggerCreator = () => {
             ))
           )}
         </Paper>
+          </Box>
+        </Paper>
       </Box>
 
       <Dialog open={editOpen} onClose={() => setEditOpen(false)} maxWidth="md" fullWidth>
@@ -1035,7 +1055,7 @@ const WialonTriggerCreator = () => {
 
       {(connecting || creating) && <LoadingSpinner />}
       <SnackbarComponentMUI snackbar={snackbar} setSnackbar={setSnackbar} />
-    </Box>
+    </MainContent>
   );
 };
 
