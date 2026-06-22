@@ -823,6 +823,14 @@ const parseNumericPackageQty = (value) => {
   return Number(value) || 0;
 };
 
+/** Crate count for a package/order: adjusted qty when set, otherwise packageQty. */
+const getEffectivePackageQtyForTotal = (entity) => {
+  if (entity?.adjustedPackageQty != null) {
+    return parseNumericPackageQty(entity.adjustedPackageQty);
+  }
+  return parseNumericPackageQty(entity?.packageQty);
+};
+
 /** Parse API numeric fields that may be a number or `{ parsedValue }`. */
 export const parseNumericFieldValue = (value) => {
   if (value == null || value === '') return null;
@@ -963,24 +971,15 @@ export const getTotalCratesForTransportOrders = (transportOrders = []) => {
   return transportOrders.reduce((jobTotal, order) => {
     const packages = order?.packageDTOS;
     if (!Array.isArray(packages) || packages.length === 0) {
-      return jobTotal + parseNumericPackageQty(order?.packageQty);
+      return jobTotal + getEffectivePackageQtyForTotal(order);
     }
 
     return (
       jobTotal +
-      packages.reduce((pkgTotal, pkg) => {
-        const items = pkg?.transportItemDTOS || [];
-        if (items.length > 0) {
-          return (
-            pkgTotal +
-            items.reduce(
-              (sum, item) => sum + (Number(item.crateCount) || 0),
-              0
-            )
-          );
-        }
-        return pkgTotal + parseNumericPackageQty(pkg?.packageQty);
-      }, 0)
+      packages.reduce(
+        (pkgTotal, pkg) => pkgTotal + getEffectivePackageQtyForTotal(pkg),
+        0
+      )
     );
   }, 0);
 };
