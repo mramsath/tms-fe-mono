@@ -67,7 +67,7 @@ import JobStatusTable from './JobStatusTable';
 import JobStatusCard from './JobStatusCard';
 import JobStatusCardDetails from './JobStatusCardDetails';
 
-const TransportJobStatusPage = ({ loadView, userEmail }) => {
+const TransportJobStatusListPage = ({ userEmail }) => {
   const [transportJobs, setTransportJobs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -527,10 +527,6 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
     );
   }
 
-  if (loadView) {
-    return <LoadScreenComponent />;
-  }
-
   return (
     <Box
       sx={{
@@ -962,6 +958,14 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
       />
     </Box>
   );
+};
+
+/** Individual job load view — only fetches GET /transport-jobs/{id} via LoadScreen. */
+const TransportJobStatusPage = ({ loadView, userEmail }) => {
+  if (loadView) {
+    return <LoadScreenComponent />;
+  }
+  return <TransportJobStatusListPage userEmail={userEmail} />;
 };
 
 export default TransportJobStatusPage;

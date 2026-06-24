@@ -107,7 +107,7 @@ const theme = (tenantColors) =>
     },
   });
 
-const TransportJobStatusPage = ({ loadView, userEmail }) => {
+const TransportJobStatusListPage = ({ userEmail }) => {
   const { t } = useTranslation('transportOrder');
   const [transportJobs, setTransportJobs] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -651,10 +651,6 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
     );
   }
 
-  if (loadView) {
-    return <LoadScreenComponent />;
-  }
-
   return (
     <ThemeProvider theme={currentTheme}>
       <Box
@@ -1125,6 +1121,14 @@ const TransportJobStatusPage = ({ loadView, userEmail }) => {
       </Box>
     </ThemeProvider>
   );
+};
+
+/** Individual job load view — only fetches GET /transport-jobs/{id} via LoadScreen. */
+const TransportJobStatusPage = ({ loadView, userEmail }) => {
+  if (loadView) {
+    return <LoadScreenComponent />;
+  }
+  return <TransportJobStatusListPage userEmail={userEmail} />;
 };
 
 export default TransportJobStatusPage;
