@@ -983,12 +983,12 @@ const NewLoadScreen = () => {
                       <Typography
                         variant="body2"
                         sx={{
-                          fontWeight: 600,
+                          fontWeight: 400,
                           fontSize: '18px',
                           color: '#FFFFFF',
                         }}
                       >
-                        {job.vehicle}
+                        {job.routeName ? `${job.routeName} - ${job.vehicle}` : job.vehicle}
                       </Typography>
                     </Box>
 
