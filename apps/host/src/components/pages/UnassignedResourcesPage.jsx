@@ -17,6 +17,7 @@ import RefreshIcon from '@mui/icons-material/Refresh';
 import WarningAmberRoundedIcon from '@mui/icons-material/WarningAmberRounded';
 import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline';
 import LoginIcon from '@mui/icons-material/Login';
+import DirectionsCarIcon from '@mui/icons-material/DirectionsCar';
 import { Calendar } from 'primereact/calendar';
 import {
   GenericSearch,
@@ -25,6 +26,7 @@ import {
   getTenantColors,
 } from '@tms/shared';
 import MainContent from '../main_content/MainContent';
+import AssignVehicleToDriverModal from './AssignVehicleToDriverModal';
 import CreateDriverLoginModal from './CreateDriverLoginModal';
 import {
   formatDriverDisplayName,
@@ -215,7 +217,13 @@ const PAGE_CONFIG = {
         label: 'Assigned To',
         render: (row) => {
           const assigned = getDriverAssignedVehicle(row);
-          if (!assigned?.registration) return '';
+          if (!assigned?.registration) {
+            return (
+              <Typography variant="body2" color="text.secondary">
+                Not assigned
+              </Typography>
+            );
+          }
 
           return (
             <Typography
@@ -308,8 +316,14 @@ const UnassignedResourcesPage = ({ type = 'branches', userInfo }) => {
   const [withoutLoginDriverIds, setWithoutLoginDriverIds] = useState(new Set());
   const [loginStatusLoading, setLoginStatusLoading] = useState(false);
   const [loginModalDriver, setLoginModalDriver] = useState(null);
+  const [assignVehicleModalDriver, setAssignVehicleModalDriver] = useState(null);
 
   const isDriverAllocation = type === 'drivers';
+
+  const driverHasAssignedVehicle = useCallback(
+    (driver) => Boolean(getDriverAssignedVehicle(driver)?.registration),
+    []
+  );
 
   const loadDriverLoginStatus = useCallback(async () => {
     if (!isDriverAllocation || !userInfo?.tenantId) {
@@ -393,26 +407,49 @@ const UnassignedResourcesPage = ({ type = 'branches', userInfo }) => {
         id: 'actions',
         label: 'Actions',
         render: (row) => {
-          if (loginStatusLoading) return '—';
+          const hasVehicle = driverHasAssignedVehicle(row);
+          const hasLogin = loginStatusLoading ? null : driverHasSystemLogin(row);
+          const showCreateLogin = hasLogin === false;
+          const showAssignVehicle = !hasVehicle;
 
-          const hasLogin = driverHasSystemLogin(row);
-          if (hasLogin !== false) return '—';
+          if (loginStatusLoading && !showAssignVehicle) {
+            return '—';
+          }
+
+          if (!showCreateLogin && !showAssignVehicle) {
+            return '—';
+          }
 
           return (
-            <Button
-              size="small"
-              variant="outlined"
-              startIcon={<LoginIcon fontSize="small" />}
-              onClick={() => setLoginModalDriver(row)}
-            >
-              Create login
-            </Button>
+            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+              {showAssignVehicle && (
+                <Button
+                  size="small"
+                  variant="outlined"
+                  startIcon={<DirectionsCarIcon fontSize="small" />}
+                  onClick={() => setAssignVehicleModalDriver(row)}
+                >
+                  Assign vehicle
+                </Button>
+              )}
+              {showCreateLogin && (
+                <Button
+                  size="small"
+                  variant="outlined"
+                  startIcon={<LoginIcon fontSize="small" />}
+                  onClick={() => setLoginModalDriver(row)}
+                >
+                  Create login
+                </Button>
+              )}
+            </Box>
           );
         },
       },
     ];
   }, [
     config.columns,
+    driverHasAssignedVehicle,
     driverHasSystemLogin,
     isDriverAllocation,
     loginStatusLoading,
@@ -721,13 +758,21 @@ const UnassignedResourcesPage = ({ type = 'branches', userInfo }) => {
       </Box>
 
       {isDriverAllocation && (
-        <CreateDriverLoginModal
-          open={Boolean(loginModalDriver)}
-          driver={loginModalDriver}
-          tenantId={userInfo?.tenantId}
-          onClose={() => setLoginModalDriver(null)}
-          onSuccess={handleLoginCreated}
-        />
+        <>
+          <CreateDriverLoginModal
+            open={Boolean(loginModalDriver)}
+            driver={loginModalDriver}
+            tenantId={userInfo?.tenantId}
+            onClose={() => setLoginModalDriver(null)}
+            onSuccess={handleLoginCreated}
+          />
+          <AssignVehicleToDriverModal
+            open={Boolean(assignVehicleModalDriver)}
+            driver={assignVehicleModalDriver}
+            onClose={() => setAssignVehicleModalDriver(null)}
+            onSuccess={() => loadItems(true)}
+          />
+        </>
       )}
     </MainContent>
   );

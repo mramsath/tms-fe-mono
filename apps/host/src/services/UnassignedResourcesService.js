@@ -139,6 +139,56 @@ export const getAssignedVehiclesForDate = async (
 export const getUnassignedDrivers = async ({ page = 0, size = 20 } = {}) =>
   fetchPaginatedPage('/drivers/unassigned', { page, size });
 
+export const formatVehicleDisplayName = (vehicle = {}) => {
+  const registration =
+    vehicle.registrationPlate ||
+    vehicle.registrationNo ||
+    vehicle.plateNumber ||
+    '';
+  const name = vehicle.name || vehicle.vehicleName || '';
+
+  if (registration && name) {
+    return `${registration} · ${name}`;
+  }
+
+  return registration || name || '—';
+};
+
+export const vehicleHasAssignedDriver = (vehicle = {}) =>
+  Boolean(vehicle.driverDTO?.id || vehicle.driverId);
+
+/** Active vehicles not paired with any driver. */
+export const getUnassignedVehicles = async ({ page = 0, size = 5000 } = {}) => {
+  try {
+    return await fetchPaginatedPage('/vehicles/unassigned', { page, size });
+  } catch (error) {
+    console.warn('Falling back to filtering vehicles without drivers:', error);
+    const result = await fetchPaginatedPage('/vehicles', {
+      page,
+      size,
+      sort: 'registrationPlate,asc',
+    });
+    const content = (result.content || []).filter(
+      (vehicle) => !vehicleHasAssignedDriver(vehicle)
+    );
+
+    return {
+      ...result,
+      content,
+      totalElements: content.length,
+      numberOfElements: content.length,
+    };
+  }
+};
+
+/** Same API as the Vehicles page driver assignment modal. */
+export const assignDriverToVehicle = async (vehicleId, driverId) => {
+  const response = await adminApiClient.put(
+    `/vehicles/${vehicleId}/assign-driver/${driverId}/assign/true`
+  );
+  return response.data;
+};
+
 /** Drivers that do not have a linked Keycloak / system user account. */
 export const getDriversWithoutUserAccounts = async (
   tenantId,
