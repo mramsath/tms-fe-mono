@@ -272,7 +272,7 @@ const MainFrame = ({ token, keycloak, userInfo, userRoles }) => {
               ? 0
               : isMobile
               ? 0
-              : `${getSidebarContentOffset(sidebarCollapsed, sidebarWidth)}px`,
+              : `${getSidebarContentOffset(sidebarCollapsed, sidebarWidth) + 8}px`,
             marginTop: isTransportJobStandaloneView ? 0 : '70px',
             height: isTransportJobStandaloneView
               ? '100vh'
