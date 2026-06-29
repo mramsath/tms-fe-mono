@@ -159,6 +159,7 @@ export { ThemeProviderWrapper, useTheme } from './contexts/ThemeContext.jsx';
 export * from './utils/payloadUtils.js';
 
 export * from './services/UserService.js';
+export * from './utils/driverUserAccount.js';
 export * from './services/BusinessTypeServices.js';
 export * from './services/TenentService.js';
 export * from './services/BranchService.js';

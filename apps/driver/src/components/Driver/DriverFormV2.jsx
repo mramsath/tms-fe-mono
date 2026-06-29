@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 // import Header from "mfe_customer/Header";
-import { Box, Button, Typography, CircularProgress } from '@mui/material';
+import { Box, Button, Typography, CircularProgress, Checkbox, FormControlLabel } from '@mui/material';
 import { useFormik } from 'formik';
 import DriverPageV2 from './DriverPageV2';
 import { useTranslation } from 'react-i18next';
@@ -29,16 +29,22 @@ import {
   InputField,
   SnackbarComponentMUI,
   CountryPhoneInput,
+  createDriverSystemUser,
 } from '@tms/shared';
 import { getTenantColors } from '@tms/shared';
 
-const DriverForm = ({ getAllDriversData, selectedDriver, userEmail }) => {
+const DriverForm = ({ getAllDriversData, selectedDriver, userEmail, tenantId }) => {
   const [tabIndex, setTabIndex] = useState(0); // State for active tab
   const [showDriverPage, setShowDriverPage] = useState(false);
   const themeColors = getTenantColors(userEmail);
   const [profileImage, setProfileImage] = useState(null);
   const [previewUrl, setPreviewUrl] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false); // Loading state for form submission
+  const [needSystemLogin, setNeedSystemLogin] = useState(false);
+  const [systemUserName, setSystemUserName] = useState('');
+  const [systemPassword, setSystemPassword] = useState('');
+  const [systemConfirmPassword, setSystemConfirmPassword] = useState('');
+  const [loginFieldErrors, setLoginFieldErrors] = useState({});
   const [snackbar, setSnackbar] = useState({
     open: false,
     message: '',
@@ -46,6 +52,39 @@ const DriverForm = ({ getAllDriversData, selectedDriver, userEmail }) => {
   });
 
   const { t } = useTranslation('driver');
+
+  const validateSystemLoginFields = (values) => {
+    const errors = {};
+    if (!needSystemLogin || selectedDriver) return errors;
+
+    const email = String(values.email || '').trim();
+    if (!email) {
+      errors.email = 'Email is required to create a system login';
+    }
+
+    const userName =
+      systemUserName.trim() ||
+      (email.includes('@') ? email.split('@')[0] : email);
+    if (!userName) {
+      errors.systemUserName = 'Username is required';
+    }
+
+    if (!systemPassword) {
+      errors.systemPassword = 'Password is required';
+    } else if (systemPassword.length < 8) {
+      errors.systemPassword = 'Password must be at least 8 characters';
+    }
+
+    if (systemPassword !== systemConfirmPassword) {
+      errors.systemConfirmPassword = 'Passwords do not match';
+    }
+
+    if (!tenantId) {
+      errors.tenant = 'Tenant context is missing — cannot create system login';
+    }
+
+    return errors;
+  };
 
   const formik = useFormik({
     initialValues: {
@@ -77,7 +116,24 @@ const DriverForm = ({ getAllDriversData, selectedDriver, userEmail }) => {
     validationSchema: formValidationSchema,
     onSubmit: async (values) => {
       setIsSubmitting(true);
+      setLoginFieldErrors({});
       try {
+        const loginErrors = validateSystemLoginFields(values);
+        if (Object.keys(loginErrors).length > 0) {
+          setLoginFieldErrors(loginErrors);
+          if (loginErrors.email) {
+            setTabIndex(1);
+          } else {
+            setTabIndex(3);
+          }
+          setSnackbar({
+            open: true,
+            message: 'Please complete the system login fields',
+            severity: 'error',
+          });
+          return;
+        }
+
         const payload = {
           firstName: values.firstName,
           lastName: values.lastName,
@@ -144,28 +200,55 @@ const DriverForm = ({ getAllDriversData, selectedDriver, userEmail }) => {
               formData
             );
             if (driverImageUrl) {
-              const update_response = await updateDriver(response.id, {
+              await updateDriver(response.id, {
                 ...payload,
                 id: response.id,
                 imageUrl: driverImageUrl,
               });
-              console.log(
-                'Update response after image upload:',
-                update_response
-              ); // Add this for debugging
             }
           }
-          // Don't check if (response) - just assume success if no error is thrown
+
+          let loginCreated = false;
+          if (needSystemLogin) {
+            try {
+              await createDriverSystemUser({
+                email: values.email,
+                firstName: values.firstName,
+                lastName: values.lastName,
+                userName: systemUserName.trim(),
+                password: systemPassword,
+                tenantId,
+              });
+              loginCreated = true;
+            } catch (loginError) {
+              console.error('Driver login creation failed:', loginError);
+              getAllDriversData();
+              setSnackbar({
+                open: true,
+                message:
+                  loginError?.response?.data?.message ||
+                  'Driver was saved but system login could not be created.',
+                severity: 'warning',
+              });
+              setTimeout(() => {
+                setShowDriverPage(true);
+              }, 2000);
+              return;
+            }
+          }
+
           getAllDriversData();
           setSnackbar({
             open: true,
-            message: 'Driver added successfully!',
+            message: loginCreated
+              ? 'Driver and system login created successfully!'
+              : 'Driver added successfully!',
             severity: 'success',
           });
 
           setTimeout(() => {
             setShowDriverPage(true);
-          }, 1500); // Give time to show success message
+          }, 1500);
         }
       } catch (error) {
         console.error('Form submission error:', error); // Add this for debugging
@@ -231,7 +314,9 @@ const DriverForm = ({ getAllDriversData, selectedDriver, userEmail }) => {
   const isLastTab = tabIndex === tabs.length - 1;
 
   if (showDriverPage) {
-    return <DriverPageV2 userEmail={userEmail} />;
+    return (
+      <DriverPageV2 userEmail={userEmail} tenantId={tenantId} />
+    );
   }
 
   return (
@@ -465,8 +550,14 @@ const DriverForm = ({ getAllDriversData, selectedDriver, userEmail }) => {
               value={formik.values.email}
               onChange={formik.handleChange}
               onBlur={formik.handleBlur}
-              error={formik.touched.email && Boolean(formik.errors.email)}
-              helperText={formik.touched.email && formik.errors.email}
+              error={
+                (formik.touched.email && Boolean(formik.errors.email)) ||
+                Boolean(loginFieldErrors.email)
+              }
+              helperText={
+                loginFieldErrors.email ||
+                (formik.touched.email && formik.errors.email)
+              }
             />
             {/* <InputField
               label={t('secondaryPhoneNumber')}
@@ -638,6 +729,94 @@ const DriverForm = ({ getAllDriversData, selectedDriver, userEmail }) => {
               error={formik.touched.active && Boolean(formik.errors.active)}
               helperText={formik.touched.active && formik.errors.active}
             />
+
+            {!selectedDriver && (
+              <Box
+                sx={{
+                  gridColumn: '1 / -1',
+                  mt: 1,
+                  p: 2,
+                  borderRadius: 2,
+                  border: '1px solid',
+                  borderColor: 'divider',
+                  bgcolor: '#fafafa',
+                }}
+              >
+                <FormControlLabel
+                  control={
+                    <Checkbox
+                      checked={needSystemLogin}
+                      onChange={(event) => {
+                        setNeedSystemLogin(event.target.checked);
+                        setLoginFieldErrors({});
+                      }}
+                    />
+                  }
+                  label="Create system login for this driver"
+                />
+                <Typography variant="caption" color="text.secondary" display="block" sx={{ ml: 4, mb: needSystemLogin ? 2 : 0 }}>
+                  Creates a user account with the Driver role (read-only access to orders and products).
+                </Typography>
+
+                {needSystemLogin && (
+                  <Box
+                    display="grid"
+                    gridTemplateColumns={{
+                      xs: '1fr',
+                      sm: 'repeat(2,1fr)',
+                      md: 'repeat(3, 1fr)',
+                    }}
+                    gap={2}
+                  >
+                    <InputField
+                      label="Login username"
+                      name="systemUserName"
+                      value={systemUserName}
+                      onChange={(event) => setSystemUserName(event.target.value)}
+                      placeholder={
+                        formik.values.email
+                          ? formik.values.email.split('@')[0]
+                          : 'Defaults to email prefix'
+                      }
+                      error={Boolean(loginFieldErrors.systemUserName)}
+                      helperText={
+                        loginFieldErrors.systemUserName ||
+                        'Leave blank to use the email prefix'
+                      }
+                    />
+                    <InputField
+                      label="Login password"
+                      name="systemPassword"
+                      type="password"
+                      value={systemPassword}
+                      onChange={(event) => setSystemPassword(event.target.value)}
+                      error={Boolean(loginFieldErrors.systemPassword)}
+                      helperText={loginFieldErrors.systemPassword}
+                    />
+                    <InputField
+                      label="Confirm password"
+                      name="systemConfirmPassword"
+                      type="password"
+                      value={systemConfirmPassword}
+                      onChange={(event) =>
+                        setSystemConfirmPassword(event.target.value)
+                      }
+                      error={Boolean(loginFieldErrors.systemConfirmPassword)}
+                      helperText={loginFieldErrors.systemConfirmPassword}
+                    />
+                    {loginFieldErrors.tenant && (
+                      <Typography
+                        variant="caption"
+                        color="error"
+                        sx={{ gridColumn: '1 / -1' }}
+                      >
+                        {loginFieldErrors.tenant}
+                      </Typography>
+                    )}
+                  </Box>
+                )}
+              </Box>
+            )}
           </Box>
         )}
 

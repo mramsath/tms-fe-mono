@@ -51,6 +51,8 @@ import {
   createUserButtonSx,
 } from './usersPageStyles';
 import SortableUserTableHeader from './SortableUserTableHeader';
+import UserRoleFilterSelect from './UserRoleFilterSelect';
+import { filterUsersByRole } from './userRoleFilterUtils';
 import {
   getPermissionsCount,
   getPermissionsList,
@@ -58,7 +60,7 @@ import {
   toggleSort,
 } from './usersTableUtils';
 
-const TenantUsersPage = ({ userInfo, onUserCreated, embedded = false }) => {
+const TenantUsersPage = ({ userInfo, onUserCreated, embedded = false, initialRoleFilter = 'ALL' }) => {
   const tenantColors = getTenantColors(userInfo?.email);
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [editingUser, setEditingUser] = useState(null);
@@ -80,6 +82,7 @@ const TenantUsersPage = ({ userInfo, onUserCreated, embedded = false }) => {
   const [totalItems, setTotalItems] = useState(0);
   const [sortField, setSortField] = useState('email');
   const [sortDirection, setSortDirection] = useState('asc');
+  const [roleFilter, setRoleFilter] = useState(initialRoleFilter);
 
   const fetchUsers = useCallback(async () => {
     if (!userInfo?.tenantId) {
@@ -135,10 +138,10 @@ const TenantUsersPage = ({ userInfo, onUserCreated, embedded = false }) => {
     }
   }, [userInfo?.tenantId, fetchUsers, currentPage, pageSize, searchQuery]);
 
-  // Reset to first page when search query changes
+  // Reset to first page when search query or role filter changes
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchQuery]);
+  }, [searchQuery, roleFilter]);
 
   const handlePageChange = (event, newPage) => {
     // Handle both signatures: (page) or (event, page)
@@ -207,12 +210,18 @@ const TenantUsersPage = ({ userInfo, onUserCreated, embedded = false }) => {
     );
   };
 
-  // Server-side search and pagination with client-side column sorting
-  const displayUsers = useMemo(
-    () => sortUsers(users, sortField, sortDirection),
-    [users, sortField, sortDirection]
+  // Server-side search and pagination with client-side column sorting + role filter
+  const roleFilteredUsers = useMemo(
+    () => filterUsersByRole(users, roleFilter),
+    [users, roleFilter]
   );
-  const effectiveTotalItems = totalItems;
+
+  const displayUsers = useMemo(
+    () => sortUsers(roleFilteredUsers, sortField, sortDirection),
+    [roleFilteredUsers, sortField, sortDirection]
+  );
+  const effectiveTotalItems =
+    roleFilter === 'ALL' ? totalItems : roleFilteredUsers.length;
 
   const handleSort = (field) => {
     const next = toggleSort(sortField, sortDirection, field);
@@ -257,7 +266,7 @@ const TenantUsersPage = ({ userInfo, onUserCreated, embedded = false }) => {
   return (
     <Box sx={usersPageLayoutSx}>
       <Paper elevation={0} sx={usersToolbarPaperSx}>
-        <Box sx={{ flex: { xs: '1 1 100%', md: '0 0 360px' }, minWidth: 0 }}>
+        <Box sx={{ flex: { xs: '1 1 100%', md: '0 0 280px' }, minWidth: 0 }}>
           <GenericSearch
             placeholder="Search by name, email or username..."
             value={searchQuery}
@@ -265,6 +274,12 @@ const TenantUsersPage = ({ userInfo, onUserCreated, embedded = false }) => {
             debounceMs={400}
           />
         </Box>
+
+        <UserRoleFilterSelect
+          value={roleFilter}
+          onChange={setRoleFilter}
+          sx={{ flex: { xs: '1 1 100%', md: '0 0 auto' } }}
+        />
 
         <Box sx={{ flex: 1, display: { xs: 'none', md: 'block' } }} />
 
@@ -293,7 +308,7 @@ const TenantUsersPage = ({ userInfo, onUserCreated, embedded = false }) => {
                 color: tenantColors.success || 'success.main',
               }}
             >
-              {users.filter((u) => u.enabled).length}
+              {roleFilteredUsers.filter((u) => u.enabled).length}
             </Typography>
           </Box>
           <Button

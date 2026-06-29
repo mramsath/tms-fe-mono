@@ -565,6 +565,7 @@ const ContentRenderer = ({ activeMenuItem, token, keycloak, userInfo }) => {
               token={token}
               keycloak={keycloak}
               userEmail={userInfo.email}
+              tenantId={userInfo.tenantId}
             />
           </Suspense>
         );

@@ -51,6 +51,8 @@ import {
   createUserButtonSx,
 } from './usersPageStyles';
 import SortableUserTableHeader from './SortableUserTableHeader';
+import UserRoleFilterSelect from './UserRoleFilterSelect';
+import { filterUsersByRole } from './userRoleFilterUtils';
 import {
   getPermissionsCount,
   getPermissionsList,
@@ -58,7 +60,7 @@ import {
   toggleSort,
 } from './usersTableUtils';
 
-const AllUsersPage = ({ userInfo, onUserCreated, embedded = false }) => {
+const AllUsersPage = ({ userInfo, onUserCreated, embedded = false, initialRoleFilter = 'ALL' }) => {
   const tenantColors = getTenantColors(userInfo?.email);
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [editingUser, setEditingUser] = useState(null);
@@ -80,6 +82,7 @@ const AllUsersPage = ({ userInfo, onUserCreated, embedded = false }) => {
   const [totalItems, setTotalItems] = useState(0);
   const [sortField, setSortField] = useState('email');
   const [sortDirection, setSortDirection] = useState('asc');
+  const [roleFilter, setRoleFilter] = useState(initialRoleFilter);
 
   const fetchUsers = async () => {
     setLoading(true);
@@ -196,17 +199,20 @@ const AllUsersPage = ({ userInfo, onUserCreated, embedded = false }) => {
 
   // Client-side filtering
   const filteredUsers = useMemo(() => {
-    if (!searchQuery) return users;
-    const query = searchQuery.toLowerCase();
-    return users.filter(
-      (user) =>
-        (user.username?.toLowerCase() || '').includes(query) ||
-        (user.userName?.toLowerCase() || '').includes(query) ||
-        (user.firstName?.toLowerCase() || '').includes(query) ||
-        (user.lastName?.toLowerCase() || '').includes(query) ||
-        (user.email?.toLowerCase() || '').includes(query)
-    );
-  }, [users, searchQuery]);
+    let result = users;
+    if (searchQuery) {
+      const query = searchQuery.toLowerCase();
+      result = result.filter(
+        (user) =>
+          (user.username?.toLowerCase() || '').includes(query) ||
+          (user.userName?.toLowerCase() || '').includes(query) ||
+          (user.firstName?.toLowerCase() || '').includes(query) ||
+          (user.lastName?.toLowerCase() || '').includes(query) ||
+          (user.email?.toLowerCase() || '').includes(query)
+      );
+    }
+    return filterUsersByRole(result, roleFilter);
+  }, [users, searchQuery, roleFilter]);
 
   const sortedFilteredUsers = useMemo(
     () => sortUsers(filteredUsers, sortField, sortDirection),
@@ -266,7 +272,7 @@ const AllUsersPage = ({ userInfo, onUserCreated, embedded = false }) => {
   return (
     <Box sx={usersPageLayoutSx}>
       <Paper elevation={0} sx={usersToolbarPaperSx}>
-        <Box sx={{ flex: { xs: '1 1 100%', md: '0 0 380px' }, minWidth: 0 }}>
+        <Box sx={{ flex: { xs: '1 1 100%', md: '0 0 280px' }, minWidth: 0 }}>
           <GenericSearch
             placeholder="Search across all users..."
             value={searchQuery}
@@ -274,6 +280,12 @@ const AllUsersPage = ({ userInfo, onUserCreated, embedded = false }) => {
             debounceMs={400}
           />
         </Box>
+
+        <UserRoleFilterSelect
+          value={roleFilter}
+          onChange={setRoleFilter}
+          sx={{ flex: { xs: '1 1 100%', md: '0 0 auto' } }}
+        />
 
         <Box sx={{ flex: 1, display: { xs: 'none', md: 'block' } }} />
 

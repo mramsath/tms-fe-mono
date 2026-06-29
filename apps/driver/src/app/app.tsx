@@ -88,7 +88,10 @@ const App = () => {
                   flexDirection: 'column',
                   minHeight: 0 // Important for flex shrinking
                 }}>
-                  <DriverPageV2 userEmail={userInfo?.email} />
+                  <DriverPageV2
+                    userEmail={userInfo?.email}
+                    tenantId={userInfo?.tenantId}
+                  />
                 </Box>
               </Box>
             ) : (

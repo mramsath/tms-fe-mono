@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Box, Tabs, Tab, Typography } from '@mui/material';
 import TenantUsersPage from './TenantUsersPage';
 import AllUsersPage from './AllUsersPage';
@@ -8,6 +8,7 @@ import { getTenantColors } from '@tms/shared';
 
 const UsersPage = ({ userInfo, embedded = false }) => {
   const [activeTab, setActiveTab] = useState(0);
+  const [initialRoleFilter, setInitialRoleFilter] = useState('ALL');
   const tenantColors = getTenantColors(userInfo?.email);
   const isSuperAdmin = userInfo?.roles?.some(
     (role) => role?.toLowerCase?.() === 'superadmin'
@@ -15,6 +16,18 @@ const UsersPage = ({ userInfo, embedded = false }) => {
   const isAdmin = userInfo?.roles?.some((role) =>
     ['admin', 'superadmin'].includes(role?.toLowerCase?.())
   );
+
+  useEffect(() => {
+    try {
+      const preset = sessionStorage.getItem('tms_users_role_filter');
+      if (preset) {
+        setInitialRoleFilter(preset);
+        sessionStorage.removeItem('tms_users_role_filter');
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
 
   if (!isAdmin) {
     return (
@@ -109,10 +122,18 @@ const UsersPage = ({ userInfo, embedded = false }) => {
 
       <Box sx={{ flex: 1, overflow: 'hidden', minHeight: 0 }}>
         {activeTab === 0 && (
-          <TenantUsersPage userInfo={userInfo} embedded={embedded} />
+          <TenantUsersPage
+            userInfo={userInfo}
+            embedded={embedded}
+            initialRoleFilter={initialRoleFilter}
+          />
         )}
         {activeTab === 1 && isSuperAdmin && (
-          <AllUsersPage userInfo={userInfo} embedded={embedded} />
+          <AllUsersPage
+            userInfo={userInfo}
+            embedded={embedded}
+            initialRoleFilter={initialRoleFilter}
+          />
         )}
       </Box>
     </Box>

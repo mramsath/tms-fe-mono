@@ -8,6 +8,7 @@ export const prettifyRole = (role) => {
   const overrides = {
     superadmin: 'Super Admin',
     'branch-manager': 'Branch Manager',
+    driver: 'Driver',
   };
 
   if (overrides[lower]) return overrides[lower];

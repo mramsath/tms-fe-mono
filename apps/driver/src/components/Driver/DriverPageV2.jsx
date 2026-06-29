@@ -73,7 +73,7 @@ const PAGINATION_DEFAULTS = {
   SORT_ORDER: 'createdAt,desc',
 };
 
-const DriverPageV2 = ({ userEmail }) => {
+const DriverPageV2 = ({ userEmail, tenantId }) => {
   const { t } = useTranslation('driver');
   const themeColors = getTenantColors(userEmail);
   const tenantColors = getTenantColors(userEmail);
@@ -364,6 +364,7 @@ const DriverPageV2 = ({ userEmail }) => {
         getAllDriversData={fetchDrivers}
         selectedDriver={selectedDriver}
         userEmail={userEmail}
+        tenantId={tenantId}
       />
     );
   }

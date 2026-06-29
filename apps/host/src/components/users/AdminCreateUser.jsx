@@ -169,6 +169,7 @@ const AdminCreateUser = ({ userInfo, initialTenantId, initialUser, onBack, onUse
     const friendlyOverrides = {
       'branch-manager': 'Branch Manager',
       'mobile-user': 'Mobile User',
+      driver: 'Driver',
       'superadmin': 'Super Admin',
     };
 

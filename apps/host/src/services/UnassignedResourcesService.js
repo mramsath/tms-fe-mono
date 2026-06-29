@@ -139,6 +139,21 @@ export const getAssignedVehiclesForDate = async (
 export const getUnassignedDrivers = async ({ page = 0, size = 20 } = {}) =>
   fetchPaginatedPage('/drivers/unassigned', { page, size });
 
+/** Drivers that do not have a linked Keycloak / system user account. */
+export const getDriversWithoutUserAccounts = async (
+  tenantId,
+  { page = 0, size = 5000 } = {}
+) => {
+  if (tenantId == null) {
+    return { content: [], totalElements: 0, first: true, last: true, empty: true };
+  }
+
+  const response = await adminApiClient.get('/drivers/without-user-accounts', {
+    params: { tenantId, page, size },
+  });
+  return getPaginatedContent(response);
+};
+
 /** All active drivers (includes vehicle assignment when paired). */
 export const getAllDriversPaginated = async ({ page = 0, size = 20 } = {}) =>
   fetchPaginatedPage('/drivers', { page, size, sort: 'firstName,asc' });

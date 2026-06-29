@@ -16,6 +16,7 @@ import {
 import RefreshIcon from '@mui/icons-material/Refresh';
 import WarningAmberRoundedIcon from '@mui/icons-material/WarningAmberRounded';
 import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline';
+import LoginIcon from '@mui/icons-material/Login';
 import { Calendar } from 'primereact/calendar';
 import {
   GenericSearch,
@@ -24,11 +25,13 @@ import {
   getTenantColors,
 } from '@tms/shared';
 import MainContent from '../main_content/MainContent';
+import CreateDriverLoginModal from './CreateDriverLoginModal';
 import {
   formatDriverDisplayName,
   getAllDriversPaginated,
   getAssignedVehiclesForDate,
   getDriverAssignedVehicle,
+  getDriversWithoutUserAccounts,
   getUnassignedBranches,
   getVehicleShiftTimes,
 } from '../../services/UnassignedResourcesService';
@@ -191,7 +194,7 @@ const PAGE_CONFIG = {
   drivers: {
     title: 'Driver Allocation',
     subtitle:
-      'Active drivers and their vehicle pairings. Click Assigned To to open the vehicle in Vehicles.',
+      'Active drivers, vehicle pairings, and system login status. Create a login for drivers who cannot sign in yet.',
     emptyTitle: 'No drivers found',
     emptyMessage: 'There are no active drivers to display.',
     actionLabel: 'Open Drivers',
@@ -302,6 +305,128 @@ const UnassignedResourcesPage = ({ type = 'branches', userInfo }) => {
     last: true,
     empty: true,
   });
+  const [withoutLoginDriverIds, setWithoutLoginDriverIds] = useState(new Set());
+  const [loginStatusLoading, setLoginStatusLoading] = useState(false);
+  const [loginModalDriver, setLoginModalDriver] = useState(null);
+
+  const isDriverAllocation = type === 'drivers';
+
+  const loadDriverLoginStatus = useCallback(async () => {
+    if (!isDriverAllocation || !userInfo?.tenantId) {
+      setWithoutLoginDriverIds(new Set());
+      return;
+    }
+
+    setLoginStatusLoading(true);
+    try {
+      const result = await getDriversWithoutUserAccounts(userInfo.tenantId, {
+        page: 0,
+        size: 5000,
+      });
+      const ids = new Set(
+        (result?.content || [])
+          .map((driver) => Number(driver?.id))
+          .filter((id) => !Number.isNaN(id))
+      );
+      setWithoutLoginDriverIds(ids);
+    } catch (err) {
+      console.error('Failed to load drivers without user accounts:', err);
+      setWithoutLoginDriverIds(new Set());
+    } finally {
+      setLoginStatusLoading(false);
+    }
+  }, [isDriverAllocation, userInfo?.tenantId]);
+
+  const driverHasSystemLogin = useCallback(
+    (driver) => {
+      const driverId = Number(driver?.id);
+      if (Number.isNaN(driverId)) return null;
+      return !withoutLoginDriverIds.has(driverId);
+    },
+    [withoutLoginDriverIds]
+  );
+
+  const tableColumns = useMemo(() => {
+    if (!isDriverAllocation) return config.columns;
+
+    return [
+      ...config.columns,
+      {
+        id: 'systemLogin',
+        label: 'System Login',
+        render: (row) => {
+          if (loginStatusLoading) {
+            return (
+              <Typography variant="body2" color="text.secondary">
+                Checking…
+              </Typography>
+            );
+          }
+
+          const hasLogin = driverHasSystemLogin(row);
+          if (hasLogin == null) {
+            return '—';
+          }
+
+          return hasLogin ? (
+            <Chip
+              icon={<CheckCircleOutlineIcon />}
+              label="Available"
+              size="small"
+              color="success"
+              variant="outlined"
+              sx={{ fontWeight: 600 }}
+            />
+          ) : (
+            <Chip
+              icon={<WarningAmberRoundedIcon />}
+              label="Not available"
+              size="small"
+              color="warning"
+              variant="outlined"
+              sx={{ fontWeight: 600 }}
+            />
+          );
+        },
+      },
+      {
+        id: 'actions',
+        label: 'Actions',
+        render: (row) => {
+          if (loginStatusLoading) return '—';
+
+          const hasLogin = driverHasSystemLogin(row);
+          if (hasLogin !== false) return '—';
+
+          return (
+            <Button
+              size="small"
+              variant="outlined"
+              startIcon={<LoginIcon fontSize="small" />}
+              onClick={() => setLoginModalDriver(row)}
+            >
+              Create login
+            </Button>
+          );
+        },
+      },
+    ];
+  }, [
+    config.columns,
+    driverHasSystemLogin,
+    isDriverAllocation,
+    loginStatusLoading,
+  ]);
+
+  const handleLoginCreated = useCallback((driver) => {
+    const driverId = Number(driver?.id);
+    if (Number.isNaN(driverId)) return;
+    setWithoutLoginDriverIds((prev) => {
+      const next = new Set(prev);
+      next.delete(driverId);
+      return next;
+    });
+  }, []);
 
   const loadItems = useCallback(
     async (isRefresh = false) => {
@@ -323,6 +448,10 @@ const UnassignedResourcesPage = ({ type = 'branches', userInfo }) => {
             last: result?.last ?? true,
             empty: (result?.totalElements ?? 0) === 0,
           });
+
+          if (isDriverAllocation) {
+            await loadDriverLoginStatus();
+          }
         } else {
           const data = await config.fetch();
           setItems(Array.isArray(data) ? data : []);
@@ -348,7 +477,7 @@ const UnassignedResourcesPage = ({ type = 'branches', userInfo }) => {
         setRefreshing(false);
       }
     },
-    [config, currentPage, pageSize, selectedDate, type]
+    [config, currentPage, isDriverAllocation, loadDriverLoginStatus, pageSize, selectedDate, type]
   );
 
   useEffect(() => {
@@ -553,7 +682,7 @@ const UnassignedResourcesPage = ({ type = 'branches', userInfo }) => {
                   <TableHead>
                     <TableRow>
                       <TableCell sx={{ fontWeight: 700, width: 56 }}>#</TableCell>
-                      {config.columns.map((col) => (
+                      {tableColumns.map((col) => (
                         <TableCell key={col.id} sx={{ fontWeight: 700 }}>
                           {col.label}
                         </TableCell>
@@ -564,7 +693,7 @@ const UnassignedResourcesPage = ({ type = 'branches', userInfo }) => {
                     {filteredItems.map((row, index) => (
                       <TableRow key={config.getRowKey(row, index)} hover>
                         <TableCell>{rowOffset + index + 1}</TableCell>
-                        {config.columns.map((col) => (
+                        {tableColumns.map((col) => (
                           <TableCell key={col.id}>{col.render(row)}</TableCell>
                         ))}
                       </TableRow>
@@ -590,6 +719,16 @@ const UnassignedResourcesPage = ({ type = 'branches', userInfo }) => {
           )}
         </Paper>
       </Box>
+
+      {isDriverAllocation && (
+        <CreateDriverLoginModal
+          open={Boolean(loginModalDriver)}
+          driver={loginModalDriver}
+          tenantId={userInfo?.tenantId}
+          onClose={() => setLoginModalDriver(null)}
+          onSuccess={handleLoginCreated}
+        />
+      )}
     </MainContent>
   );
 };
