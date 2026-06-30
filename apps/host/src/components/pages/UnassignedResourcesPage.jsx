@@ -214,7 +214,7 @@ const PAGE_CONFIG = {
       },
       {
         id: 'assignedTo',
-        label: 'Assigned To',
+        label: 'Assigned Vehicle',
         render: (row) => {
           const assigned = getDriverAssignedVehicle(row);
           if (!assigned?.registration) {
