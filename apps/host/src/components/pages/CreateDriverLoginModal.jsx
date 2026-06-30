@@ -16,6 +16,12 @@ import {
 } from '@tms/shared';
 import { formatDriverDisplayName } from '../../services/UnassignedResourcesService';
 
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const USERNAME_MIN_LENGTH = 3;
+const USERNAME_MAX_LENGTH = 50;
+const NAME_MAX_LENGTH = 100;
+const PASSWORD_MIN_LENGTH = 8;
+
 const CreateDriverLoginModal = ({
   open,
   driver,
@@ -55,37 +61,57 @@ const CreateDriverLoginModal = ({
     setErrors({});
   }, [open, driver]);
 
+  const clearFieldError = (field) => {
+    setErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+  };
+
   const validate = () => {
     const next = {};
     const trimmedEmail = email.trim();
+    const trimmedFirstName = firstName.trim();
+    const trimmedLastName = lastName.trim();
+    const trimmedUserName = userName.trim();
+
+    if (!trimmedFirstName) {
+      next.firstName = 'First name is required';
+    } else if (trimmedFirstName.length > NAME_MAX_LENGTH) {
+      next.firstName = `First name must not exceed ${NAME_MAX_LENGTH} characters`;
+    }
+
+    if (!trimmedLastName) {
+      next.lastName = 'Last name is required';
+    } else if (trimmedLastName.length > NAME_MAX_LENGTH) {
+      next.lastName = `Last name must not exceed ${NAME_MAX_LENGTH} characters`;
+    }
+
     if (!trimmedEmail) {
       next.email = 'Email is required';
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+    } else if (!EMAIL_PATTERN.test(trimmedEmail)) {
       next.email = 'Invalid email format';
     }
 
-    const resolvedUserName =
-      userName.trim() ||
-      (trimmedEmail.includes('@') ? trimmedEmail.split('@')[0] : '');
-    if (!resolvedUserName) {
+    if (!trimmedUserName) {
       next.userName = 'Username is required';
-    }
-
-    if (!firstName.trim()) {
-      next.firstName = 'First name is required';
-    }
-
-    if (!lastName.trim()) {
-      next.lastName = 'Last name is required';
+    } else if (trimmedUserName.length < USERNAME_MIN_LENGTH) {
+      next.userName = `Username must be at least ${USERNAME_MIN_LENGTH} characters`;
+    } else if (trimmedUserName.length > USERNAME_MAX_LENGTH) {
+      next.userName = `Username must not exceed ${USERNAME_MAX_LENGTH} characters`;
     }
 
     if (!password) {
       next.password = 'Password is required';
-    } else if (password.length < 8) {
-      next.password = 'Password must be at least 8 characters';
+    } else if (password.length < PASSWORD_MIN_LENGTH) {
+      next.password = `Password must be at least ${PASSWORD_MIN_LENGTH} characters`;
     }
 
-    if (password !== confirmPassword) {
+    if (!confirmPassword) {
+      next.confirmPassword = 'Confirm password is required';
+    } else if (password !== confirmPassword) {
       next.confirmPassword = 'Passwords do not match';
     }
 
@@ -152,7 +178,11 @@ const CreateDriverLoginModal = ({
               label="First name"
               name="firstName"
               value={firstName}
-              onChange={(event) => setFirstName(event.target.value)}
+              required
+              onChange={(event) => {
+                setFirstName(event.target.value);
+                clearFieldError('firstName');
+              }}
               error={Boolean(errors.firstName)}
               helperText={errors.firstName}
             />
@@ -160,7 +190,11 @@ const CreateDriverLoginModal = ({
               label="Last name"
               name="lastName"
               value={lastName}
-              onChange={(event) => setLastName(event.target.value)}
+              required
+              onChange={(event) => {
+                setLastName(event.target.value);
+                clearFieldError('lastName');
+              }}
               error={Boolean(errors.lastName)}
               helperText={errors.lastName}
             />
@@ -168,7 +202,11 @@ const CreateDriverLoginModal = ({
               label="Email"
               name="email"
               value={email}
-              onChange={(event) => setEmail(event.target.value)}
+              required
+              onChange={(event) => {
+                setEmail(event.target.value);
+                clearFieldError('email');
+              }}
               error={Boolean(errors.email)}
               helperText={errors.email}
             />
@@ -176,13 +214,16 @@ const CreateDriverLoginModal = ({
               label="Username"
               name="userName"
               value={userName}
-              onChange={(event) => setUserName(event.target.value)}
-              placeholder={
-                email.includes('@') ? email.split('@')[0] : 'Login username'
-              }
+              required
+              onChange={(event) => {
+                setUserName(event.target.value);
+                clearFieldError('userName');
+              }}
+              placeholder="Login username"
               error={Boolean(errors.userName)}
               helperText={
-                errors.userName || 'Leave blank to use the email prefix'
+                errors.userName ||
+                `${USERNAME_MIN_LENGTH}-${USERNAME_MAX_LENGTH} characters`
               }
             />
             <InputField
@@ -190,16 +231,28 @@ const CreateDriverLoginModal = ({
               name="password"
               type="password"
               value={password}
-              onChange={(event) => setPassword(event.target.value)}
+              required
+              onChange={(event) => {
+                setPassword(event.target.value);
+                clearFieldError('password');
+                clearFieldError('confirmPassword');
+              }}
               error={Boolean(errors.password)}
-              helperText={errors.password}
+              helperText={
+                errors.password ||
+                `At least ${PASSWORD_MIN_LENGTH} characters`
+              }
             />
             <InputField
               label="Confirm password"
               name="confirmPassword"
               type="password"
               value={confirmPassword}
-              onChange={(event) => setConfirmPassword(event.target.value)}
+              required
+              onChange={(event) => {
+                setConfirmPassword(event.target.value);
+                clearFieldError('confirmPassword');
+              }}
               error={Boolean(errors.confirmPassword)}
               helperText={errors.confirmPassword}
             />
