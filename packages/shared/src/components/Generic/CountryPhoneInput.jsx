@@ -68,6 +68,7 @@ const CountryPhoneInput = ({
         </Typography>
       )}
       <PhoneInput
+        disabled={disabled}
         inputProps={{
           name: name,
           onBlur: onBlur,
