@@ -543,6 +543,7 @@ const DriverForm = ({ getAllDriversData, selectedDriver, userEmail, tenantId }) 
                 formik.touched.primaryPhoneNumber &&
                 formik.errors.primaryPhoneNumber
               }
+              disabled={Boolean(formik.values.primaryPhoneNumber && selectedDriver?.primaryPhoneNumber)}
             />
             <InputField
               label={t('emailAddress')}
@@ -558,6 +559,7 @@ const DriverForm = ({ getAllDriversData, selectedDriver, userEmail, tenantId }) 
                 loginFieldErrors.email ||
                 (formik.touched.email && formik.errors.email)
               }
+              disabled={Boolean(formik.values.email && selectedDriver?.email)}
             />
             {/* <InputField
               label={t('secondaryPhoneNumber')}
