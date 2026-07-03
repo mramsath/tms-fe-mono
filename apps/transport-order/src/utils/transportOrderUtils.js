@@ -824,7 +824,7 @@ const parseNumericPackageQty = (value) => {
 };
 
 /** Crate count for a package/order: adjusted qty when set, otherwise packageQty. */
-const getEffectivePackageQtyForTotal = (entity) => {
+export const getEffectivePackageQty = (entity) => {
   if (entity?.adjustedPackageQty != null) {
     return parseNumericPackageQty(entity.adjustedPackageQty);
   }
@@ -971,13 +971,13 @@ export const getTotalCratesForTransportOrders = (transportOrders = []) => {
   return transportOrders.reduce((jobTotal, order) => {
     const packages = order?.packageDTOS;
     if (!Array.isArray(packages) || packages.length === 0) {
-      return jobTotal + getEffectivePackageQtyForTotal(order);
+      return jobTotal + getEffectivePackageQty(order);
     }
 
     return (
       jobTotal +
       packages.reduce(
-        (pkgTotal, pkg) => pkgTotal + getEffectivePackageQtyForTotal(pkg),
+        (pkgTotal, pkg) => pkgTotal + getEffectivePackageQty(pkg),
         0
       )
     );

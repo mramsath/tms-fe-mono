@@ -38,7 +38,9 @@ import {
 import { getPackagesByOrderId } from '../../../services/packageService';
 import {
   groupPackageDisplayRows,
+  getEffectivePackageQty,
 } from '../../../utils/transportOrderUtils';
+import { formatAuditEventDetails } from '../../../utils/auditHistoryUtils';
 import { LoadingSpinner, useGoogleMapsEnabled } from '@tms/shared';
 import {
   ORDER_STATUSES,
@@ -363,11 +365,13 @@ const InfoScreen = ({
     orders.reduce((total, order) => {
       const packages =
         packagesByOrderId[order?.id] ?? order?.packageDTOS ?? [];
-      if (!Array.isArray(packages)) return total;
+      if (!Array.isArray(packages) || packages.length === 0) {
+        return total + getEffectivePackageQty(order);
+      }
 
       return (
         total +
-        packages.reduce((sum, pkg) => sum + (Number(pkg.packageQty) || 0), 0)
+        packages.reduce((sum, pkg) => sum + getEffectivePackageQty(pkg), 0)
       );
     }, 0);
 
@@ -1078,16 +1082,63 @@ const InfoScreen = ({
               {/* Order Items Section - Collapsible */}
               <Collapse in={expandedOrderId === `${name}-${idx}`}>
                 <Box sx={{ mt: 2 }}>
-                  <Typography
-                    variant="caption"
-                    color="#313131"
-                    fontSize={'14px'}
-                    sx={{ mb: 1, display: 'block' }}
+                  <Box
+                    sx={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      flexWrap: 'wrap',
+                      gap: 1.5,
+                      mb: 1.5,
+                    }}
                   >
-                    Orders for {name} ({orders.length} order
-                    {orders.length !== 1 ? 's' : ''}) · {totalPackages} crate
-                    {totalPackages !== 1 ? 's' : ''}
-                  </Typography>
+                    <Typography
+                      variant="caption"
+                      color="#313131"
+                      fontSize="14px"
+                      sx={{ display: 'block' }}
+                    >
+                      Orders for {name} ({orders.length} order
+                      {orders.length !== 1 ? 's' : ''})
+                    </Typography>
+                    <Box
+                      sx={{
+                        px: 1.5,
+                        py: 0.75,
+                        borderRadius: 1.5,
+                        bgcolor: '#0E4E97',
+                        color: '#fff',
+                        display: 'inline-flex',
+                        alignItems: 'baseline',
+                        gap: 0.75,
+                        boxShadow: '0 2px 8px rgba(14, 78, 151, 0.28)',
+                      }}
+                    >
+                       <Typography
+                        component="span"
+                        sx={{
+                          fontWeight: 600,
+                          fontSize: '1.25rem',
+                          lineHeight: 1,
+                        }}
+                      >
+                        {totalPackages}
+                      </Typography>
+                      <Typography
+                        variant="caption"
+                        sx={{
+                          opacity: 0.92,
+                          fontSize: '11px',
+                          fontWeight: 600,
+                          textTransform: 'uppercase',
+                          letterSpacing: '0.04em',
+                        }}
+                      >
+                        crates
+                      </Typography>
+                     
+                    </Box>
+                  </Box>
 
                   {orders.map((order, orderIdx) => {
                     return (
@@ -1526,21 +1577,7 @@ const InfoScreen = ({
                           : event.eventType || '-'}
                       </TableCell>
                       <TableCell>
-                        {event.eventType === 'QUANTITY_ADJUSTMENT' ? (
-                          <>
-                            Package #{event.packageId}: {event.originalQuantity}{' '}
-                            → {event.adjustedQuantity}
-                            {event.source ? ` (${event.source})` : ''}
-                          </>
-                        ) : event.eventType === 'STATUS_CHANGE' ? (
-                          <>
-                            {event.actionType || 'Status'}:{' '}
-                            {event.previousStatus || '-'} →{' '}
-                            {event.newStatus || '-'}
-                          </>
-                        ) : (
-                          event.notes || '-'
-                        )}
+                        {formatAuditEventDetails(event)}
                         {event.notes &&
                           event.eventType === 'QUANTITY_ADJUSTMENT' && (
                             <Typography
