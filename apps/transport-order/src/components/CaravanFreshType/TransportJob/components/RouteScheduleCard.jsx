@@ -30,13 +30,14 @@ import {
 } from '../../../../services/CaravanFreshType/RouteService';
 import RouteInfoModal from './RouteInfoModal';
 import ChangeVehicleModal from './ChangeVehicleModal';
-import { ThreeDotMenu, ConfirmationDialog } from '@tms/shared';
+import { ThreeDotMenu, ConfirmationDialog, navigateToVehicleWithFilter, navigateToDriverWithFilter } from '@tms/shared';
 import {
   buildPackageSummaryByBranchFromOrders,
   calculateTotalPackageQty,
 } from '../../../../utils/transportOrderUtils';
 import { getBranchesWithOrderCounts } from '../../../../utils/routeOrderMatching';
 import ChangeVehicleDriverModal from './ChangeVehicleDriverModal';
+import { isRouteDriverUnassigned } from './routes-section/utils/routeDriverAssignment';
 import { filterDrivers } from '../../../../services/TransportOrderService';
 
 const RouteScheduleCard = ({
@@ -659,6 +660,8 @@ const RouteScheduleCard = ({
     return nameParts[0];
   };
 
+  const driverIsUnassigned = isRouteDriverUnassigned(route);
+
   // Handler for vehicle number click - navigates to Vehicle page with filtering
   const handleVehicleClick = (event) => {
     event.preventDefault();
@@ -684,14 +687,9 @@ const RouteScheduleCard = ({
       return;
     }
 
-    // Check if we're in a host environment with global navigation
-    if (window.setActiveTab && typeof window.setActiveTab === 'function') {
-      // Store the vehicle filter for the Vehicle page
-      sessionStorage.setItem('vehicleFilter', vehicleRegistration);
+    const didNavigate = navigateToVehicleWithFilter(vehicleRegistration);
 
-      // Navigate to Vehicle page
-      window.setActiveTab('Vehicles');
-
+    if (didNavigate) {
       if (onShowSnackbar) {
         onShowSnackbar({
           open: true,
@@ -701,17 +699,18 @@ const RouteScheduleCard = ({
           severity: 'success',
         });
       }
-    } else {
-      console.warn('Navigation not available: window.setActiveTab not found');
-      if (onShowSnackbar) {
-        onShowSnackbar({
-          open: true,
-          message:
-            t('jobPlanner.navigationNotAvailable') ||
-            'Navigation not available',
-          severity: 'error',
-        });
-      }
+      return;
+    }
+
+    console.warn('Navigation not available: window.setActiveTab not found');
+    if (onShowSnackbar) {
+      onShowSnackbar({
+        open: true,
+        message:
+          t('jobPlanner.navigationNotAvailable') ||
+          'Navigation not available',
+        severity: 'error',
+      });
     }
   };
 
@@ -749,14 +748,9 @@ const RouteScheduleCard = ({
       return;
     }
 
-    // Check if we're in a host environment with global navigation
-    if (window.setActiveTab && typeof window.setActiveTab === 'function') {
-      // Store the cleaned driver filter for the Driver page (without null values)
-      sessionStorage.setItem('driverFilter', cleanDriverName);
+    const didNavigate = navigateToDriverWithFilter(cleanDriverName);
 
-      // Navigate to Driver page
-      window.setActiveTab('Drivers');
-
+    if (didNavigate) {
       if (onShowSnackbar) {
         onShowSnackbar({
           open: true,
@@ -766,17 +760,18 @@ const RouteScheduleCard = ({
           severity: 'success',
         });
       }
-    } else {
-      console.warn('Navigation not available: window.setActiveTab not found');
-      if (onShowSnackbar) {
-        onShowSnackbar({
-          open: true,
-          message:
-            t('jobPlanner.navigationNotAvailable') ||
-            'Navigation not available',
-          severity: 'error',
-        });
-      }
+      return;
+    }
+
+    console.warn('Navigation not available: window.setActiveTab not found');
+    if (onShowSnackbar) {
+      onShowSnackbar({
+        open: true,
+        message:
+          t('jobPlanner.navigationNotAvailable') ||
+          'Navigation not available',
+        severity: 'error',
+      });
     }
   };
 
@@ -1134,7 +1129,10 @@ const RouteScheduleCard = ({
             </Typography>
             <Tooltip
               title={
-                getDriver() !== 'Unassigned' && getDriver() !== 'N/A'
+                driverIsUnassigned
+                  ? t('jobPlanner.assignDriverBeforeExecute') ||
+                    'Assign a driver to this vehicle before executing the route'
+                  : getDriver() !== 'Unassigned' && getDriver() !== 'N/A'
                   ? (t('jobPlanner.clickToViewDriver') ||
                       'Click to view driver details') +
                     (getDriver() !== getFormattedDriverName()
@@ -1158,8 +1156,9 @@ const RouteScheduleCard = ({
                     : undefined
                 }
                 sx={{
-                  color:
-                    getDriver() !== 'Unassigned' && getDriver() !== 'N/A'
+                  color: driverIsUnassigned
+                    ? 'warning.main'
+                    : getDriver() !== 'Unassigned' && getDriver() !== 'N/A'
                       ? 'info.main'
                       : 'text.primary',
                   fontSize: { xs: '0.75rem', sm: '0.8rem', md: '0.85rem' },

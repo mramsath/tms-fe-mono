@@ -24,6 +24,7 @@ import {
   PageLoader,
   PaginationComponent,
   getTenantColors,
+  navigateToVehicleWithFilter,
 } from '@tms/shared';
 import MainContent from '../main_content/MainContent';
 import AssignVehicleToDriverModal from './AssignVehicleToDriverModal';
@@ -64,15 +65,7 @@ const navigateToVehiclePage = (registrationPlate) => {
   const registration = registrationPlate?.trim();
   if (!registration) return;
 
-  try {
-    sessionStorage.setItem('vehicleFilter', registration);
-  } catch {
-    // storage may be blocked
-  }
-
-  if (typeof window !== 'undefined' && window.setActiveTab) {
-    window.setActiveTab('Vehicles');
-  }
+  navigateToVehicleWithFilter(registration);
 };
 
 const PAGE_CONFIG = {

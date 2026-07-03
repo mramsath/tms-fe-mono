@@ -64,7 +64,7 @@ import {
   getStatusesWithCounts,
   convertExcelDataToJson,
 } from '../../../utils/vehicleUtils';
-import { exportToCSV, formatDataForExport, LoadingSpinner } from '@tms/shared';
+import { exportToCSV, formatDataForExport, LoadingSpinner, VEHICLE_FILTER_EVENT } from '@tms/shared';
 import { saveAs } from 'file-saver';
 import {
   generateVehicleExcelTemplate,
@@ -110,6 +110,7 @@ const VehiclePageV2 = ({ userEmail }) => {
     selectedVehicles,
     isSelectionMode,
     fetchVehicles,
+    applyNavigationFilter,
     handleSyncToggle,
     handleSearch: handleSearchHook,
     clearAllFilters: clearAllFiltersHook,
@@ -488,16 +489,34 @@ const VehiclePageV2 = ({ userEmail }) => {
     handleCancelEdit();
   };
 
-  // Check for vehicle filter from navigation on component mount
+  const applyVehicleFilterFromNavigation = useCallback(
+    (query) => {
+      const trimmed = String(query || '').trim();
+      if (!trimmed) return;
+
+      applyNavigationFilter(trimmed);
+      initialFilterAppliedRef.current = true;
+    },
+    [applyNavigationFilter]
+  );
+
+  // Apply vehicle filter when navigating from other screens (including remounts)
   useEffect(() => {
     const vehicleFilter = sessionStorage.getItem('vehicleFilter');
     if (vehicleFilter) {
-      handleSearchHook(vehicleFilter);
-      initialFilterAppliedRef.current = true;
-      // Clear the filter from session storage after using it
+      applyVehicleFilterFromNavigation(vehicleFilter);
       sessionStorage.removeItem('vehicleFilter');
     }
-  }, []);
+
+    const handleVehicleFilterEvent = (event) => {
+      applyVehicleFilterFromNavigation(event.detail?.query);
+    };
+
+    window.addEventListener(VEHICLE_FILTER_EVENT, handleVehicleFilterEvent);
+    return () => {
+      window.removeEventListener(VEHICLE_FILTER_EVENT, handleVehicleFilterEvent);
+    };
+  }, [applyVehicleFilterFromNavigation]);
 
   useEffect(() => {
     handleSyncToggleRef.current = handleSyncToggle;

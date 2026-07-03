@@ -28,6 +28,7 @@ export default function RoutesActionButtons({
   onExecuteRoutes,
   isExecutingRoutes,
   hasSelectedOverloadedRoutes,
+  hasSelectedRoutesWithUnassignedDrivers,
 
   onUpdateAllRoutes,
   isUpdatingPlan,
@@ -140,6 +141,9 @@ export default function RoutesActionButtons({
               selectedScheduleIds.size === 0
                 ? t('jobPlanner.selectRoutesToExecute') ||
                   'Select routes to execute'
+                : hasSelectedRoutesWithUnassignedDrivers?.()
+                ? t('jobPlanner.cannotExecuteUnassignedDriverRoutes') ||
+                  'Assign drivers to the selected vehicles before executing routes.'
                 : hasSelectedOverloadedRoutes()
                 ? t('jobPlanner.cannotExecuteOverloadedRoutes') ||
                   'Cannot execute routes with overloaded capacity. Please fix the overloaded routes before executing.'
@@ -151,6 +155,7 @@ export default function RoutesActionButtons({
             disableHoverListener={
               selectedScheduleIds.size > 0 &&
               !hasSelectedOverloadedRoutes() &&
+              !hasSelectedRoutesWithUnassignedDrivers?.() &&
               !isExecutingRoutes
             }
           >
@@ -162,6 +167,7 @@ export default function RoutesActionButtons({
                 disabled={
                   selectedScheduleIds.size === 0 ||
                   hasSelectedOverloadedRoutes() ||
+                  hasSelectedRoutesWithUnassignedDrivers?.() ||
                   isExecutingRoutes
                 }
                 sx={{
@@ -272,12 +278,16 @@ export default function RoutesActionButtons({
           executeRoutesDisabled={
             selectedScheduleIds.size === 0 ||
             hasSelectedOverloadedRoutes() ||
+            hasSelectedRoutesWithUnassignedDrivers?.() ||
             isExecutingRoutes
           }
           executeRoutesTooltip={
             selectedScheduleIds.size === 0
               ? t('jobPlanner.selectRoutesToExecute') ||
                 'Select routes to execute'
+              : hasSelectedRoutesWithUnassignedDrivers?.()
+              ? t('jobPlanner.cannotExecuteUnassignedDriverRoutes') ||
+                'Assign drivers to the selected vehicles before executing routes.'
               : hasSelectedOverloadedRoutes()
               ? t('jobPlanner.cannotExecuteOverloadedRoutes') ||
                 'Cannot execute routes with overloaded capacity. Please fix the overloaded routes before executing.'

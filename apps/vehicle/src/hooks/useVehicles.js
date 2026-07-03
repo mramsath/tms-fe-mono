@@ -49,7 +49,7 @@ export default function useVehicles({ onSnack } = {}) {
      CORE FETCH — SINGLE SOURCE OF TRUTH
   --------------------------------------------- */
   const fetchVehicles = useCallback(
-    async ({ page = currentPage } = {}) => {
+    async ({ page = currentPage, searchOverride, statusOverride } = {}) => {
       try {
         setLoading(true);
 
@@ -59,13 +59,12 @@ export default function useVehicles({ onSnack } = {}) {
           sort: 'id,desc',
         };
 
-        const trimmed = searchQuery.trim();
+        const trimmed = String(searchOverride ?? searchQuery).trim();
         if (trimmed) payload.allSearchValue = trimmed;
 
-        if (selectedStatus !== 'All') {
-          payload.filterFields = [
-            { key: 'duty', keyValue: selectedStatus },
-          ];
+        const activeStatus = statusOverride ?? selectedStatus;
+        if (activeStatus !== 'All') {
+          payload.filterFields = [{ key: 'duty', keyValue: activeStatus }];
         }
 
         const response = await filterVehicles(payload);
@@ -91,6 +90,23 @@ export default function useVehicles({ onSnack } = {}) {
       }
     },
     [currentPage, pageSize, searchQuery, selectedStatus, showSnack]
+  );
+
+  const applyNavigationFilter = useCallback(
+    async (query) => {
+      const trimmed = String(query || '').trim();
+      if (!trimmed) return;
+
+      setSearchQuery(trimmed);
+      setSelectedStatus('All');
+      setCurrentPage(1);
+      await fetchVehicles({
+        page: 1,
+        searchOverride: trimmed,
+        statusOverride: 'All',
+      });
+    },
+    [fetchVehicles]
   );
 
   /* --------------------------------------------
@@ -267,6 +283,7 @@ export default function useVehicles({ onSnack } = {}) {
     isSyncing,
     lastWialonSyncTime,
     fetchVehicles,
+    applyNavigationFilter,
     initialLoadComplete,
     setInitialLoadComplete,
   };

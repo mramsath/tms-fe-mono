@@ -222,7 +222,8 @@
     "clickToViewDriver": "රියදුරු විස්තර පෙන්වන්න",
     "clickToViewRoute": "මාර්ග විස්තර පෙන්වන්න",
     "timeScheduleRequired": "කරුණාකර වේලා සැලැස්මක් තෝරන්න",
-    "noRoutesAvailable": "මාර්ග නොමැති වේ"
+    "noRoutesAvailable": "මාර්ග නොමැති වේ",
+    "unassignedDriverBannerIntro": "පහත මාර්ගවල වාහනවලට රියදුරෙකු පවරා නැත. කරුණාකර ක්‍රියාත්මක කිරීමට පෙර රියදුරෙකු පවරන්න:"
   },
   "packageTypes": {
     "package": "පැකේජය",

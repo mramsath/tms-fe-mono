@@ -1,5 +1,5 @@
-import React, { useRef, useState, useCallback, useEffect } from 'react';
-import { Paper, Box, Backdrop } from '@mui/material';
+import React, { useRef, useState, useCallback, useEffect, useMemo } from 'react';
+import { Paper, Box, Backdrop, Alert } from '@mui/material';
 import {
   PaginationComponent,
   LoadingSpinner,
@@ -23,6 +23,7 @@ import {
   PreviousWeekDialog,
   BulkDeleteDialog,
   RunSchedulerDialog,
+  UnassignedDriverRoutesDialog,
 } from './routes-section/dialogs';
 
 // Import hooks
@@ -54,6 +55,9 @@ import {
   isPermanentRouteSelectable,
   hasOverloadedRoutes,
   hasSelectedOverloadedRoutes,
+  getRoutesWithUnassignedDrivers,
+  hasSelectedRoutesWithUnassignedDrivers,
+  getSelectedRoutesWithUnassignedDrivers,
 } from './routes-section/utils';
 import {
   createRouteScheduleTemplates,
@@ -206,6 +210,10 @@ const RoutesSection = ({
 
   // Loading state for executing routes
   const [isExecutingRoutes, setIsExecutingRoutes] = useState(false);
+  const [unassignedDriverDialog, setUnassignedDriverDialog] = useState({
+    open: false,
+    routes: [],
+  });
 
   // Loading state for Use Template functionality
   const [isUsingTemplate, setIsUsingTemplate] = useState(false);
@@ -323,7 +331,65 @@ const RoutesSection = ({
     );
   }, [routes, selectedScheduleIds]);
 
-  // Handle select all toggle for template creation (past dates)
+  const hasSelectedRoutesWithUnassignedDriversFn = useCallback(() => {
+    return hasSelectedRoutesWithUnassignedDrivers(
+      routes,
+      selectedScheduleIds,
+      getScheduleId
+    );
+  }, [routes, selectedScheduleIds]);
+
+  const unassignedDriverRouteWarnings = useMemo(
+    () => getRoutesWithUnassignedDrivers(visibleRoutes),
+    [visibleRoutes]
+  );
+
+  // Handle execute routes action - show confirmation dialog first
+  const handleExecuteRoutes = () => {
+    if (isExecutingRoutes) {
+      return;
+    }
+    // Allow execution for today and future dates, but not past dates
+    if (isPastDate(selectedDate)) {
+      if (onShowSnackbar) {
+        onShowSnackbar({
+          open: true,
+          message:
+            t('jobPlanner.cannotExecutePastRoutes') ||
+            'Cannot execute routes for past dates',
+          severity: 'warning',
+        });
+      }
+      return;
+    }
+
+    const selectedUnassignedRoutes = getSelectedRoutesWithUnassignedDrivers(
+      routes,
+      selectedScheduleIds,
+      getScheduleId
+    );
+
+    if (selectedUnassignedRoutes.length > 0) {
+      setUnassignedDriverDialog({
+        open: true,
+        routes: selectedUnassignedRoutes,
+      });
+
+      if (onShowSnackbar) {
+        onShowSnackbar({
+          open: true,
+          message:
+            t('jobPlanner.cannotExecuteUnassignedDriverRoutes') ||
+            'Assign drivers to the selected vehicles before executing routes.',
+          severity: 'warning',
+        });
+      }
+      return;
+    }
+
+    // Show confirmation dialog
+    setExecuteConfirmDialog({ open: true });
+  };
   const handleTemplateSelectAllToggle = () => {
     const selectableIds = getSelectableRouteScheduleIdsForTemplateFn();
 
@@ -428,29 +494,6 @@ const RoutesSection = ({
       })`
     : t('jobPlanner.executeRoutesLabel') || 'Confirm Jobs';
 
-  // Handle execute routes action - show confirmation dialog first
-  const handleExecuteRoutes = () => {
-    if (isExecutingRoutes) {
-      return;
-    }
-    // Allow execution for today and future dates, but not past dates
-    if (isPastDate(selectedDate)) {
-      if (onShowSnackbar) {
-        onShowSnackbar({
-          open: true,
-          message:
-            t('jobPlanner.cannotExecutePastRoutes') ||
-            'Cannot execute routes for past dates',
-          severity: 'warning',
-        });
-      }
-      return;
-    }
-
-    // Show confirmation dialog
-    setExecuteConfirmDialog({ open: true });
-  };
-
   // Handle confirmed execution
   const handleConfirmedExecuteRoutes = async () => {
     if (isExecutingRoutes) {
@@ -484,6 +527,30 @@ const RoutesSection = ({
         const scheduleId = getScheduleId(route);
         return selectedScheduleIdsArray.includes(scheduleId);
       });
+
+      const selectedUnassignedRoutes =
+        getSelectedRoutesWithUnassignedDrivers(
+          routes,
+          selectedScheduleIds,
+          getScheduleId
+        );
+
+      if (selectedUnassignedRoutes.length > 0) {
+        setUnassignedDriverDialog({
+          open: true,
+          routes: selectedUnassignedRoutes,
+        });
+        if (onShowSnackbar) {
+          onShowSnackbar({
+            open: true,
+            message:
+              t('jobPlanner.cannotExecuteUnassignedDriverRoutes') ||
+              'Assign drivers to the selected vehicles before executing routes.',
+            severity: 'warning',
+          });
+        }
+        return;
+      }
 
       // Build payload for processJobInBulk
       const processJobPayload = selectedRoutes.map((route) => {
@@ -1297,6 +1364,9 @@ const RoutesSection = ({
           onExecuteRoutes={handleExecuteRoutes}
           isExecutingRoutes={isExecutingRoutes}
           hasSelectedOverloadedRoutes={hasSelectedOverloadedRoutesFn}
+          hasSelectedRoutesWithUnassignedDrivers={
+            hasSelectedRoutesWithUnassignedDriversFn
+          }
           onCreateRoute={() =>
             !isPastDate(selectedDate) && setIsModalOpen(true)
           }
@@ -1310,6 +1380,19 @@ const RoutesSection = ({
           refreshing={refreshing}
           routesLoading={routesLoading}
         />
+
+        {!isPastDate(selectedDate) && unassignedDriverRouteWarnings.length > 0 && (
+          <Alert severity="warning" sx={{ mx: { xs: 0.75, sm: 1, md: 1.25 }, mb: 1 }}>
+            {t('jobPlanner.unassignedDriverBannerIntro') ||
+              'The following routes have vehicles without assigned drivers. Please assign a driver before executing:'}{' '}
+            {unassignedDriverRouteWarnings
+              .map(
+                (route) =>
+                  `${route.routeName} (${route.vehicleLabel})`
+              )
+              .join(', ')}
+          </Alert>
+        )}
 
         <Box
           sx={{
@@ -1475,6 +1558,12 @@ const RoutesSection = ({
         open={executeConfirmDialog.open}
         onClose={handleCancelExecuteConfirmation}
         onConfirm={handleConfirmedExecuteRoutes}
+      />
+
+      <UnassignedDriverRoutesDialog
+        open={unassignedDriverDialog.open}
+        onClose={() => setUnassignedDriverDialog({ open: false, routes: [] })}
+        routes={unassignedDriverDialog.routes}
       />
 
       <BulkDeleteDialog

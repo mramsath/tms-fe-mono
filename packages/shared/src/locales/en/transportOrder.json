@@ -351,6 +351,7 @@
     "previousWeekScheduleError": "Failed to load previous week schedule. Please try again.",
     "updatePlanBeforeExecute": "Update the plan before execute",
     "cannotExecuteOverloadedRoutes": "Cannot execute routes with overloaded capacity. Please fix the overloaded routes before executing.",
+    "unassignedDriverBannerIntro": "Please assign a driver before posting route",
     "executingRoutesTooltip": "Executing routes. Please wait...",
     "selectRoutesToDelete": "Select routes to delete",
     "runScheduler": "Run Scheduler",
