@@ -20,6 +20,7 @@ import {
   deleteOrdersAndJobsByDate,
   createBulkTransportOrdersERP,
   createBulkTransportOrdersERPV2,
+  updateTransportOrderStatus,
 } from '../../../services/TransportOrderService';
 import {
   beginErpUpload,
@@ -63,6 +64,10 @@ import {
   StatusIndicators,
   LoadingSpinner,
   LoadingButton,
+  useSetupParameter,
+  SETUP_PARAM_KEYS,
+  ORDER_FILTER_EVENT,
+  ORDER_FILTER_STORAGE_KEY,
 } from '@tms/shared';
 // Icons moved to DateNavigation component
 import OrderExcelModal from './OrderExcelModal';
@@ -105,6 +110,7 @@ import { getTenantColors } from '@tms/shared';
 import OrderExcelErpModal from './OrderExcelErpModal';
 import OrderExcelErpTable from './OrderExcelErpTable';
 import PackingPlanningScreen from './PackingPlanningScreen';
+import UpdateOrderStatusDialog from './UpdateOrderStatusDialog';
 import { formatDateForAPI } from '../../../utils/dateUtils';
 
 const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
@@ -170,6 +176,16 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
   };
 
   const [searchQuery, setSearchQuery] = useState('');
+  const [manualStatusUpdateEnabled] = useSetupParameter(
+    SETUP_PARAM_KEYS.MANUAL_ORDER_STATUS_UPDATE_ENABLED,
+    false
+  );
+  const [statusUpdateDialog, setStatusUpdateDialog] = useState({
+    open: false,
+    order: null,
+    nextStatus: null,
+  });
+  const [statusUpdateSubmitting, setStatusUpdateSubmitting] = useState(false);
   const [snackbar, setSnackbar] = useState({
     open: false,
     message: '',
@@ -3702,6 +3718,13 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
     setRouteAssignmentValidationError('');
   };
 
+  const clearDashboardOrderFilter = useCallback(() => {
+    setDashboardOrderFilter(null);
+    setUseServerOrderPagination(false);
+    setSelectedStatus('All');
+    setCurrentPage(PAGINATION_DEFAULTS.DEFAULT_PAGE);
+  }, []);
+
   const handleSearch = (query) => {
     if (dashboardOrderFilter) {
       clearDashboardOrderFilter();
@@ -3709,12 +3732,59 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
     setSearchQuery(query);
   };
 
-  const clearDashboardOrderFilter = useCallback(() => {
-    setDashboardOrderFilter(null);
-    setUseServerOrderPagination(false);
-    setSelectedStatus('All');
-    setCurrentPage(PAGINATION_DEFAULTS.DEFAULT_PAGE);
-  }, []);
+  const applyOrderFilterFromNavigation = useCallback(
+    (query) => {
+      const trimmed = String(query || '').trim();
+      if (!trimmed) return;
+
+      if (dashboardOrderFilter) {
+        clearDashboardOrderFilter();
+      }
+      setSelectedTab(0);
+      setSearchQuery(trimmed);
+      setCurrentPage(PAGINATION_DEFAULTS.DEFAULT_PAGE);
+    },
+    [dashboardOrderFilter, clearDashboardOrderFilter]
+  );
+
+  const handleRequestStatusUpdate = (order, nextStatus) => {
+    setStatusUpdateDialog({ open: true, order, nextStatus });
+  };
+
+  const handleCloseStatusUpdateDialog = () => {
+    if (statusUpdateSubmitting) return;
+    setStatusUpdateDialog({ open: false, order: null, nextStatus: null });
+  };
+
+  const handleConfirmStatusUpdate = async () => {
+    const { order, nextStatus } = statusUpdateDialog;
+    if (!order?.id || !nextStatus) return;
+
+    setStatusUpdateSubmitting(true);
+    try {
+      await updateTransportOrderStatus(order.id, nextStatus);
+      setSnackbar({
+        open: true,
+        message: `Order #${order.orderNo || order.id} updated to ${
+          ORDER_STATUS_DISPLAY_NAMES[nextStatus] || nextStatus
+        }`,
+        severity: 'success',
+      });
+      setStatusUpdateDialog({ open: false, order: null, nextStatus: null });
+      await fetchTransportOrders(searchQuery);
+    } catch (error) {
+      setSnackbar({
+        open: true,
+        message:
+          error?.response?.data?.message ||
+          error?.message ||
+          'Failed to update order status',
+        severity: 'error',
+      });
+    } finally {
+      setStatusUpdateSubmitting(false);
+    }
+  };
 
   const fetchTransportOrders = async (searchTerm, isSearch = false) => {
     try {
@@ -3831,6 +3901,34 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
     }
     setOrdersFetchReady(true);
   }, []);
+
+  // Apply order filter when navigating from Job Tracking or other screens
+  useEffect(() => {
+    const storedFilter = sessionStorage.getItem(ORDER_FILTER_STORAGE_KEY);
+    if (storedFilter) {
+      applyOrderFilterFromNavigation(storedFilter);
+    }
+
+    const handleOrderFilterEvent = (event) => {
+      applyOrderFilterFromNavigation(event.detail?.query);
+    };
+
+    window.addEventListener(ORDER_FILTER_EVENT, handleOrderFilterEvent);
+    return () => {
+      window.removeEventListener(ORDER_FILTER_EVENT, handleOrderFilterEvent);
+    };
+  }, [applyOrderFilterFromNavigation]);
+
+  // Fetch immediately when a navigation filter is applied (don't wait for debounce)
+  useEffect(() => {
+    if (!ordersFetchReady || !searchQuery.trim() || dashboardOrderFilter) return;
+
+    const pendingNavFilter = sessionStorage.getItem(ORDER_FILTER_STORAGE_KEY);
+    if (pendingNavFilter && pendingNavFilter === searchQuery.trim()) {
+      fetchTransportOrders(searchQuery, true);
+      sessionStorage.removeItem(ORDER_FILTER_STORAGE_KEY);
+    }
+  }, [searchQuery, ordersFetchReady, dashboardOrderFilter]);
 
   // Update order statuses when order count data changes
   useEffect(() => {
@@ -4732,6 +4830,8 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
         onViewModeChange={setViewMode}
         isSelectionMode={isSelectionMode}
         onExitSelectionMode={handleExitSelectionMode}
+        manualStatusUpdateEnabled={manualStatusUpdateEnabled}
+        onRequestStatusUpdate={handleRequestStatusUpdate}
       />
       {/* </Box> */}
 
@@ -4757,6 +4857,15 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
         handleClose={() => setSnackbar({ ...snackbar, open: false })}
         message={snackbar.message}
         severity={snackbar.severity}
+      />
+
+      <UpdateOrderStatusDialog
+        open={statusUpdateDialog.open}
+        order={statusUpdateDialog.order}
+        nextStatus={statusUpdateDialog.nextStatus}
+        submitting={statusUpdateSubmitting}
+        onClose={handleCloseStatusUpdateDialog}
+        onConfirm={handleConfirmStatusUpdate}
       />
 
       <ConfirmationDialog

@@ -314,9 +314,10 @@ export const getTransportOrderCrateCount = (order) => {
 export const getTransportOrderPackageQty = (order) => {
   if (!order || !Array.isArray(order.packageDTOS)) return 0;
 
-  return order.packageDTOS.reduce((total, pkg) => {
-    return total + Number(pkg.packageQty || 0);
-  }, 0);
+  return order.packageDTOS.reduce(
+    (total, pkg) => total + getEffectivePackageQty(pkg),
+    0
+  );
 };
 // Data organization utilities
 export const organizeBulkUploadData = (

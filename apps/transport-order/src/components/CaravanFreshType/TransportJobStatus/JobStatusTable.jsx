@@ -18,7 +18,6 @@ import {
 } from '@mui/material';
 import {
   LocalShipping as LocalShippingIcon,
-  LocationOn as LocationOnIcon,
   Visibility as VisibilityIcon,
 } from '@mui/icons-material';
 import { useTranslation } from 'react-i18next';
@@ -26,6 +25,9 @@ import {
   getScheduleLabel,
   getScheduleColor,
 } from '../../../constants/transportOrderConstants';
+import BranchesOrdersPopover, {
+  BranchesTrigger,
+} from './BranchesOrdersPopover';
 
 const SORT_COLUMNS = {
   jobNo: {
@@ -219,101 +221,17 @@ const JobStatusTable = ({
               </TableCell>
 
               <TableCell>
-                {(() => {
-                  return (
-                    <Tooltip
-                      title={
-                        <Box
-                          sx={{
-                            p: 1.5,
-                            backgroundColor: 'white',
-                            borderRadius: 1,
-                            boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
-                            minWidth: 200,
-                            maxWidth: 300,
-                          }}
-                        >
-                          <Typography
-                            variant="subtitle2"
-                            sx={{
-                              mb: 1,
-                              fontWeight: 'bold',
-                              color: 'text.primary',
-                            }}
-                          >
-                            {t('jobTrack.branches')} ({job.totalDeliveryPoints})
-                          </Typography>
-                          {job.deliveryPoints.map((deliveryPoint, idx) => (
-                            <Box
-                              key={`${deliveryPoint.name}-${idx}`}
-                              sx={{
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: 1,
-                                mb: 0.5,
-                              }}
-                            >
-                              <Box
-                                sx={{
-                                  width: 8,
-                                  height: 8,
-                                  borderRadius: '50%',
-                                  backgroundColor: deliveryPoint.orders.every(
-                                    (order) => {
-                                      const status = (
-                                        order?.orderStatus || ''
-                                      ).toUpperCase();
-                                      return status === 'DELIVERED';
-                                    }
-                                  )
-                                    ? '#006355'
-                                    : '#666666',
-                                  flexShrink: 0,
-                                }}
-                              />
-                              <Typography
-                                variant="body2"
-                                sx={{ color: 'text.primary' }}
-                              >
-                                {deliveryPoint.name} (
-                                {deliveryPoint.orders.length} order
-                                {deliveryPoint.orders.length !== 1 ? 's' : ''})
-                              </Typography>
-                            </Box>
-                          ))}
-                        </Box>
-                      }
-                      placement="top"
-                      arrow
-                    >
-                      <Box
-                        sx={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: 1,
-                          cursor: 'pointer',
-                          transition: 'all 0.2s ease-in-out',
-                          '&:hover': {
-                            backgroundColor: '#f5f5f5',
-                            borderRadius: 1,
-                            transform: 'translateY(-1px)',
-                            boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
-                          },
-                        }}
-                      >
-                        <LocationOnIcon
-                          sx={{ color: '#F57C00', fontSize: 16 }}
-                        />
-                        <Typography
-                          variant="body2"
-                          sx={{ fontWeight: 'medium' }}
-                        >
-                          {job.totalDeliveryPoints} {t('jobTrack.branches')}
-                        </Typography>
-                      </Box>
-                    </Tooltip>
-                  );
-                })()}
+                <BranchesOrdersPopover
+                  deliveryPoints={job.deliveryPoints || []}
+                  totalCount={job.totalDeliveryPoints || 0}
+                  title={t('jobTrack.branches')}
+                  trigger={
+                    <BranchesTrigger
+                      totalCount={job.totalDeliveryPoints || 0}
+                      label={t('jobTrack.branches')}
+                    />
+                  }
+                />
               </TableCell>
 
               <TableCell>

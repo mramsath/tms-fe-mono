@@ -257,6 +257,19 @@ export const updateTransportOrderItemQuantities = async (
   }
 };
 
+export const updateTransportOrderStatus = async (orderId, orderStatus) => {
+  try {
+    const response = await coreApiClient.patch(
+      `/transport-orders/${orderId}/status`,
+      { orderStatus }
+    );
+    return response.data;
+  } catch (error) {
+    console.error('Error updating transport order status:', error);
+    throw error;
+  }
+};
+
 export const deleteTransportOrder = async (id) => {
   try {
     const response = await coreApiClient.delete(`/transport-orders/${id}`);

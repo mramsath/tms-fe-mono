@@ -11,6 +11,8 @@ const TransportOrderGridView = ({
   handleUpdate,
   handleView,
   getTotalItems,
+  manualStatusUpdateEnabled = false,
+  onRequestStatusUpdate,
 }) => {
   return (
     <Box
@@ -41,6 +43,8 @@ const TransportOrderGridView = ({
           onDelete={handleDelete}
           onUpdate={handleUpdate}
           onView={handleView}
+          manualStatusUpdateEnabled={manualStatusUpdateEnabled}
+          onRequestStatusUpdate={onRequestStatusUpdate}
         />
       ))}
     </Box>

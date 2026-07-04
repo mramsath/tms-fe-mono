@@ -11,9 +11,11 @@ import {
 } from '@mui/material';
 import {
   LocalShipping as LocalShippingIcon,
-  LocationOn as LocationOnIcon,
   Visibility as VisibilityIcon,
 } from '@mui/icons-material';
+import BranchesOrdersPopover, {
+  BranchesTrigger,
+} from './BranchesOrdersPopover';
 
 const JobStatusCard = ({
   job,
@@ -80,128 +82,43 @@ const JobStatusCard = ({
         {(() => {
           const deliveryPoints = job.deliveryPoints || [];
           const totalCount = deliveryPoints.length;
-          const completedCount = deliveryPoints.filter((deliveryPoint) => {
-            return deliveryPoint.orders.every((order) => {
+          const completedCount = deliveryPoints.filter((deliveryPoint) =>
+            deliveryPoint.orders.every((order) => {
               const status = (order?.orderStatus || '').toUpperCase();
               return status === 'DELIVERED';
-            });
-          }).length;
+            })
+          ).length;
           const pendingCount = totalCount - completedCount;
 
-          // Helper function to get status color
-          const getOrderStatusColor = (status) => {
-            switch (status) {
-              case 'DELIVERED':
-                return '#006355'; // Dark teal
-              case 'PENDING':
-                return '#666666'; // Gray
-              case 'CANCELLED':
-                return '#C62828'; // Dark red
-              default:
-                return '#666666'; // Gray
-            }
-          };
-
           return (
-            <Tooltip
-              title={
+            <BranchesOrdersPopover
+              deliveryPoints={deliveryPoints}
+              totalCount={totalCount}
+              title="Delivery points"
+              trigger={
                 <Box
                   sx={{
-                    p: 1.5,
-                    backgroundColor: 'white',
-                    borderRadius: 1,
-                    boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
-                    minWidth: 200,
-                    maxWidth: 300,
+                    px: 2,
+                    py: 1,
+                    backgroundColor: '#f8f9fa',
+                    borderRadius: 2,
+                    border: '1px solid #e9ecef',
                   }}
                 >
+                  <BranchesTrigger
+                    totalCount={totalCount}
+                    label="delivery points"
+                  />
                   <Typography
-                    variant="subtitle2"
-                    sx={{
-                      mb: 1,
-                      fontWeight: 'bold',
-                      color: 'text.primary',
-                    }}
+                    variant="caption"
+                    color="text.secondary"
+                    sx={{ ml: 3, display: 'block', mt: 0.5 }}
                   >
-                    Delivery Points ({totalCount})
+                    {completedCount} completed • {pendingCount} pending
                   </Typography>
-                  {job.transportOrders.map((order, idx) => (
-                    <Box
-                      key={`${order.id}-${idx}`}
-                      sx={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: 1,
-                        mb: 0.5,
-                      }}
-                    >
-                      <Box
-                        sx={{
-                          width: 8,
-                          height: 8,
-                          borderRadius: '50%',
-                          backgroundColor: getOrderStatusColor(
-                            order.orderStatus
-                          ),
-                          flexShrink: 0,
-                        }}
-                      />
-                      <Typography
-                        variant="body2"
-                        sx={{ color: 'text.primary' }}
-                      >
-                        {order?.branchName ||
-                          order?.deliveryLocationName ||
-                          'Unknown'}
-                      </Typography>
-                    </Box>
-                  ))}
                 </Box>
               }
-              placement="top"
-              arrow
-            >
-              <Box
-                sx={{
-                  px: 2,
-                  py: 1,
-                  backgroundColor: '#f8f9fa',
-                  borderRadius: 2,
-                  border: '1px solid #e9ecef',
-                  cursor: 'pointer',
-                  transition: 'all 0.2s ease-in-out',
-                  '&:hover': {
-                    backgroundColor: '#e9ecef',
-                    transform: 'translateY(-1px)',
-                    boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
-                  },
-                }}
-              >
-                <Box
-                  sx={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 1,
-                  }}
-                >
-                  <LocationOnIcon sx={{ color: '#F57C00', fontSize: 16 }} />
-                  <Typography
-                    variant="body2"
-                    color="text.secondary"
-                    sx={{ fontWeight: 'medium' }}
-                  >
-                    {totalCount} delivery points
-                  </Typography>
-                </Box>
-                <Typography
-                  variant="caption"
-                  color="text.secondary"
-                  sx={{ ml: 3 }}
-                >
-                  {completedCount} completed • {pendingCount} pending
-                </Typography>
-              </Box>
-            </Tooltip>
+            />
           );
         })()}
       </Box>

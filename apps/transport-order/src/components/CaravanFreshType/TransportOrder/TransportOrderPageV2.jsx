@@ -27,6 +27,8 @@ const TransportOrderPage = ({
   onViewModeChange,
   isSelectionMode = false,
   onExitSelectionMode,
+  manualStatusUpdateEnabled = false,
+  onRequestStatusUpdate,
 }) => {
   const [selectedOrders, setSelectedOrders] = useState(selectedOrdersProp); // Track selected orders
   const [viewModalOpen, setViewModalOpen] = useState(false);
@@ -153,6 +155,8 @@ const TransportOrderPage = ({
               handleUpdate={handleUpdate}
               handleView={handleView}
               getTotalItems={getTransportOrderItemCount}
+              manualStatusUpdateEnabled={manualStatusUpdateEnabled}
+              onRequestStatusUpdate={onRequestStatusUpdate}
             />
           ) : (
             <TransportOrderTable
@@ -166,6 +170,8 @@ const TransportOrderPage = ({
               handleView={handleView}
               handleUpdate={handleUpdate}
               handleDelete={handleDelete}
+              manualStatusUpdateEnabled={manualStatusUpdateEnabled}
+              onRequestStatusUpdate={onRequestStatusUpdate}
             />
           )}
         </Box>

@@ -5,6 +5,7 @@ import { ThreeDotMenu } from '@tms/shared';
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
+import LocalShippingIcon from '@mui/icons-material/LocalShipping';
 import {
   PRIORITY_COLORS,
   STATUS_COLORS,
@@ -21,6 +22,7 @@ import {
   getTransportOrderPackageQty,
   formatBranchNameForDisplay,
 } from '../../../utils/transportOrderUtils';
+import { getManualStatusUpdateOptions } from '../../../utils/orderStatusUpdateUtils';
 
 const TransportOrderCard = ({
   orderId,
@@ -36,6 +38,8 @@ const TransportOrderCard = ({
   onView,
   branchName,
   deliveryDateFrom,
+  manualStatusUpdateEnabled = false,
+  onRequestStatusUpdate,
 }) => {
   const { t } = useTranslation('transportOrder');
   const isSmallScreen = useMediaQuery('(max-width: 616px)');
@@ -67,6 +71,15 @@ const TransportOrderCard = ({
       action: () => onUpdate(order),
       icon: <EditIcon fontSize="small" />,
     },
+    ...(manualStatusUpdateEnabled
+      ? getManualStatusUpdateOptions(status).map(({ nextStatus }) => ({
+          label: `Mark as ${
+            ORDER_STATUS_DISPLAY_NAMES[nextStatus] || nextStatus
+          }`,
+          action: () => onRequestStatusUpdate?.(order, nextStatus),
+          icon: <LocalShippingIcon fontSize="small" />,
+        }))
+      : []),
     {
       label: t('products.delete'),
       action: () => onDelete(orderId),

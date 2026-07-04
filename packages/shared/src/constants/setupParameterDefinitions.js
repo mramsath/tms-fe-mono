@@ -5,6 +5,7 @@ export const SETUP_PARAM_KEYS = {
   BRANCHES_DEFAULT_LIST_VIEW: 'BRANCHES_DEFAULT_LIST_VIEW',
   BRANCHES_SHOW_GEOFENCE_WARNINGS: 'BRANCHES_SHOW_GEOFENCE_WARNINGS',
   TRANSPORT_JOB_MAP_ENABLED: 'TRANSPORT_JOB_MAP_ENABLED',
+  MANUAL_ORDER_STATUS_UPDATE_ENABLED: 'MANUAL_ORDER_STATUS_UPDATE_ENABLED',
   WIALON_AUTO_SYNC_ENABLED: 'WIALON_AUTO_SYNC_ENABLED',
   SYSTEM_DARK_MODE_DEFAULT: 'SYSTEM_DARK_MODE_DEFAULT',
 };
@@ -16,6 +17,7 @@ export const SETUP_PARAM_DEFAULTS = {
   [SETUP_PARAM_KEYS.BRANCHES_DEFAULT_LIST_VIEW]: true,
   [SETUP_PARAM_KEYS.BRANCHES_SHOW_GEOFENCE_WARNINGS]: true,
   [SETUP_PARAM_KEYS.TRANSPORT_JOB_MAP_ENABLED]: true,
+  [SETUP_PARAM_KEYS.MANUAL_ORDER_STATUS_UPDATE_ENABLED]: false,
   [SETUP_PARAM_KEYS.WIALON_AUTO_SYNC_ENABLED]: false,
   [SETUP_PARAM_KEYS.SYSTEM_DARK_MODE_DEFAULT]: false,
 };
@@ -93,6 +95,13 @@ export const SETUP_PARAMETER_SECTIONS = [
         label: 'Show map panels in transport jobs',
         type: 'boolean',
         helperText: 'Controls map visibility in transport job planning and status views.',
+      },
+      {
+        key: SETUP_PARAM_KEYS.MANUAL_ORDER_STATUS_UPDATE_ENABLED,
+        label: 'Allow manual order status updates',
+        type: 'boolean',
+        helperText:
+          'When enabled, users can manually mark loaded orders as Dispatched and dispatched orders as Delivered from the transport orders table.',
       },
     ],
   },

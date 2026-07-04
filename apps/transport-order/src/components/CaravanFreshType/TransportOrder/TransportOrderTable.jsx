@@ -17,6 +17,8 @@ import {
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
+import LocalShippingIcon from '@mui/icons-material/LocalShipping';
+import { ThreeDotMenu } from '@tms/shared';
 import {
   STATUS_COLORS,
   ORDER_STATUS_DISPLAY_NAMES,
@@ -25,6 +27,7 @@ import {
   getScheduleLabel,
   getScheduleColor,
 } from '../../../constants/transportOrderConstants';
+import { getManualStatusUpdateOptions } from '../../../utils/orderStatusUpdateUtils';
 import {
   formatDateTime,
   getTransportOrderItemCount,
@@ -113,6 +116,8 @@ const TransportOrderTable = ({
   handleView,
   handleUpdate,
   handleDelete,
+  manualStatusUpdateEnabled = false,
+  onRequestStatusUpdate,
 }) => {
   const { t } = useTranslation('transportOrder');
   return (
@@ -383,6 +388,27 @@ const TransportOrderTable = ({
                           <DeleteIcon fontSize="small" />
                         </IconButton>
                       </Tooltip>
+                      {manualStatusUpdateEnabled &&
+                        getManualStatusUpdateOptions(order.orderStatus).length >
+                          0 && (
+                          <Box onClick={(e) => e.stopPropagation()}>
+                            <ThreeDotMenu
+                              options={getManualStatusUpdateOptions(
+                                order.orderStatus
+                              ).map(({ nextStatus }) => ({
+                                label: `Mark as ${
+                                  ORDER_STATUS_DISPLAY_NAMES[nextStatus] ||
+                                  nextStatus
+                                }`,
+                                action: () =>
+                                  onRequestStatusUpdate?.(order, nextStatus),
+                                icon: (
+                                  <LocalShippingIcon fontSize="small" />
+                                ),
+                              }))}
+                            />
+                          </Box>
+                        )}
                     </Stack>
                   </TableCell>
                 </TableRow>
