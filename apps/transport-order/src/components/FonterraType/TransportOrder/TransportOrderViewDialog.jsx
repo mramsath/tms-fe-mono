@@ -60,6 +60,8 @@ const getPriorityColors = (priority) => {
   );
 };
 
+const ITEMS_TABLE_MAX_HEIGHT = 280;
+
 const TransportOrderViewDialog = ({ open, order, onClose }) => {
   if (!order) return null;
 
@@ -223,29 +225,62 @@ const TransportOrderViewDialog = ({ open, order, onClose }) => {
           <Divider sx={{ my: 2 }} />
 
           <Typography variant="subtitle1" fontWeight={700} sx={{ mb: 1 }}>
-            Products
+            Items
           </Typography>
           <Box sx={{ pl: 1 }}>
             {order.packageDTOS && order.packageDTOS.length > 0 ? (
-              <TableContainer component={Paper} sx={{ borderRadius: 2 }}>
-                <Table>
-                  <TableHead sx={{ bgcolor: '#f5f7fa' }}>
+              <TableContainer
+                component={Paper}
+                sx={{
+                  borderRadius: 2,
+                  maxHeight: ITEMS_TABLE_MAX_HEIGHT,
+                  overflow: 'auto',
+                }}
+              >
+                <Table stickyHeader size="small">
+                  <TableHead>
                     <TableRow>
-                      <TableCell><b>Product Name</b></TableCell>
-                      <TableCell><b>Product Quantity</b></TableCell>
-                      <TableCell><b>Crate</b></TableCell>
+                      <TableCell
+                        sx={{
+                          bgcolor: '#f5f7fa',
+                          fontWeight: 700,
+                        }}
+                      >
+                        Item Name
+                      </TableCell>
+                      <TableCell
+                        sx={{
+                          bgcolor: '#f5f7fa',
+                          fontWeight: 700,
+                        }}
+                      >
+                        Quantity
+                      </TableCell>
+                      <TableCell
+                        sx={{
+                          bgcolor: '#f5f7fa',
+                          fontWeight: 700,
+                        }}
+                      >
+                        Crate
+                      </TableCell>
                     </TableRow>
                   </TableHead>
                   <TableBody>
-                    {order.packageDTOS.flatMap(pkg =>
-                      pkg.transportItemDTOS ? pkg.transportItemDTOS.map(item => ({ item, pkg })) : []
+                    {order.packageDTOS.flatMap((pkg) =>
+                      pkg.transportItemDTOS
+                        ? pkg.transportItemDTOS.map((item) => ({ item, pkg }))
+                        : []
                     ).map(({ item, pkg }) => (
                       <TableRow key={item.id}>
                         <TableCell>
-                          {item.product?.name || 'Unknown Product'}
-                          {item.product?.itemCode && ` (${item.product.itemCode})`}
+                          {item.product?.name || 'Unknown Item'}
+                          {item.product?.itemCode &&
+                            ` (${item.product.itemCode})`}
                         </TableCell>
-                        <TableCell>{item.totalItemQty || item.qtyPerPack || 0}</TableCell>
+                        <TableCell>
+                          {item.totalItemQty || item.qtyPerPack || 0}
+                        </TableCell>
                         <TableCell>{pkg.packageQty}</TableCell>
                       </TableRow>
                     ))}
@@ -253,7 +288,7 @@ const TransportOrderViewDialog = ({ open, order, onClose }) => {
                 </Table>
               </TableContainer>
             ) : (
-              <Typography variant="body2">No packages found</Typography>
+              <Typography variant="body2">No items found</Typography>
             )}
           </Box>
         </Box>

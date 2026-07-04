@@ -69,6 +69,41 @@ const getPriorityColors = (priority) => {
   );
 };
 
+const ITEMS_TABLE_MAX_HEIGHT = 280;
+
+const buildGroupedItems = (packageDTOS = []) => {
+  const grouped = {};
+
+  packageDTOS.forEach((pkg) => {
+    (pkg.transportItemDTOS || []).forEach((item) => {
+      const name = item.product?.name || 'Unknown Item';
+      const factor =
+        item.product?.uomData?.find((u) => u.uomCode === 'CRATE')?.factor || 1;
+
+      if (!grouped[name]) {
+        grouped[name] = {
+          totalQty: 0,
+          factor,
+        };
+      }
+
+      grouped[name].totalQty += Number(item.totalItemQty || 0);
+    });
+  });
+
+  return Object.entries(grouped).map(([name, data], index) => {
+    const packageCount = Math.ceil(data.totalQty / data.factor);
+
+    return (
+      <TableRow key={`${name}-${index}`}>
+        <TableCell>{name}</TableCell>
+        <TableCell>{data.totalQty}</TableCell>
+        <TableCell>{packageCount}</TableCell>
+      </TableRow>
+    );
+  });
+};
+
 const TransportOrderViewDialog = ({ open, order, onClose }) => {
   const [auditOpen, setAuditOpen] = useState(false);
 
@@ -304,71 +339,54 @@ const TransportOrderViewDialog = ({ open, order, onClose }) => {
             <Divider sx={{ my: 2 }} />
 
             <Typography variant="subtitle1" fontWeight={700} sx={{ mb: 1 }}>
-              Products
+              Items
             </Typography>
             <Box sx={{ pl: 1 }}>
               {order.packageDTOS && order.packageDTOS.length > 0 ? (
-                <TableContainer component={Paper} sx={{ borderRadius: 2 }}>
-                  <Table>
-                    <TableHead sx={{ bgcolor: '#f5f7fa' }}>
+                <TableContainer
+                  component={Paper}
+                  sx={{
+                    borderRadius: 2,
+                    maxHeight: ITEMS_TABLE_MAX_HEIGHT,
+                    overflow: 'auto',
+                  }}
+                >
+                  <Table stickyHeader size="small">
+                    <TableHead>
                       <TableRow>
-                        <TableCell>
-                          <b>Product Name</b>
+                        <TableCell
+                          sx={{
+                            bgcolor: '#f5f7fa',
+                            fontWeight: 700,
+                          }}
+                        >
+                          Item Name
                         </TableCell>
-                        <TableCell>
-                          <b>Ordered Quantity</b>
+                        <TableCell
+                          sx={{
+                            bgcolor: '#f5f7fa',
+                            fontWeight: 700,
+                          }}
+                        >
+                          Ordered Quantity
                         </TableCell>
-                        <TableCell>
-                          <b>Crate</b>
+                        <TableCell
+                          sx={{
+                            bgcolor: '#f5f7fa',
+                            fontWeight: 700,
+                          }}
+                        >
+                          Crate
                         </TableCell>
                       </TableRow>
                     </TableHead>
                     <TableBody>
-                      {(() => {
-                        const grouped = {};
-
-                        order.packageDTOS.forEach((pkg) => {
-                          (pkg.transportItemDTOS || []).forEach((item) => {
-                            const name = item.product?.name || 'Unknown Product';
-                            const factor =
-                              item.product?.uomData?.find(
-                                (u) => u.uomCode === 'CRATE'
-                              )?.factor || 1;
-
-                            if (!grouped[name]) {
-                              grouped[name] = {
-                                totalQty: 0,
-                                factor,
-                              };
-                            }
-
-                            grouped[name].totalQty += Number(
-                              item.totalItemQty || 0
-                            );
-                          });
-                        });
-
-                        return Object.entries(grouped).map(
-                          ([name, data], index) => {
-                            const packageCount = Math.ceil(
-                              data.totalQty / data.factor
-                            );
-
-                            return (
-                              <TableRow key={index}>
-                                <TableCell>{name}</TableCell>
-                                <TableCell>{data.totalQty}</TableCell>
-                                <TableCell>{packageCount}</TableCell>
-                              </TableRow>
-                            );
-                          }
-                        );
-                      })()}
+                      {buildGroupedItems(order.packageDTOS)}
                     </TableBody>
                   </Table>
                 </TableContainer>
               ) : (
-                <Typography variant="body2">No packages found</Typography>
+                <Typography variant="body2">No items found</Typography>
               )}
             </Box>
           </Box>
