@@ -53,6 +53,7 @@ import {
 import FormatListBulletedIcon from '@mui/icons-material/FormatListBulleted';
 import GridViewIcon from '@mui/icons-material/GridView';
 import DeleteForeverIcon from '@mui/icons-material/DeleteForever';
+import RefreshIcon from '@mui/icons-material/Refresh';
 import {
   ConfirmationDialog,
   GenericSearch,
@@ -222,6 +223,7 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
   const [dropdownValue, setDropdownValue] = useState(selectedStatus);
   const [loading, setLoading] = useState(false); // Add loading state
   const [searchLoading, setSearchLoading] = useState(false); // Add search-specific loading state
+  const [refreshing, setRefreshing] = useState(false);
   const [showFieldDialog, setShowFieldDialog] = useState(false);
   const [enabledFields, setEnabledFields] = useState(
     SEARCH_FIELDS.map((f) => f.value)
@@ -3733,6 +3735,34 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
     setSearchQuery(query);
   };
 
+  const handleRefreshList = async () => {
+    setRefreshing(true);
+    try {
+      if (selectedTab === 0) {
+        await fetchTransportOrders(searchQuery);
+      } else {
+        await fetchTransportJobs();
+      }
+      setSnackbar({
+        open: true,
+        message:
+          selectedTab === 0
+            ? 'Transport orders refreshed successfully'
+            : 'Transport jobs refreshed successfully',
+        severity: 'success',
+      });
+    } catch (error) {
+      console.error('Error refreshing transport data:', error);
+      setSnackbar({
+        open: true,
+        message: 'Failed to refresh data. Please try again.',
+        severity: 'error',
+      });
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
   const applyOrderFilterFromNavigation = useCallback(
     (query) => {
       const trimmed = String(query || '').trim();
@@ -4653,6 +4683,38 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
           }}
         >
           {/* Search Section */}
+          <Button
+            variant="outlined"
+            size="small"
+            startIcon={
+              refreshing ? (
+                <LoadingSpinner
+                  variant="dotted-circle"
+                  size={16}
+                  color={themeColors?.primary || '#0E4E97'}
+                  showMessage={false}
+                />
+              ) : (
+                <RefreshIcon sx={{ fontSize: 18 }} />
+              )
+            }
+            onClick={handleRefreshList}
+            disabled={refreshing || loading || searchLoading}
+            sx={{
+              color: themeColors?.primary || '#0E4E97',
+              borderColor: themeColors?.primary || '#0E4E97',
+              textTransform: 'none',
+              minWidth: 100,
+              height: 36,
+              fontWeight: 600,
+              '&:disabled': {
+                color: 'rgba(0, 0, 0, 0.26)',
+                borderColor: 'rgba(0, 0, 0, 0.12)',
+              },
+            }}
+          >
+            {refreshing ? 'Refreshing...' : 'Refresh'}
+          </Button>
           <Box sx={{ position: 'relative', width: '220px' }}>
             <GenericSearch
               placeholder={
