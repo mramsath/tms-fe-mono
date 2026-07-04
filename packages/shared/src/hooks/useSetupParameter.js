@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { getSetupParameterDefault } from '../constants/setupParameterDefinitions.js';
 import {
   SETUP_PARAMS_CHANGED_EVENT,
+  ensureTenantSetupParametersLoaded,
   getActiveTenantId,
   getSetupParameterValue,
   setSetupParameterValue,
@@ -20,10 +21,29 @@ export const useSetupParameter = (paramKey, fallback = null) => {
   );
 
   const [value, setValue] = useState(readValue);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    setValue(readValue());
-  }, [readValue]);
+    let cancelled = false;
+
+    ensureTenantSetupParametersLoaded(tenantId)
+      .then(() => {
+        if (!cancelled) {
+          setValue(readValue());
+          setLoading(false);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setValue(readValue());
+          setLoading(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [tenantId, readValue]);
 
   useEffect(() => {
     const handleChange = (event) => {
@@ -38,14 +58,14 @@ export const useSetupParameter = (paramKey, fallback = null) => {
   }, [readValue, tenantId]);
 
   const updateValue = useCallback(
-    (nextValue) => {
-      setSetupParameterValue(tenantId, paramKey, nextValue);
+    async (nextValue) => {
+      await setSetupParameterValue(tenantId, paramKey, nextValue);
       setValue(nextValue);
     },
     [tenantId, paramKey]
   );
 
-  return [value, updateValue];
+  return [value, updateValue, loading];
 };
 
 export default useSetupParameter;

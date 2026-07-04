@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Alert,
   Box,
@@ -16,12 +16,15 @@ import {
   getTenantSetupParams,
   resetSetupParameterValues,
   setSetupParameterValues,
+  ensureTenantSetupParametersLoaded,
+  SETUP_PARAMS_CHANGED_EVENT,
 } from '@tms/shared';
 import SetupParameterField from './SetupParameterField';
 
 const SetupParameterSectionPanel = ({ section, tenantColors }) => {
   const tenantId = getActiveTenantId();
   const [draftValues, setDraftValues] = useState({});
+  const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [snackbar, setSnackbar] = useState({
     open: false,
@@ -37,7 +40,7 @@ const SetupParameterSectionPanel = ({ section, tenantColors }) => {
     return defaults;
   }, [section.parameters]);
 
-  useEffect(() => {
+  const hydrateDraftFromStore = useCallback(() => {
     const stored = getTenantSetupParams(tenantId);
     const nextDraft = {};
     section.parameters.forEach((param) => {
@@ -48,6 +51,44 @@ const SetupParameterSectionPanel = ({ section, tenantColors }) => {
     });
     setDraftValues(nextDraft);
   }, [section.parameters, tenantId]);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const load = async () => {
+      setLoading(true);
+      try {
+        await ensureTenantSetupParametersLoaded(tenantId);
+        if (!cancelled) {
+          hydrateDraftFromStore();
+        }
+      } catch (error) {
+        console.error('Failed to load setup parameters:', error);
+        if (!cancelled) {
+          hydrateDraftFromStore();
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    };
+
+    load();
+
+    const handleChange = () => {
+      if (!cancelled) {
+        hydrateDraftFromStore();
+      }
+    };
+
+    window.addEventListener(SETUP_PARAMS_CHANGED_EVENT, handleChange);
+
+    return () => {
+      cancelled = true;
+      window.removeEventListener(SETUP_PARAMS_CHANGED_EVENT, handleChange);
+    };
+  }, [tenantId, hydrateDraftFromStore]);
 
   const handleFieldChange = (paramKey, value) => {
     setDraftValues((prev) => ({
@@ -64,20 +105,30 @@ const SetupParameterSectionPanel = ({ section, tenantColors }) => {
   const handleSave = async () => {
     setSaving(true);
     try {
-      setSetupParameterValues(tenantId, draftValues);
+      const sectionUpdates = {};
+      section.parameters.forEach((param) => {
+        sectionUpdates[param.key] = draftValues[param.key];
+      });
+
+      await setSetupParameterValues(tenantId, sectionUpdates);
+
       if (section.id === 'maps') {
         resetGoogleMapsLoader();
       }
+
+      hydrateDraftFromStore();
       setSnackbar({
         open: true,
-        message: `${section.label} settings saved locally.`,
+        message: `${section.label} settings saved.`,
         severity: 'success',
       });
     } catch (error) {
       console.error('Failed to save setup parameters:', error);
       setSnackbar({
         open: true,
-        message: 'Failed to save settings. Please try again.',
+        message:
+          error?.response?.data?.message ||
+          'Failed to save settings. Please try again.',
         severity: 'error',
       });
     } finally {
@@ -85,16 +136,43 @@ const SetupParameterSectionPanel = ({ section, tenantColors }) => {
     }
   };
 
-  const handleReset = () => {
+  const handleReset = async () => {
     const keys = section.parameters.map((param) => param.key);
-    resetSetupParameterValues(tenantId, keys);
-    setDraftValues(defaultValues);
-    setSnackbar({
-      open: true,
-      message: `${section.label} settings reset to defaults.`,
-      severity: 'info',
-    });
+    setSaving(true);
+    try {
+      await resetSetupParameterValues(tenantId, keys);
+
+      if (section.id === 'maps') {
+        resetGoogleMapsLoader();
+      }
+
+      hydrateDraftFromStore();
+      setSnackbar({
+        open: true,
+        message: `${section.label} settings reset to defaults.`,
+        severity: 'info',
+      });
+    } catch (error) {
+      console.error('Failed to reset setup parameters:', error);
+      setSnackbar({
+        open: true,
+        message:
+          error?.response?.data?.message ||
+          'Failed to reset settings. Please try again.',
+        severity: 'error',
+      });
+    } finally {
+      setSaving(false);
+    }
   };
+
+  if (loading) {
+    return (
+      <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }}>
+        <CircularProgress size={32} />
+      </Box>
+    );
+  }
 
   return (
     <Paper
@@ -113,11 +191,6 @@ const SetupParameterSectionPanel = ({ section, tenantColors }) => {
         {section.description}
       </Typography>
 
-      <Alert severity="info" sx={{ mb: 2 }}>
-        Settings are stored in the browser for this tenant only. Backend sync will
-        be connected later.
-      </Alert>
-
       <Box>
         {visibleParameters.map((parameter) => (
           <SetupParameterField
@@ -125,6 +198,7 @@ const SetupParameterSectionPanel = ({ section, tenantColors }) => {
             definition={parameter}
             value={draftValues[parameter.key]}
             onChange={handleFieldChange}
+            disabled={saving}
           />
         ))}
       </Box>

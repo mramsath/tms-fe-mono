@@ -388,14 +388,25 @@ const TransportOrderTable = ({
                           <DeleteIcon fontSize="small" />
                         </IconButton>
                       </Tooltip>
-                      {manualStatusUpdateEnabled &&
-                        getManualStatusUpdateOptions(order.orderStatus).length >
-                          0 && (
-                          <Box onClick={(e) => e.stopPropagation()}>
-                            <ThreeDotMenu
-                              options={getManualStatusUpdateOptions(
+                      {manualStatusUpdateEnabled && (
+                        <Box onClick={(e) => e.stopPropagation()}>
+                          <ThreeDotMenu
+                            options={(() => {
+                              const statusOptions = getManualStatusUpdateOptions(
                                 order.orderStatus
-                              ).map(({ nextStatus }) => ({
+                              );
+
+                              if (statusOptions.length === 0) {
+                                return [
+                                  {
+                                    label: 'No status update available',
+                                    disabled: true,
+                                    action: () => undefined,
+                                  },
+                                ];
+                              }
+
+                              return statusOptions.map(({ nextStatus }) => ({
                                 label: `Mark as ${
                                   ORDER_STATUS_DISPLAY_NAMES[nextStatus] ||
                                   nextStatus
@@ -405,10 +416,11 @@ const TransportOrderTable = ({
                                 icon: (
                                   <LocalShippingIcon fontSize="small" />
                                 ),
-                              }))}
-                            />
-                          </Box>
-                        )}
+                              }));
+                            })()}
+                          />
+                        </Box>
+                      )}
                     </Stack>
                   </TableCell>
                 </TableRow>

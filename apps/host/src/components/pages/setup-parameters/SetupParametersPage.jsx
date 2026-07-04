@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Alert, Box, Paper, Typography } from '@mui/material';
+import { Box, Paper, Typography } from '@mui/material';
 import {
   CustomTabs,
   SETUP_PARAMETER_SECTIONS,
@@ -41,8 +41,8 @@ const SetupParametersPage = ({ userInfo }) => {
             Setup Parameters
           </Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-            Configure feature behaviour by section. Values are stored locally for now
-            and will sync with the backend later.
+            Configure feature behaviour by section. Values are stored per tenant
+            in the backend.
           </Typography>
         </Paper>
 
@@ -64,13 +64,7 @@ const SetupParametersPage = ({ userInfo }) => {
 
           <Box sx={{ p: 2 }}>
             {isAdvancedTab ? (
-              <Box>
-                <Alert severity="warning" sx={{ mb: 2 }}>
-                  This tab connects to backend config-parameter APIs. Section tabs above
-                  use local browser storage until backend sync is implemented.
-                </Alert>
-                <ParameterPage embedded />
-              </Box>
+              <ParameterPage embedded />
             ) : (
               <SetupParameterSectionPanel
                 section={activeSection}

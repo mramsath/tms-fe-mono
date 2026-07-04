@@ -2,6 +2,8 @@ export const SETUP_PARAM_KEYS = {
   GEOFENCE_MAP_PROVIDER: 'GEOFENCE_MAP_PROVIDER',
   GOOGLE_MAPS_API_KEY: 'GOOGLE_MAPS_API_KEY',
   GOOGLE_MAPS_ENABLED: 'GOOGLE_MAPS_ENABLED',
+  GOOGLE_MAPS_ROUTE_OPTIMIZATION_ENABLED: 'GOOGLE_MAPS_ROUTE_OPTIMIZATION_ENABLED',
+  GOOGLE_MAPS_DISTANCE_TIME_ENABLED: 'GOOGLE_MAPS_DISTANCE_TIME_ENABLED',
   BRANCHES_DEFAULT_LIST_VIEW: 'BRANCHES_DEFAULT_LIST_VIEW',
   BRANCHES_SHOW_GEOFENCE_WARNINGS: 'BRANCHES_SHOW_GEOFENCE_WARNINGS',
   TRANSPORT_JOB_MAP_ENABLED: 'TRANSPORT_JOB_MAP_ENABLED',
@@ -14,6 +16,8 @@ export const SETUP_PARAM_DEFAULTS = {
   [SETUP_PARAM_KEYS.GEOFENCE_MAP_PROVIDER]: 'openstreetmap',
   [SETUP_PARAM_KEYS.GOOGLE_MAPS_API_KEY]: '',
   [SETUP_PARAM_KEYS.GOOGLE_MAPS_ENABLED]: false,
+  [SETUP_PARAM_KEYS.GOOGLE_MAPS_ROUTE_OPTIMIZATION_ENABLED]: false,
+  [SETUP_PARAM_KEYS.GOOGLE_MAPS_DISTANCE_TIME_ENABLED]: false,
   [SETUP_PARAM_KEYS.BRANCHES_DEFAULT_LIST_VIEW]: true,
   [SETUP_PARAM_KEYS.BRANCHES_SHOW_GEOFENCE_WARNINGS]: true,
   [SETUP_PARAM_KEYS.TRANSPORT_JOB_MAP_ENABLED]: true,
@@ -21,6 +25,9 @@ export const SETUP_PARAM_DEFAULTS = {
   [SETUP_PARAM_KEYS.WIALON_AUTO_SYNC_ENABLED]: false,
   [SETUP_PARAM_KEYS.SYSTEM_DARK_MODE_DEFAULT]: false,
 };
+
+const isGoogleMapsMasterEnabled = (values) =>
+  Boolean(values?.[SETUP_PARAM_KEYS.GOOGLE_MAPS_ENABLED]);
 
 export const MAP_PROVIDER_OPTIONS = [
   {
@@ -39,7 +46,8 @@ export const SETUP_PARAMETER_SECTIONS = [
   {
     id: 'maps',
     label: 'Maps & Geofencing',
-    description: 'Map providers used for geofence drawing and transport tracking views.',
+    description:
+      'Map providers, Google Maps integration, route optimization, and live distance/ETA settings.',
     parameters: [
       {
         key: SETUP_PARAM_KEYS.GEOFENCE_MAP_PROVIDER,
@@ -49,20 +57,39 @@ export const SETUP_PARAMETER_SECTIONS = [
         helperText: 'Choose which map is used when creating geofences from branch forms.',
       },
       {
-        key: SETUP_PARAM_KEYS.GOOGLE_MAPS_API_KEY,
-        label: 'Google Maps API key',
-        type: 'password',
+        key: SETUP_PARAM_KEYS.GOOGLE_MAPS_ENABLED,
+        label: 'Enable Google Maps (master switch)',
+        type: 'boolean',
         helperText:
-          'Required when using Google Maps. Used for all Google map loads and geocoding requests in the app.',
-        visibleWhen: (values) =>
-          values[SETUP_PARAM_KEYS.GEOFENCE_MAP_PROVIDER] === 'google_maps' ||
-          Boolean(values[SETUP_PARAM_KEYS.GOOGLE_MAPS_ENABLED]),
+          'Master switch for Google Maps features. Must be enabled and a valid API key must be configured.',
       },
       {
-        key: SETUP_PARAM_KEYS.GOOGLE_MAPS_ENABLED,
-        label: 'Enable Google Maps in transport job screens',
+        key: SETUP_PARAM_KEYS.GOOGLE_MAPS_API_KEY,
+        label: 'Google Maps / Routes API key',
+        type: 'password',
+        helperText:
+          'Tenant Google Routes API key. Required when Google Maps is enabled or when geofence drawing uses Google Maps.',
+        visibleWhen: (values) =>
+          values[SETUP_PARAM_KEYS.GEOFENCE_MAP_PROVIDER] === 'google_maps' ||
+          isGoogleMapsMasterEnabled(values) ||
+          Boolean(values[SETUP_PARAM_KEYS.GOOGLE_MAPS_ROUTE_OPTIMIZATION_ENABLED]) ||
+          Boolean(values[SETUP_PARAM_KEYS.GOOGLE_MAPS_DISTANCE_TIME_ENABLED]),
+      },
+      {
+        key: SETUP_PARAM_KEYS.GOOGLE_MAPS_ROUTE_OPTIMIZATION_ENABLED,
+        label: 'Enable Google route optimization',
         type: 'boolean',
-        helperText: 'Shows Google Maps on load / job tracking screens when a valid API key is configured.',
+        helperText:
+          'One-time stop ordering at route or job creation using Google Routes optimization.',
+        visibleWhen: isGoogleMapsMasterEnabled,
+      },
+      {
+        key: SETUP_PARAM_KEYS.GOOGLE_MAPS_DISTANCE_TIME_ENABLED,
+        label: 'Enable live distance and ETA',
+        type: 'boolean',
+        helperText:
+          'Fetch live distance and ETA on each distance-time request using Google Routes.',
+        visibleWhen: isGoogleMapsMasterEnabled,
       },
     ],
   },

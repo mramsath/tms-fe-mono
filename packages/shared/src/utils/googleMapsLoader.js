@@ -133,7 +133,9 @@ if (typeof window !== 'undefined') {
       !paramKey ||
       paramKey === SETUP_PARAM_KEYS.GOOGLE_MAPS_API_KEY ||
       paramKey === SETUP_PARAM_KEYS.GEOFENCE_MAP_PROVIDER ||
-      paramKey === SETUP_PARAM_KEYS.GOOGLE_MAPS_ENABLED
+      paramKey === SETUP_PARAM_KEYS.GOOGLE_MAPS_ENABLED ||
+      paramKey === SETUP_PARAM_KEYS.GOOGLE_MAPS_ROUTE_OPTIMIZATION_ENABLED ||
+      paramKey === SETUP_PARAM_KEYS.GOOGLE_MAPS_DISTANCE_TIME_ENABLED
     ) {
       resetGoogleMapsLoader();
     }

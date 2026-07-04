@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Box, useMediaQuery } from '@mui/material';
-import { getTenantColors, resolveMenuRouteKey } from '@tms/shared';
+import { getTenantColors, resolveMenuRouteKey, ensureTenantSetupParametersLoaded, getActiveTenantId } from '@tms/shared';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import Topbar from './Topbar';
@@ -186,6 +186,16 @@ const MainFrame = ({ token, keycloak, userInfo, userRoles }) => {
       delete window.setActiveTab;
     };
   }, [handleSetActiveMenuItem]);
+
+  // Load tenant setup parameters from backend on login / tenant change
+  useEffect(() => {
+    const tenantId = userInfo?.tenantId || getActiveTenantId();
+    if (!tenantId || tenantId === 'default') return;
+
+    ensureTenantSetupParametersLoaded(tenantId).catch((error) => {
+      console.error('Failed to bootstrap tenant setup parameters:', error);
+    });
+  }, [userInfo?.tenantId]);
 
   const isTransportJobStandaloneView =
     activeMenuItem?.toLowerCase()?.startsWith('job tracking/load') ||

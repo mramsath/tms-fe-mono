@@ -144,8 +144,20 @@ export {
   resetSetupParameterValues,
   getActiveTenantId,
   readSetupParameter,
+  loadTenantSetupParameters,
+  ensureTenantSetupParametersLoaded,
+  isTenantSetupParametersLoaded,
   SETUP_PARAMS_CHANGED_EVENT,
 } from './utils/setupParameterStore.js';
+
+export {
+  fetchTenantSetupParameters,
+  fetchTenantSetupParameter,
+  saveTenantSetupParameters,
+  patchTenantSetupParameter,
+  resetTenantSetupParameters,
+  fetchTenantSetupParameterAuditHistory,
+} from './services/TenantSetupParameterService.js';
 
 export { default as useSetupParameter } from './hooks/useSetupParameter.js';
 
