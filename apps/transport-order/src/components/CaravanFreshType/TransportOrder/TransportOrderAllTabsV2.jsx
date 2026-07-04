@@ -112,6 +112,7 @@ import OrderExcelErpTable from './OrderExcelErpTable';
 import PackingPlanningScreen from './PackingPlanningScreen';
 import UpdateOrderStatusDialog from './UpdateOrderStatusDialog';
 import { formatDateForAPI } from '../../../utils/dateUtils';
+import { canModifyTransportOrder } from '../../../utils/orderStatusUpdateUtils';
 
 const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
   // Transport order export configuration
@@ -3748,6 +3749,14 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
   );
 
   const handleRequestStatusUpdate = (order, nextStatus) => {
+    if (selectedTab === 0 && !canModifyTransportOrder(order)) {
+      setSnackbar({
+        open: true,
+        message: t('orders.confirmedOrderLocked'),
+        severity: 'warning',
+      });
+      return;
+    }
     setStatusUpdateDialog({ open: true, order, nextStatus });
   };
 
@@ -3759,6 +3768,16 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
   const handleConfirmStatusUpdate = async () => {
     const { order, nextStatus } = statusUpdateDialog;
     if (!order?.id || !nextStatus) return;
+
+    if (!canModifyTransportOrder(order)) {
+      setSnackbar({
+        open: true,
+        message: t('orders.confirmedOrderLocked'),
+        severity: 'warning',
+      });
+      setStatusUpdateDialog({ open: false, order: null, nextStatus: null });
+      return;
+    }
 
     setStatusUpdateSubmitting(true);
     try {
@@ -4080,11 +4099,35 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
   };
 
   const openConfirmation = (id) => {
+    if (selectedTab === 0) {
+      const order = transportOrders.find((item) => item.id === id);
+      if (order && !canModifyTransportOrder(order)) {
+        setSnackbar({
+          open: true,
+          message: t('orders.confirmedOrderLocked'),
+          severity: 'warning',
+        });
+        return;
+      }
+    }
     setSelectedId(id);
     setShowConfirm(true);
   };
 
   const handleDelete = async (id) => {
+    if (selectedTab === 0) {
+      const order = transportOrders.find((item) => item.id === id);
+      if (order && !canModifyTransportOrder(order)) {
+        setSnackbar({
+          open: true,
+          message: t('orders.confirmedOrderLocked'),
+          severity: 'warning',
+        });
+        setShowConfirm(false);
+        return;
+      }
+    }
+
     try {
       selectedTab == 0
         ? await deleteTransportOrder(id)
@@ -4133,6 +4176,18 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
 
   const handleBulkDelete = async () => {
     if (selectedOrders.length === 0) return;
+
+    const lockedOrders = selectedOrders.filter(
+      (order) => !canModifyTransportOrder(order)
+    );
+    if (lockedOrders.length > 0) {
+      setSnackbar({
+        open: true,
+        message: t('orders.confirmedOrderLocked'),
+        severity: 'warning',
+      });
+      return;
+    }
 
     const orderIds = selectedOrders.map((order) => order.id);
 
@@ -4194,6 +4249,14 @@ const TransportOrderAllTabs = ({ userEmail, onNavigateToJob }) => {
   };
 
   const handleUpdate = (item) => {
+    if (selectedTab === 0 && !canModifyTransportOrder(item)) {
+      setSnackbar({
+        open: true,
+        message: t('orders.confirmedOrderLocked'),
+        severity: 'warning',
+      });
+      return;
+    }
     setSelectedItem(item);
     if (selectedTab == 0) {
       setFormType('order');

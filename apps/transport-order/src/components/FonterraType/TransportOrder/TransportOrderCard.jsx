@@ -12,6 +12,7 @@ import {
   ORDER_STATUS_DISPLAY_NAMES,
 } from '../../../constants/transportOrderConstants';
 import { formatDateTime } from '../../../utils/transportOrderUtils';
+import { canModifyTransportOrder } from '../../../utils/orderStatusUpdateUtils';
 
 const TransportOrderCard = ({
   orderId,
@@ -74,6 +75,9 @@ const TransportOrderCard = ({
     return '19%';
   };
 
+  const isModifiable = canModifyTransportOrder(order ?? status);
+  const lockedLabel = t('orders.confirmedOrderLocked');
+
   const menuOptions = [
     {
       label: t('orders.view'),
@@ -84,11 +88,13 @@ const TransportOrderCard = ({
       label: t('products.update'),
       action: () => onUpdate(order),
       icon: <EditIcon fontSize="small" />,
+      disabled: !isModifiable,
     },
     {
       label: t('products.delete'),
       action: () => onDelete(orderId),
       icon: <DeleteIcon fontSize="small" />,
+      disabled: !isModifiable,
     },
   ];
 
@@ -180,8 +186,10 @@ const TransportOrderCard = ({
         {onCheckboxToggle && (
           <Checkbox
             checked={isChecked || false}
+            disabled={!isModifiable}
             onChange={() => onCheckboxToggle(orderId)}
             onClick={(e) => e.stopPropagation()}
+            title={!isModifiable ? lockedLabel : undefined}
             sx={{
               color: '#0E4E97',
               '&.Mui-checked': {

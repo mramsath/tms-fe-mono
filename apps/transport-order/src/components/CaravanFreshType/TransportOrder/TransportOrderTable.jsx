@@ -27,15 +27,13 @@ import {
   getScheduleLabel,
   getScheduleColor,
 } from '../../../constants/transportOrderConstants';
-import { getManualStatusUpdateOptions } from '../../../utils/orderStatusUpdateUtils';
+import { getManualStatusUpdateOptions, canModifyTransportOrder } from '../../../utils/orderStatusUpdateUtils';
 import {
-  formatDateTime,
-  getTransportOrderItemCount,
-  getTransportOrderCrateCount,
   formatDateOnly,
-  getTransportOrderPackageQty,
   formatBranchNameForDisplay,
 } from '../../../utils/transportOrderUtils';
+import OrderDeliveryConfirmationCell from './OrderDeliveryConfirmationCell';
+import OrderItemsCratesCell from './OrderItemsCratesCell';
 import { useTranslation } from 'react-i18next';
 
 /**
@@ -161,7 +159,7 @@ const TransportOrderTable = ({
           },
         }}
       >
-        <Table size="small" stickyHeader>
+        <Table size="small" stickyHeader sx={{ '& .MuiTableCell-root': { verticalAlign: 'middle' } }}>
           <TableHead
             sx={{
               backgroundColor: '#f7f9fb',
@@ -200,10 +198,7 @@ const TransportOrderTable = ({
                 {t('orders.branch')}
               </TableCell>
               <TableCell align="center" sx={{ fontWeight: 600 }}>
-                {t('orders.productQuantity')}
-              </TableCell>
-              <TableCell align="center" sx={{ fontWeight: 600 }}>
-                {t('orders.crates')}
+                {t('orders.itemsAndCrates')}
               </TableCell>
               <TableCell sx={{ fontWeight: 600 }}>
                 {' '}
@@ -214,6 +209,12 @@ const TransportOrderTable = ({
               </TableCell>
               <TableCell align="center" sx={{ fontWeight: 600 }}>
                 {t('orders.statusLabel')}
+              </TableCell>
+              <TableCell
+                align="center"
+                sx={{ fontWeight: 600, minWidth: 168, whiteSpace: 'nowrap' }}
+              >
+                {t('orders.deliveryConfirmation')}
               </TableCell>
               <TableCell align="center" sx={{ fontWeight: 600 }}>
                 {t('orders.priorityLabel')}
@@ -242,6 +243,8 @@ const TransportOrderTable = ({
               );
               const statusColors = getStatusColors(order.orderStatus);
               const priorityColors = getPriorityColors(order.priority);
+              const isModifiable = canModifyTransportOrder(order);
+              const lockedTooltip = t('orders.confirmedOrderLocked');
               return (
                 <TableRow
                   key={order.id}
@@ -256,6 +259,8 @@ const TransportOrderTable = ({
                           color: '#0E4E97',
                         }}
                         checked={isChecked}
+                        disabled={!isModifiable}
+                        title={!isModifiable ? lockedTooltip : undefined}
                         onClick={(e) => e.stopPropagation()}
                         onChange={() => handleCheckboxToggle(order.id)}
                       />
@@ -273,40 +278,7 @@ const TransportOrderTable = ({
                   </TableCell>
 
                   <TableCell align="center">
-                    <Box
-                      sx={{
-                        backgroundColor: '#DDEDFF',
-                        color: '#053E7F',
-                        px: 1,
-                        py: 0.5,
-                        borderRadius: '4px',
-                        display: 'inline-flex',
-                        minWidth: 60,
-                        justifyContent: 'center',
-                        fontWeight: 600,
-                        fontSize: '12px',
-                      }}
-                    >
-                      {getTransportOrderItemCount(order)}
-                    </Box>
-                  </TableCell>
-                  <TableCell align="center">
-                    <Box
-                      sx={{
-                        backgroundColor: '#EAF7EE',
-                        color: '#0B6B2D',
-                        px: 1,
-                        py: 0.5,
-                        borderRadius: '4px',
-                        display: 'inline-flex',
-                        minWidth: 60,
-                        justifyContent: 'center',
-                        fontWeight: 600,
-                        fontSize: '12px',
-                      }}
-                    >
-                      {getTransportOrderPackageQty(order)}
-                    </Box>
+                    <OrderItemsCratesCell order={order} />
                   </TableCell>
                   <TableCell>
                     {formatDateOnly(order.earliestDeliveryDate)}
@@ -335,6 +307,9 @@ const TransportOrderTable = ({
                         color: statusColors.color,
                       }}
                     />
+                  </TableCell>
+                  <TableCell align="center" sx={{ minWidth: 168, px: 1 }}>
+                    <OrderDeliveryConfirmationCell order={order} centered />
                   </TableCell>
                   <TableCell align="center">
                     <Chip
@@ -372,23 +347,33 @@ const TransportOrderTable = ({
                           <VisibilityIcon fontSize="small" />
                         </IconButton>
                       </Tooltip>
-                      <Tooltip title="Edit">
-                        <IconButton
-                          size="small"
-                          onClick={() => handleUpdate(order)}
-                        >
-                          <EditIcon fontSize="small" />
-                        </IconButton>
+                      <Tooltip
+                        title={isModifiable ? 'Edit' : lockedTooltip}
+                      >
+                        <span>
+                          <IconButton
+                            size="small"
+                            disabled={!isModifiable}
+                            onClick={() => handleUpdate(order)}
+                          >
+                            <EditIcon fontSize="small" />
+                          </IconButton>
+                        </span>
                       </Tooltip>
-                      <Tooltip title="Delete">
-                        <IconButton
-                          size="small"
-                          onClick={() => handleDelete(order.id)}
-                        >
-                          <DeleteIcon fontSize="small" />
-                        </IconButton>
+                      <Tooltip
+                        title={isModifiable ? 'Delete' : lockedTooltip}
+                      >
+                        <span>
+                          <IconButton
+                            size="small"
+                            disabled={!isModifiable}
+                            onClick={() => handleDelete(order.id)}
+                          >
+                            <DeleteIcon fontSize="small" />
+                          </IconButton>
+                        </span>
                       </Tooltip>
-                      {manualStatusUpdateEnabled && (
+                      {manualStatusUpdateEnabled && isModifiable && (
                         <Box onClick={(e) => e.stopPropagation()}>
                           <ThreeDotMenu
                             options={(() => {

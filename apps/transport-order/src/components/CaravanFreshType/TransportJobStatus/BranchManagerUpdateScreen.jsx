@@ -31,6 +31,8 @@ import {
 } from '@mui/icons-material';
 import { Popover } from '@mui/material';
 import { getOrderItemQty } from '../../../utils/transportOrderUtils';
+import OrderDeliveryConfirmationCell from '../TransportOrder/OrderDeliveryConfirmationCell';
+import OrderItemsCratesCell from '../TransportOrder/OrderItemsCratesCell';
 import { Calendar } from 'primereact/calendar';
 import {
   SnackbarComponentMUI,
@@ -901,6 +903,7 @@ const BranchManagerUpdateScreen = ({ onBack, userEmail, branchName }) => {
                           alignItems: 'flex-start',
                           mb: 1.5,
                           gap: 1,
+                          flexWrap: 'wrap',
                         }}
                       >
                         <Typography
@@ -913,7 +916,17 @@ const BranchManagerUpdateScreen = ({ onBack, userEmail, branchName }) => {
                         >
                           ORDER-{order.id}
                         </Typography>
-                        {getStatusChip(order.orderStatus)}
+                        <Box
+                          sx={{
+                            display: 'flex',
+                            flexDirection: 'column',
+                            alignItems: 'flex-end',
+                            gap: 0.75,
+                          }}
+                        >
+                          {getStatusChip(order.orderStatus)}
+                          <OrderDeliveryConfirmationCell order={order} compact />
+                        </Box>
                       </Box>
 
                       <Typography
@@ -923,66 +936,8 @@ const BranchManagerUpdateScreen = ({ onBack, userEmail, branchName }) => {
                         {order.branchName || 'Unknown Branch'}
                       </Typography>
 
-                      <Box
-                        sx={{
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          //   flexDirection: 'column',
-                          //   gap: 1,
-                        }}
-                      >
-                        {/* <Box
-                          sx={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: 0.5,
-                          }}
-                        >
-                          <AccessTimeIcon
-                            sx={{ fontSize: 14, color: '#9CA3AF' }}
-                          />
-                          <Typography
-                            variant="caption"
-                            sx={{ color: '#6B7280' }}
-                          >
-                            {selectedJob.routeScheduleTime || 'TBA'}
-                          </Typography>
-                        </Box> */}
-                        <Box
-                          sx={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: 0.5,
-                          }}
-                        >
-                          <LocationOnIcon
-                            sx={{ fontSize: 14, color: '#9CA3AF' }}
-                          />
-
-                          <Typography
-                            variant="caption"
-                            sx={{ color: '#6B7280', fontWeight: 600 }}
-                          >
-                            {getTotalCrateCount(order)} Crates
-                          </Typography>
-                        </Box>
-                        <Box
-                          sx={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: 0.5,
-                            // pt: 1,
-                            // borderTop: '1px solid #E5E7EB',
-                          }}
-                        >
-                          <StoreIcon sx={{ fontSize: 14, color: '#9CA3AF' }} />
-                          <Typography
-                            variant="caption"
-                            sx={{ color: '#6B7280', fontWeight: 600 }}
-                          >
-                            {getOrderItemQty(order)} Items
-                          </Typography>
-                        </Box>
+                      <Box sx={{ display: 'flex', justifyContent: 'center' }}>
+                        <OrderItemsCratesCell order={order} />
                       </Box>
                     </Box>
                   ))

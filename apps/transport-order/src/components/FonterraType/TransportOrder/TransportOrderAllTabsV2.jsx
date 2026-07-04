@@ -19,6 +19,7 @@ import {
   createBulkTransportOrdersERP,
 } from '../../../services/TransportOrderService';
 import { formatDateForAPI } from '../../../utils/dateUtils';
+import { canModifyTransportOrder } from '../../../utils/orderStatusUpdateUtils';
 import {
   beginErpUpload,
   endErpUpload,
@@ -3268,11 +3269,35 @@ const TransportOrderAllTabs = ({ userEmail }) => {
   };
 
   const openConfirmation = (id) => {
+    if (selectedTab === 0) {
+      const order = transportOrders.find((item) => item.id === id);
+      if (order && !canModifyTransportOrder(order)) {
+        setSnackbar({
+          open: true,
+          message: t('orders.confirmedOrderLocked'),
+          severity: 'warning',
+        });
+        return;
+      }
+    }
     setSelectedId(id);
     setShowConfirm(true);
   };
 
   const handleDelete = async (id) => {
+    if (selectedTab === 0) {
+      const order = transportOrders.find((item) => item.id === id);
+      if (order && !canModifyTransportOrder(order)) {
+        setSnackbar({
+          open: true,
+          message: t('orders.confirmedOrderLocked'),
+          severity: 'warning',
+        });
+        setShowConfirm(false);
+        return;
+      }
+    }
+
     try {
       selectedTab == 0
         ? await deleteTransportOrder(id)
@@ -3321,6 +3346,18 @@ const TransportOrderAllTabs = ({ userEmail }) => {
 
   const handleBulkDelete = async () => {
     if (selectedOrders.length === 0) return;
+
+    const lockedOrders = selectedOrders.filter(
+      (order) => !canModifyTransportOrder(order)
+    );
+    if (lockedOrders.length > 0) {
+      setSnackbar({
+        open: true,
+        message: t('orders.confirmedOrderLocked'),
+        severity: 'warning',
+      });
+      return;
+    }
 
     const orderIds = selectedOrders.map((order) => order.id);
 
@@ -3382,6 +3419,14 @@ const TransportOrderAllTabs = ({ userEmail }) => {
   };
 
   const handleUpdate = (item) => {
+    if (selectedTab === 0 && !canModifyTransportOrder(item)) {
+      setSnackbar({
+        open: true,
+        message: t('orders.confirmedOrderLocked'),
+        severity: 'warning',
+      });
+      return;
+    }
     setSelectedItem(item);
     if (selectedTab == 0) {
       setFormType('order');

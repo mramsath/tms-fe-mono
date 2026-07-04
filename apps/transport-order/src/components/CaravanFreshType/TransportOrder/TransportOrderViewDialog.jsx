@@ -29,6 +29,8 @@ import {
   formatBranchNameForDisplay,
   getTransportOrderPackageQty,
 } from '../../../utils/transportOrderUtils';
+import OrderDeliveryConfirmationCell from './OrderDeliveryConfirmationCell';
+import OrderItemsCratesCell from './OrderItemsCratesCell';
 import OrderAuditHistoryDialog from './OrderAuditHistoryDialog';
 
 const formatStatusLabel = (value) => {
@@ -216,6 +218,16 @@ const TransportOrderViewDialog = ({ open, order, onClose }) => {
                     color: getStatusColors(order.orderStatus).color,
                   }}
                 />
+              </Grid>
+              <Grid item xs={12} sm={6}>
+                <Typography
+                  variant="subtitle2"
+                  color="text.secondary"
+                  sx={{ mb: 0.5 }}
+                >
+                  Delivery Confirmation
+                </Typography>
+                <OrderDeliveryConfirmationCell order={order} />
               </Grid>
               <Grid item xs={12} sm={6}>
                 <Typography

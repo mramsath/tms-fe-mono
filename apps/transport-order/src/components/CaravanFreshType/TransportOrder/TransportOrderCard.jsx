@@ -22,7 +22,9 @@ import {
   getTransportOrderPackageQty,
   formatBranchNameForDisplay,
 } from '../../../utils/transportOrderUtils';
-import { getManualStatusUpdateOptions } from '../../../utils/orderStatusUpdateUtils';
+import OrderDeliveryConfirmationCell from './OrderDeliveryConfirmationCell';
+import OrderItemsCratesCell from './OrderItemsCratesCell';
+import { getManualStatusUpdateOptions, canModifyTransportOrder } from '../../../utils/orderStatusUpdateUtils';
 
 const TransportOrderCard = ({
   orderId,
@@ -60,6 +62,9 @@ const TransportOrderCard = ({
     return '19%';
   };
 
+  const isModifiable = canModifyTransportOrder(order ?? status);
+  const lockedLabel = t('orders.confirmedOrderLocked');
+
   const menuOptions = [
     {
       label: t('orders.view'),
@@ -70,8 +75,9 @@ const TransportOrderCard = ({
       label: t('products.update'),
       action: () => onUpdate(order),
       icon: <EditIcon fontSize="small" />,
+      disabled: !isModifiable,
     },
-    ...(manualStatusUpdateEnabled
+    ...(manualStatusUpdateEnabled && isModifiable
       ? getManualStatusUpdateOptions(status).map(({ nextStatus }) => ({
           label: `Mark as ${
             ORDER_STATUS_DISPLAY_NAMES[nextStatus] || nextStatus
@@ -84,6 +90,7 @@ const TransportOrderCard = ({
       label: t('products.delete'),
       action: () => onDelete(orderId),
       icon: <DeleteIcon fontSize="small" />,
+      disabled: !isModifiable,
     },
   ];
 
@@ -175,8 +182,10 @@ const TransportOrderCard = ({
         {onCheckboxToggle && (
           <Checkbox
             checked={isChecked || false}
+            disabled={!isModifiable}
             onChange={() => onCheckboxToggle(orderId)}
             onClick={(e) => e.stopPropagation()}
+            title={!isModifiable ? lockedLabel : undefined}
             sx={{
               color: '#0E4E97',
               '&.Mui-checked': {
@@ -189,24 +198,10 @@ const TransportOrderCard = ({
         )}
       </Box>
 
-      {/* Middle Section: Two Columns */}
+      {/* Middle Section: Delivery date, customer, combined counts */}
       <Box display={'flex'} gap={2} justifyContent={'space-between'}>
-        {/* Left Column: Delivery Date + Package Qty */}
-        <Box
-          sx={{
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '10px',
-            width: '50%',
-          }}
-        >
-          {/* Delivery Date */}
-          <Box
-            sx={{
-              width: 'fit-content',
-              height: 'fit-content',
-            }}
-          >
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: '10px', width: '50%' }}>
+          <Box sx={{ width: 'fit-content', height: 'fit-content' }}>
             <Typography
               variant="body2"
               sx={{
@@ -229,47 +224,8 @@ const TransportOrderCard = ({
               {formatDateOnly(deliveryDateFrom)}
             </Typography>
           </Box>
-
-          {/* Package Quantity */}
-          <Box
-            sx={{
-              width: 'fit-content',
-              height: 'fit-content',
-            }}
-          >
-            <Typography
-              variant="body2"
-              sx={{
-                fontWeight: '400',
-                color: '#4A4A4A',
-                fontSize: '12px',
-                marginBottom: '4px',
-              }}
-            >
-              {t('orders.crates')}
-            </Typography>
-            <Box
-              sx={{
-                backgroundColor: '#EAF7EE',
-                color: '#0B6B2D',
-                padding: '4px 8px',
-                borderRadius: '4px',
-                fontSize: '12px',
-                fontWeight: '600',
-                textAlign: 'center',
-                width: 'fit-content',
-                height: '27px',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              {totalPackageQty}
-            </Box>
-          </Box>
         </Box>
 
-        {/* Right Column: Customer + Product Qty */}
         <Box
           sx={{
             display: 'flex',
@@ -279,13 +235,7 @@ const TransportOrderCard = ({
             alignItems: 'flex-end',
           }}
         >
-          {/* Customer */}
-          <Box
-            sx={{
-              width: 'fit-content',
-              height: 'fit-content',
-            }}
-          >
+          <Box sx={{ width: 'fit-content', height: 'fit-content' }}>
             <Typography
               variant="body2"
               sx={{
@@ -309,45 +259,11 @@ const TransportOrderCard = ({
               {customerName}
             </Typography>
           </Box>
-
-          {/* Product Quantity */}
-          <Box
-            sx={{
-              width: 'fit-content',
-              height: 'fit-content',
-            }}
-          >
-            <Typography
-              variant="body2"
-              sx={{
-                fontWeight: '400',
-                color: '#4A4A4A',
-                fontSize: '12px',
-                marginBottom: '4px',
-              }}
-            >
-              {t('orders.productQuantity')}
-            </Typography>
-            <Box
-              sx={{
-                backgroundColor: '#DDEDFF',
-                color: '#053E7F',
-                padding: '4px 8px',
-                borderRadius: '4px',
-                fontSize: '12px',
-                fontWeight: '600',
-                textAlign: 'center',
-                width: 'fit-content',
-                height: '27px',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              {actualProductCount}
-            </Box>
-          </Box>
         </Box>
+      </Box>
+
+      <Box sx={{ display: 'flex', justifyContent: 'center' }}>
+        <OrderItemsCratesCell order={order} />
       </Box>
 
       {/* Lower Middle Section: Order ID (left) + Priority + Status tags (right) */}
@@ -425,6 +341,10 @@ const TransportOrderCard = ({
             {formatStatusLabel(status)}
           </Typography>
         </Box>
+      </Box>
+
+      <Box sx={{ mt: 0.5 }}>
+        <OrderDeliveryConfirmationCell order={order} compact />
       </Box>
 
       {/* Bottom Section: Order Date (left) + Three Dots Menu (right) */}

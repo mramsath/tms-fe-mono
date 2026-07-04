@@ -24,6 +24,8 @@ import {
   ORDER_PRIORITY_DISPLAY_NAMES,
 } from '../../../constants/transportOrderConstants';
 import { formatDateTime } from '../../../utils/transportOrderUtils';
+import { canModifyTransportOrder } from '../../../utils/orderStatusUpdateUtils';
+import { useTranslation } from 'react-i18next';
 
 /**
  * Helper function to calculate total items in an order
@@ -134,6 +136,8 @@ const TransportOrderTable = ({
   handleUpdate,
   handleDelete,
 }) => {
+  const { t } = useTranslation('transportOrder');
+
   return (
     <Box
       sx={{
@@ -228,6 +232,8 @@ const TransportOrderTable = ({
               );
               const statusColors = getStatusColors(order.orderStatus);
               const priorityColors = getPriorityColors(order.priority);
+              const isModifiable = canModifyTransportOrder(order);
+              const lockedTooltip = t('orders.confirmedOrderLocked');
               return (
                 <TableRow
                   key={order.id}
@@ -242,6 +248,7 @@ const TransportOrderTable = ({
                           color: '#0E4E97',
                         }}
                         checked={isChecked}
+                        disabled={!isModifiable}
                         onClick={(e) => e.stopPropagation()}
                         onChange={() => handleCheckboxToggle(order.id)}
                       />
@@ -344,21 +351,31 @@ const TransportOrderTable = ({
                           <VisibilityIcon fontSize="small" />
                         </IconButton>
                       </Tooltip>
-                      <Tooltip title="Edit">
-                        <IconButton
-                          size="small"
-                          onClick={() => handleUpdate(order)}
-                        >
-                          <EditIcon fontSize="small" />
-                        </IconButton>
+                      <Tooltip
+                        title={isModifiable ? 'Edit' : lockedTooltip}
+                      >
+                        <span>
+                          <IconButton
+                            size="small"
+                            disabled={!isModifiable}
+                            onClick={() => handleUpdate(order)}
+                          >
+                            <EditIcon fontSize="small" />
+                          </IconButton>
+                        </span>
                       </Tooltip>
-                      <Tooltip title="Delete">
-                        <IconButton
-                          size="small"
-                          onClick={() => handleDelete(order.id)}
-                        >
-                          <DeleteIcon fontSize="small" />
-                        </IconButton>
+                      <Tooltip
+                        title={isModifiable ? 'Delete' : lockedTooltip}
+                      >
+                        <span>
+                          <IconButton
+                            size="small"
+                            disabled={!isModifiable}
+                            onClick={() => handleDelete(order.id)}
+                          >
+                            <DeleteIcon fontSize="small" />
+                          </IconButton>
+                        </span>
                       </Tooltip>
                     </Stack>
                   </TableCell>

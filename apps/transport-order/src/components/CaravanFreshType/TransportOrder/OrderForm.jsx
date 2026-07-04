@@ -33,6 +33,7 @@ import {
   useTransportOrderData,
 } from '../../../index';
 import { processTransportOrderPayload } from '../../../utils/transportOrderUtils';
+import { canModifyTransportOrder } from '../../../utils/orderStatusUpdateUtils';
 
 const OrderForm = ({ order, packageData = [], userEmail }) => {
   const [isEditingOrderName, setIsEditingOrderName] = useState(false);
@@ -148,6 +149,14 @@ const OrderForm = ({ order, packageData = [], userEmail }) => {
       setIsSubmitting(true);
       try {
         if (order) {
+          if (!canModifyTransportOrder(order)) {
+            setSnackbar({
+              open: true,
+              message: t('orders.confirmedOrderLocked'),
+              severity: 'warning',
+            });
+            return;
+          }
           // Update existing order - process payload for update
           const processedValues = processTransportOrderPayload(values, true);
           console.log('Processed values for update:', processedValues);
