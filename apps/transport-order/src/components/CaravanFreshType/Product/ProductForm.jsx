@@ -304,7 +304,7 @@ const ProductForm = ({ product }) => {
                 onSave={formik.handleSubmit}
                 isLastTab={true}
             />
-
+            
             <SnackbarComponent
                 open={snackbar.open}
                 handleClose={() => setSnackbar({ ...snackbar, open: false })}

@@ -346,7 +346,7 @@ const ProductForm = ({ product }) => {
       padding={2}
     >
       <GenericHeader
-        title={product ? t('products.editProduct') : t('products.newProduct')}
+        title={product ? product?.name : t('products.newProduct')}
         onBackClick={() => confirmAndNavigate(() => setShowProductPage(true))}
         isMobile={isMobile}
       />
