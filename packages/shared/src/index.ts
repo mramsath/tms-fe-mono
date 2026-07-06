@@ -125,6 +125,7 @@ export {
 
 export { default as GoogleMapGeofenceDrawer } from './components/Generic/GoogleMap/GoogleMapGeofenceDrawer.jsx';
 export { default as OpenStreetMapGeofenceDrawer } from './components/Generic/OpenStreetMap/OpenStreetMapGeofenceDrawer.jsx';
+export { default as OpenStreetMapWithGeofence } from './components/Generic/OpenStreetMap/OpenStreetMapWithGeofence.jsx';
 
 export {
   SETUP_PARAM_KEYS,
