@@ -2,7 +2,7 @@ import React from 'react';
 import { Box, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import GeofenceSelector from './GeofenceSelector';
-import { InputField, GoogleMapComponent } from '@tms/shared';
+import { InputField, GoogleMapComponent, isGoogleMapsConfigured, OpenStreetMapWithGeofence } from '@tms/shared';
 
 const AddressSection = ({
   // Form values
@@ -36,6 +36,22 @@ const AddressSection = ({
   branchId = null, // Add branchId prop if needed
 }) => {
   const { t } = useTranslation('entity');
+
+  // Provide a minimal fallback for the map when no selectedLocation is set
+  const latFromForm = formValues.branchLatitude !== '' ? Number(formValues.branchLatitude) : null;
+  const lngFromForm = formValues.branchLongitude !== '' ? Number(formValues.branchLongitude) : null;
+  const hasFormCoords = latFromForm !== null && lngFromForm !== null && !Number.isNaN(latFromForm) && !Number.isNaN(lngFromForm);
+  const mapSelectedLocation = selectedLocation || (hasFormCoords ? {
+    lat: latFromForm,
+    lng: lngFromForm,
+    latitude: latFromForm,
+    longitude: lngFromForm,
+    address: formValues.branchAddressLine1 || '',
+    city: formValues.branchCity || '',
+    province: formValues.branchProvince || '',
+    postalCode: formValues.branchZipCode || '',
+    country: formValues.branchCountry || '',
+  } : null);
 
   // console.log('initialGeofenceId:', initialGeofenceId);
 
@@ -201,15 +217,27 @@ const AddressSection = ({
         </Box>
 
         <Box flex={1}>
-          <GoogleMapComponent
-            locations={locations}
-            setLocations={setLocations}
-            selectedLocation={selectedLocation}
-            setSelectedLocation={onLocationSelect}
-            query={query}
-            setQuery={setQuery}
-            selectedGeofence={selectedGeofence}
-          />
+          {isGoogleMapsConfigured()
+            ? (
+              <GoogleMapComponent
+                locations={locations}
+                setLocations={setLocations}
+                selectedLocation={mapSelectedLocation}
+                setSelectedLocation={onLocationSelect}
+                query={query}
+                setQuery={setQuery}
+                selectedGeofence={selectedGeofence}
+              />
+            ) : (
+              <OpenStreetMapWithGeofence
+                selectedLocation={mapSelectedLocation}
+                setSelectedLocation={onLocationSelect}
+                query={query}
+                setQuery={setQuery}
+                selectedGeofence={selectedGeofence}
+                style={{ width: '100%', height: '370px' }}
+              />
+            )}
         </Box>
       </Box>
     </>

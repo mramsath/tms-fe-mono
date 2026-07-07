@@ -78,8 +78,8 @@ const GenericHeader = ({
             <Typography
               variant="h6"
               sx={{
-                fontSize: { xs: 9, md: 12 },
-                fontWeight: 'bold',
+                fontSize: { xs: 16, md: 20 },
+                fontWeight: 'semi-bold',
                 color: '#808080',
                 cursor: 'pointer', // Always show pointer cursor to indicate it's clickable
               }}
